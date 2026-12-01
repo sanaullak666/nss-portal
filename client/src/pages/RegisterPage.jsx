@@ -15,7 +15,6 @@ const INITIAL_FORM = {
   blood_group: '',
   aadhaar_number: '',
   native_state: '',
-  unit_filter: '',
   department: '',
   course: '',
   year_of_study: '',
@@ -75,12 +74,10 @@ export default function RegisterPage() {
     return map;
   }, [errors]);
 
-  const filteredDepartmentGroups = useMemo(() => {
+  const departmentGroups = useMemo(() => {
     if (!constants?.DEPARTMENT_UNIT_MAP) return [];
-    const entries = Object.entries(constants.DEPARTMENT_UNIT_MAP);
-    if (!form.unit_filter) return entries;
-    return entries.filter(([unit]) => unit === form.unit_filter);
-  }, [constants, form.unit_filter]);
+    return Object.entries(constants.DEPARTMENT_UNIT_MAP);
+  }, [constants]);
 
   const calculateAgeFromDob = (dobStr) => {
     if (!dobStr) return '';
@@ -120,14 +117,6 @@ export default function RegisterPage() {
 
       if (name === 'dob') {
         next.age = calculateAgeFromDob(processedValue);
-      }
-
-      if (name === 'unit_filter') {
-        const unitDepts = constants?.DEPARTMENT_UNIT_MAP?.[processedValue] || [];
-        if (processedValue && !unitDepts.includes(prev.department)) {
-          next.department = '';
-          next.unit_number = '';
-        }
       }
 
       if (name === 'department' && constants?.DEPARTMENT_UNIT_MAP) {
@@ -584,26 +573,6 @@ export default function RegisterPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="unit_filter">
-                      Filter Departments by NSS Unit (Optional)
-                    </label>
-                    <select
-                      id="unit_filter"
-                      name="unit_filter"
-                      value={form.unit_filter}
-                      onChange={handleFieldChange}
-                      className={inputClass('unit_filter')}
-                    >
-                      <option value="">All NSS Units (Show All Departments)</option>
-                      {constants?.UNITS?.map((unit) => (
-                        <option key={unit} value={unit}>
-                          {unit}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="department">
                       Department / Centre / School <span className="text-red-600">*</span>
                     </label>
@@ -616,7 +585,7 @@ export default function RegisterPage() {
                       required
                     >
                       <option value="">-- Select Department --</option>
-                      {filteredDepartmentGroups.map(([unitKey, depts]) => (
+                      {departmentGroups.map(([unitKey, depts]) => (
                         <optgroup key={unitKey} label={unitKey}>
                           {depts.map((dept) => (
                             <option key={dept} value={dept}>
@@ -626,6 +595,20 @@ export default function RegisterPage() {
                         </optgroup>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="unit_number_display">
+                      Mapped NSS Unit Number <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="unit_number_display"
+                      type="text"
+                      readOnly
+                      value={form.unit_number}
+                      placeholder="Auto-mapped NSS Unit when department is selected"
+                      className="w-full rounded-lg border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-sm font-bold text-[#0F1F5C] cursor-not-allowed"
+                    />
                   </div>
 
                   <div>
@@ -668,20 +651,6 @@ export default function RegisterPage() {
                         </option>
                       ))}
                     </select>
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="unit_number_display">
-                      Mapped NSS Unit Number <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="unit_number_display"
-                      type="text"
-                      readOnly
-                      value={form.unit_number}
-                      placeholder="Auto-mapped NSS Unit when department is selected"
-                      className="w-full rounded-lg border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-sm font-bold text-[#0F1F5C] cursor-not-allowed"
-                    />
                   </div>
                 </div>
               </section>
