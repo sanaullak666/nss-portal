@@ -8,15 +8,96 @@ import {
   FileSpreadsheet,
   Lock,
   MailWarning,
+  Plus,
   RefreshCw,
   Search,
   Trash2,
   Unlock,
+  Upload,
   X,
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+
+function parseListValue(val) {
+  if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return Array.isArray(parsed) ? parsed.map((v) => String(v).trim()).filter(Boolean) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return trimmed
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function formatDobForInput(val) {
+  if (!val) return '';
+  if (typeof val === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10);
+  }
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
+
+function calculateAgeFromDob(dobStr) {
+  if (!dobStr) return '';
+  const dob = new Date(dobStr);
+  if (Number.isNaN(dob.getTime())) return '';
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 ? String(age) : '';
+}
+
+function resolveUnitForDept(dept, deptUnitMap) {
+  if (!dept || !deptUnitMap) return '';
+  for (const [unit, depts] of Object.entries(deptUnitMap)) {
+    if (depts.includes(dept)) return unit;
+  }
+  return '';
+}
+
+const EMPTY_APPLICANT_FORM = {
+  applicant_name: '',
+  univ_reg_no: '',
+  email: '',
+  contact_number: '',
+  alt_contact_number: '',
+  gender: '',
+  dob: '',
+  age: '',
+  blood_group: '',
+  aadhaar_number: '',
+  native_state: '',
+  department: '',
+  unit_number: '',
+  course: '',
+  year_of_study: '',
+  present_address: '',
+  permanent_address: '',
+  is_same_address: false,
+  languages_spoken: [],
+  is_previous_volunteer: 'No',
+  interested_in_media: 'No',
+  media_roles: [],
+  extra_curricular_skills: '',
+  interested_in_leadership: 'No'
+};
 
 export default function ApplicantsPage() {
   const { user } = useAuth();
@@ -47,8 +128,12 @@ export default function ApplicantsPage() {
   const [notice, setNotice] = useState('');
 
   const [viewReg, setViewReg] = useState(null);
-  const [editReg, setEditReg] = useState(null);
-  const [editForm, setEditForm] = useState({});
+  const [formModal, setFormModal] = useState(null); // null | { mode: 'create' } | { mode: 'edit', reg }
+  const [applicantForm, setApplicantForm] = useState(EMPTY_APPLICANT_FORM);
+  const [certificateFile, setCertificateFile] = useState(null);
+  const [certFileError, setCertFileError] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [savingForm, setSavingForm] = useState(false);
 
   const loadMeta = useCallback(async () => {
     try {
@@ -206,40 +291,210 @@ export default function ApplicantsPage() {
     }
   };
 
+  const openCreateModal = () => {
+    setModalError('');
+    setCertFileError('');
+    setCertificateFile(null);
+    setApplicantForm({
+      ...EMPTY_APPLICANT_FORM,
+      unit_number: !isAdmin ? user?.unit_number || '' : ''
+    });
+    setFormModal({ mode: 'create' });
+  };
+
   const openEditModal = (reg) => {
-    setEditReg(reg);
-    setEditForm({
+    setModalError('');
+    setCertFileError('');
+    setCertificateFile(null);
+    const dobFormatted = formatDobForInput(reg.dob);
+    const mappedUnit = resolveUnitForDept(reg.department, constants?.DEPARTMENT_UNIT_MAP) || reg.unit_number || '';
+    setApplicantForm({
       applicant_name: reg.applicant_name || '',
       univ_reg_no: reg.univ_reg_no || '',
       email: reg.email || '',
       contact_number: reg.contact_number || '',
       alt_contact_number: reg.alt_contact_number || '',
+      gender: reg.gender || '',
+      dob: dobFormatted,
+      age: reg.age !== undefined && reg.age !== null ? String(reg.age) : calculateAgeFromDob(dobFormatted),
+      blood_group: reg.blood_group || '',
+      aadhaar_number: '',
+      native_state: reg.native_state || '',
       department: reg.department || '',
+      unit_number: mappedUnit,
       course: reg.course || '',
       year_of_study: reg.year_of_study || '',
-      gender: reg.gender || '',
-      blood_group: reg.blood_group || '',
-      native_state: reg.native_state || '',
       present_address: reg.present_address || '',
       permanent_address: reg.permanent_address || '',
+      is_same_address: Boolean(reg.is_same_address),
+      languages_spoken: parseListValue(reg.languages_spoken),
+      is_previous_volunteer: reg.is_previous_volunteer || 'No',
       interested_in_media: reg.interested_in_media || 'No',
-      interested_in_leadership: reg.interested_in_leadership || 'No',
+      media_roles: parseListValue(reg.media_roles),
       extra_curricular_skills: reg.extra_curricular_skills || '',
-      aadhaar_number: ''
+      interested_in_leadership: reg.interested_in_leadership || 'No'
+    });
+    setFormModal({ mode: 'edit', reg });
+  };
+
+  const handleApplicantFieldChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setApplicantForm((prev) => {
+      const next = { ...prev };
+      if (type === 'checkbox') {
+        next[name] = checked;
+        if (name === 'is_same_address' && checked) {
+          next.permanent_address = prev.present_address;
+        }
+        return next;
+      }
+
+      const processed = name === 'univ_reg_no' ? value.toUpperCase() : value;
+      next[name] = processed;
+
+      if (name === 'present_address' && prev.is_same_address) {
+        next.permanent_address = processed;
+      }
+
+      if (name === 'dob') {
+        next.age = calculateAgeFromDob(processed);
+      }
+
+      if (name === 'department') {
+        next.unit_number = resolveUnitForDept(processed, constants?.DEPARTMENT_UNIT_MAP);
+      }
+
+      if (name === 'is_previous_volunteer' && processed !== 'Yes') {
+        setCertificateFile(null);
+        setCertFileError('');
+      }
+
+      if (name === 'interested_in_media' && processed !== 'Yes') {
+        next.media_roles = [];
+      }
+
+      return next;
     });
   };
 
-  const handleEditSave = async (e) => {
+  const toggleFormArrayItem = (field, item) => {
+    setApplicantForm((prev) => {
+      const list = prev[field] || [];
+      const exists = list.includes(item);
+      return {
+        ...prev,
+        [field]: exists ? list.filter((x) => x !== item) : [...list, item]
+      };
+    });
+  };
+
+  const handleCertFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setCertFileError('');
+    if (!file) {
+      setCertificateFile(null);
+      return;
+    }
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      setCertFileError('Only PDF, JPG, JPEG, and PNG files are allowed.');
+      e.target.value = '';
+      setCertificateFile(null);
+      return;
+    }
+    if (file.size > 150 * 1024) {
+      setCertFileError(`File exceeds 150 KB limit (${(file.size / 1024).toFixed(1)} KB).`);
+      e.target.value = '';
+      setCertificateFile(null);
+      return;
+    }
+    setCertificateFile(file);
+  };
+
+  const handleApplicantFormSubmit = async (e) => {
     e.preventDefault();
+    setModalError('');
     setError('');
     setNotice('');
+
+    if (!applicantForm.languages_spoken || applicantForm.languages_spoken.length === 0) {
+      setModalError('Please select at least one language spoken.');
+      return;
+    }
+
+    if (
+      formModal?.mode === 'create' &&
+      applicantForm.is_previous_volunteer === 'Yes' &&
+      !certificateFile
+    ) {
+      setModalError('Certificate file is required for previous NSS volunteers.');
+      return;
+    }
+
+    setSavingForm(true);
     try {
-      await api.put(`/applicants/${editReg.id}`, editForm);
-      setNotice(`Updated ${editReg.registration_id} successfully.`);
-      setEditReg(null);
+      const fd = new FormData();
+      fd.append('applicant_name', applicantForm.applicant_name.trim());
+      fd.append('univ_reg_no', applicantForm.univ_reg_no.trim().toUpperCase());
+      fd.append('email', applicantForm.email.trim());
+      fd.append('contact_number', applicantForm.contact_number.trim());
+      fd.append('alt_contact_number', applicantForm.alt_contact_number.trim());
+      fd.append('gender', applicantForm.gender);
+      fd.append('dob', applicantForm.dob);
+      fd.append('age', applicantForm.age);
+      fd.append('blood_group', applicantForm.blood_group);
+      if (applicantForm.aadhaar_number.trim()) {
+        fd.append('aadhaar_number', applicantForm.aadhaar_number.trim());
+      }
+      fd.append('native_state', applicantForm.native_state);
+      fd.append('department', applicantForm.department);
+      fd.append('unit_number', applicantForm.unit_number);
+      fd.append('course', applicantForm.course);
+      fd.append('year_of_study', applicantForm.year_of_study);
+      fd.append('present_address', applicantForm.present_address.trim());
+      fd.append(
+        'permanent_address',
+        (applicantForm.is_same_address
+          ? applicantForm.present_address
+          : applicantForm.permanent_address
+        ).trim()
+      );
+      fd.append('is_same_address', applicantForm.is_same_address ? '1' : '0');
+      fd.append('languages_spoken', JSON.stringify(applicantForm.languages_spoken));
+      fd.append('is_previous_volunteer', applicantForm.is_previous_volunteer);
+      fd.append('interested_in_media', applicantForm.interested_in_media);
+      fd.append(
+        'media_roles',
+        JSON.stringify(applicantForm.interested_in_media === 'Yes' ? applicantForm.media_roles : [])
+      );
+      fd.append('extra_curricular_skills', applicantForm.extra_curricular_skills.trim());
+      fd.append('interested_in_leadership', applicantForm.interested_in_leadership);
+      fd.append('declaration_accepted', '1');
+
+      if (applicantForm.is_previous_volunteer === 'Yes' && certificateFile) {
+        fd.append('certificate', certificateFile);
+      }
+
+      if (formModal?.mode === 'create') {
+        const res = await api.post('/applicants', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        setNotice(
+          `Added applicant ${res.data?.registration?.registration_id || ''} successfully.`
+        );
+      } else {
+        await api.put(`/applicants/${formModal.reg.id}`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        setNotice(`Updated ${formModal.reg.registration_id} successfully.`);
+      }
+
+      setFormModal(null);
       await loadApplicants();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to save changes.');
+      setModalError(err.response?.data?.error || 'Failed to save applicant details.');
+    } finally {
+      setSavingForm(false);
     }
   };
 
@@ -275,18 +530,28 @@ export default function ApplicantsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={togglePortalStatus}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm cursor-pointer transition ${
-            acceptingRegistrations
-              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-              : 'bg-red-600 hover:bg-red-700 text-white'
-          }`}
-        >
-          {acceptingRegistrations ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-          Registration Portal: {acceptingRegistrations ? 'OPEN' : 'CLOSED'} (Click to Toggle)
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-bold shadow-sm cursor-pointer transition"
+          >
+            <Plus className="w-4 h-4" /> Add Applicant
+          </button>
+
+          <button
+            type="button"
+            onClick={togglePortalStatus}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm cursor-pointer transition ${
+              acceptingRegistrations
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                : 'bg-red-600 hover:bg-red-700 text-white'
+            }`}
+          >
+            {acceptingRegistrations ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            Registration Portal: {acceptingRegistrations ? 'OPEN' : 'CLOSED'} (Click to Toggle)
+          </button>
+        </div>
       </div>
 
       {/* Stats Summary */}
@@ -681,6 +946,10 @@ export default function ApplicantsPage() {
               <div><strong>Mobile:</strong> {viewReg.contact_number}</div>
               <div><strong>Alt Mobile:</strong> {viewReg.alt_contact_number || 'N/A'}</div>
               <div><strong>Gender:</strong> {viewReg.gender}</div>
+              <div>
+                <strong>DOB &amp; Age:</strong> {formatDobForInput(viewReg.dob) || 'N/A'}{' '}
+                {viewReg.age ? `(${viewReg.age} yrs)` : ''}
+              </div>
               <div><strong>Blood Group:</strong> {viewReg.blood_group}</div>
               <div><strong>Aadhaar (Masked):</strong> {viewReg.aadhaar_masked}</div>
               <div><strong>Native State:</strong> {viewReg.native_state}</div>
@@ -688,6 +957,17 @@ export default function ApplicantsPage() {
               <div><strong>Course &amp; Year:</strong> {viewReg.course} ({viewReg.year_of_study})</div>
               <div><strong>Previous NSS:</strong> {viewReg.is_previous_volunteer}</div>
               <div><strong>Leadership Interest:</strong> {viewReg.interested_in_leadership}</div>
+              <div><strong>Interested in Media:</strong> {viewReg.interested_in_media || 'No'}</div>
+              <div className="sm:col-span-2">
+                <strong>Languages Spoken:</strong>{' '}
+                {parseListValue(viewReg.languages_spoken).join(', ') || 'None'}
+              </div>
+              {viewReg.interested_in_media === 'Yes' && (
+                <div className="sm:col-span-2">
+                  <strong>Media Roles:</strong>{' '}
+                  {parseListValue(viewReg.media_roles).join(', ') || 'None specified'}
+                </div>
+              )}
               <div className="sm:col-span-2"><strong>Present Address:</strong> {viewReg.present_address}</div>
               <div className="sm:col-span-2"><strong>Permanent Address:</strong> {viewReg.permanent_address}</div>
               <div className="sm:col-span-2"><strong>Extra Skills:</strong> {viewReg.extra_curricular_skills || 'None'}</div>
@@ -724,117 +1004,481 @@ export default function ApplicantsPage() {
         </div>
       )}
 
-      {/* Edit Modal */}
-      {editReg && (
+      {/* Create / Edit Full Registration Modal */}
+      {formModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-              <h2 className="text-lg font-extrabold text-[#0F1F5C]">
-                Edit {editReg.registration_id}
-              </h2>
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0F1F5C]">
+                  {formModal.mode === 'create'
+                    ? 'Add New Applicant'
+                    : `Edit Applicant ${formModal.reg.registration_id}`}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {formModal.mode === 'create'
+                    ? 'Create a volunteer application with all registration details.'
+                    : 'Update any registration detail (auto-syncs unit and volunteer profile).'}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setEditReg(null)}
+                onClick={() => setFormModal(null)}
                 className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleEditSave} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div>
-                <label className="block text-xs font-bold mb-1">Full Name</label>
-                <input
-                  value={editForm.applicant_name}
-                  onChange={(e) => setEditForm({ ...editForm, applicant_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  required
-                />
+            {modalError && (
+              <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3 text-xs sm:text-sm text-red-800 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <span>{modalError}</span>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Univ Reg No</label>
-                <input
-                  value={editForm.univ_reg_no}
-                  onChange={(e) => setEditForm({ ...editForm, univ_reg_no: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  required
-                />
+            )}
+
+            <form onSubmit={handleApplicantFormSubmit} className="space-y-6 text-sm">
+              {/* Personal & Contact */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F1F5C] border-b border-slate-100 pb-1">
+                  Personal &amp; Contact Details
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold mb-1">Full Name *</label>
+                    <input
+                      name="applicant_name"
+                      value={applicantForm.applicant_name}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Univ Reg / App No *</label>
+                    <input
+                      name="univ_reg_no"
+                      value={applicantForm.univ_reg_no}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 uppercase"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Email *</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={applicantForm.email}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Mobile Number *</label>
+                    <input
+                      name="contact_number"
+                      maxLength={10}
+                      value={applicantForm.contact_number}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Alternate Mobile</label>
+                    <input
+                      name="alt_contact_number"
+                      maxLength={10}
+                      value={applicantForm.alt_contact_number}
+                      onChange={handleApplicantFieldChange}
+                      placeholder="Optional 10 digits"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Gender *</label>
+                    <select
+                      name="gender"
+                      value={applicantForm.gender}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                      required
+                    >
+                      <option value="">-- Select Gender --</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Transgender">Transgender</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Date of Birth *</label>
+                    <input
+                      type="date"
+                      name="dob"
+                      value={applicantForm.dob}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Age (Years) *</label>
+                    <input
+                      type="number"
+                      name="age"
+                      min={15}
+                      max={60}
+                      value={applicantForm.age}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Blood Group *</label>
+                    <select
+                      name="blood_group"
+                      value={applicantForm.blood_group}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                      required
+                    >
+                      <option value="">-- Select Blood Group --</option>
+                      {constants?.BLOOD_GROUPS?.map((bg) => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      {formModal.mode === 'create'
+                        ? 'Aadhaar Number (12 digits) *'
+                        : `Replace Aadhaar (${formModal.reg.aadhaar_masked})`}
+                    </label>
+                    <input
+                      name="aadhaar_number"
+                      maxLength={12}
+                      value={applicantForm.aadhaar_number}
+                      onChange={handleApplicantFieldChange}
+                      placeholder={
+                        formModal.mode === 'create'
+                          ? '12 numeric digits'
+                          : 'Leave blank to keep existing'
+                      }
+                      required={formModal.mode === 'create'}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Native State / UT *</label>
+                    <select
+                      name="native_state"
+                      value={applicantForm.native_state}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                      required
+                    >
+                      <option value="">-- Select State / UT --</option>
+                      {constants?.NATIVE_STATES?.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Email</label>
-                <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  required
-                />
+
+              {/* Academic & Unit */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F1F5C] border-b border-slate-100 pb-1">
+                  Academic &amp; Unit Details
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Department / Centre *</label>
+                    <select
+                      name="department"
+                      value={applicantForm.department}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                      required
+                    >
+                      <option value="">-- Select Department --</option>
+                      {(isAdmin
+                        ? constants?.DEPARTMENTS
+                        : constants?.DEPARTMENT_UNIT_MAP?.[user?.unit_number] || []
+                      )?.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Mapped NSS Unit *</label>
+                    <input
+                      readOnly
+                      value={applicantForm.unit_number}
+                      placeholder="Auto-mapped from department"
+                      className="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 font-bold text-[#0F1F5C] cursor-not-allowed"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Course / Programme *</label>
+                    <select
+                      name="course"
+                      value={applicantForm.course}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                      required
+                    >
+                      <option value="">-- Select Course --</option>
+                      {constants?.COURSES?.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Year of Study *</label>
+                    <select
+                      name="year_of_study"
+                      value={applicantForm.year_of_study}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                      required
+                    >
+                      <option value="">-- Select Year --</option>
+                      {constants?.YEAR_OF_STUDY?.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Contact Mobile</label>
-                <input
-                  value={editForm.contact_number}
-                  onChange={(e) => setEditForm({ ...editForm, contact_number: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  required
-                />
+
+              {/* Addresses */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F1F5C] border-b border-slate-100 pb-1">
+                  Address Information
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Present Address *</label>
+                    <textarea
+                      name="present_address"
+                      rows={2}
+                      value={applicantForm.present_address}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold">Permanent Address *</label>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          name="is_same_address"
+                          checked={applicantForm.is_same_address}
+                          onChange={handleApplicantFieldChange}
+                        />
+                        Same as Present
+                      </label>
+                    </div>
+                    <textarea
+                      name="permanent_address"
+                      rows={2}
+                      disabled={applicantForm.is_same_address}
+                      value={
+                        applicantForm.is_same_address
+                          ? applicantForm.present_address
+                          : applicantForm.permanent_address
+                      }
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 disabled:bg-slate-100"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Department</label>
-                <select
-                  value={editForm.department}
-                  onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                >
-                  {(isAdmin
-                    ? constants?.DEPARTMENTS
-                    : constants?.DEPARTMENT_UNIT_MAP?.[user?.unit_number] || []
-                  )?.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
+
+              {/* Languages Spoken */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F1F5C] border-b border-slate-100 pb-1">
+                  Languages Spoken * ({applicantForm.languages_spoken.length} selected)
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-40 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+                  {constants?.INDIAN_LANGUAGES?.map((lang) => {
+                    const checked = applicantForm.languages_spoken.includes(lang);
+                    return (
+                      <label
+                        key={lang}
+                        className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border cursor-pointer ${
+                          checked
+                            ? 'bg-blue-50 border-[#0F1F5C] text-[#0F1F5C] font-bold'
+                            : 'bg-white border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleFormArrayItem('languages_spoken', lang)}
+                        />
+                        <span>{lang}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Course</label>
-                <select
-                  value={editForm.course}
-                  onChange={(e) => setEditForm({ ...editForm, course: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                >
-                  {constants?.COURSES?.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+
+              {/* NSS Experience, Media, Leadership & Skills */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F1F5C] border-b border-slate-100 pb-1">
+                  NSS Background, Media &amp; Skills
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Previous NSS Volunteer? *</label>
+                    <select
+                      name="is_previous_volunteer"
+                      value={applicantForm.is_previous_volunteer}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                    >
+                      <option value="No">No</option>
+                      <option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Interested in Media? *</label>
+                    <select
+                      name="interested_in_media"
+                      value={applicantForm.interested_in_media}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                    >
+                      <option value="No">No</option>
+                      <option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Interested in Leadership? *</label>
+                    <select
+                      name="interested_in_leadership"
+                      value={applicantForm.interested_in_leadership}
+                      onChange={handleApplicantFieldChange}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                    >
+                      <option value="No">No</option>
+                      <option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                </div>
+
+                {applicantForm.is_previous_volunteer === 'Yes' && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5" />
+                        {formModal.mode === 'create'
+                          ? 'Upload Previous NSS Certificate * (PDF/JPG/PNG, <= 150 KB)'
+                          : 'Upload Replacement Certificate (Optional, <= 150 KB)'}
+                      </label>
+                      {formModal.mode === 'edit' && formModal.reg.has_certificate && (
+                        <a
+                          href={`/api/applicants/${formModal.reg.id}/certificate`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-bold text-[#0F1F5C] hover:underline"
+                        >
+                          View Current Certificate
+                        </a>
+                      )}
+                    </div>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={handleCertFileChange}
+                      className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#0F1F5C] file:text-white file:font-bold"
+                    />
+                    {certFileError && <p className="text-xs text-red-600 font-semibold">{certFileError}</p>}
+                    {certificateFile && (
+                      <p className="text-xs text-emerald-700 font-semibold">
+                        Selected: {certificateFile.name} ({(certificateFile.size / 1024).toFixed(1)} KB)
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {applicantForm.interested_in_media === 'Yes' && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-slate-700">Media Roles</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {constants?.MEDIA_ROLES?.map((role) => {
+                        const checked = applicantForm.media_roles.includes(role);
+                        return (
+                          <label
+                            key={role}
+                            className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer ${
+                              checked
+                                ? 'bg-blue-50 border-[#0F1F5C] text-[#0F1F5C] font-bold'
+                                : 'bg-white border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleFormArrayItem('media_roles', role)}
+                            />
+                            <span>{role}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">Extra Curricular Skills / Hobbies</label>
+                  <textarea
+                    name="extra_curricular_skills"
+                    rows={2}
+                    value={applicantForm.extra_curricular_skills}
+                    onChange={handleApplicantFieldChange}
+                    placeholder="Optional"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
               </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold mb-1">
-                  Replace Aadhaar (Masked: {editReg.aadhaar_masked}, leave blank to keep)
-                </label>
-                <input
-                  value={editForm.aadhaar_number}
-                  maxLength={12}
-                  placeholder="Optional 12-digit replacement"
-                  onChange={(e) => setEditForm({ ...editForm, aadhaar_number: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-200">
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setEditReg(null)}
+                  onClick={() => setFormModal(null)}
                   className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#0F1F5C] text-white text-xs font-bold cursor-pointer"
+                  disabled={savingForm || Boolean(certFileError)}
+                  className="px-5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                 >
-                  Save Changes
+                  {savingForm
+                    ? 'Saving...'
+                    : formModal.mode === 'create'
+                    ? 'Create Applicant'
+                    : 'Save All Changes'}
                 </button>
               </div>
             </form>

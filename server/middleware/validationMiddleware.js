@@ -2,13 +2,15 @@ const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
 
-async function collectRegistrationValidation(req) {
-  const isAccepting = await SettingsModel.isAcceptingRegistrations();
-  if (!isAccepting) {
-    return {
-      closed: true,
-      errors: [{ param: 'form', msg: 'Volunteer registration is currently closed. New responses are not being accepted.' }]
-    };
+async function collectRegistrationValidation(req, { ignorePortalClosed = false } = {}) {
+  if (!ignorePortalClosed) {
+    const isAccepting = await SettingsModel.isAcceptingRegistrations();
+    if (!isAccepting) {
+      return {
+        closed: true,
+        errors: [{ param: 'form', msg: 'Volunteer registration is currently closed. New responses are not being accepted.' }]
+      };
+    }
   }
 
   const body = req.body || {};

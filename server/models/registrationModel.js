@@ -191,6 +191,19 @@ class RegistrationModel {
       );
     }
 
+    let certSetClause = '';
+    const certParams = [];
+    if (data.certificate_data) {
+      certSetClause = ', certificate_path = ?, certificate_data = ?, certificate_mimetype = ?';
+      certParams.push(
+        data.certificate_path || null,
+        data.certificate_data,
+        data.certificate_mimetype || null
+      );
+    } else if (data.clear_certificate) {
+      certSetClause = ', certificate_path = NULL, certificate_data = NULL, certificate_mimetype = NULL';
+    }
+
     const query = `
       UPDATE registrations SET
         applicant_name = ?,
@@ -209,6 +222,7 @@ class RegistrationModel {
         native_state = ?,
         present_address = ?,
         permanent_address = ?,
+        is_same_address = ?,
         languages_spoken = ?,
         is_previous_volunteer = ?,
         interested_in_media = ?,
@@ -217,6 +231,7 @@ class RegistrationModel {
         interested_in_leadership = ?,
         updated_at = CURRENT_TIMESTAMP
         ${aadhaarSetClause}
+        ${certSetClause}
       WHERE id = ?
     `;
 
@@ -237,6 +252,7 @@ class RegistrationModel {
       data.native_state,
       data.present_address,
       data.permanent_address,
+      data.is_same_address ? 1 : 0,
       typeof data.languages_spoken === 'string' ? data.languages_spoken : JSON.stringify(data.languages_spoken || []),
       data.is_previous_volunteer,
       data.interested_in_media || 'No',
@@ -244,6 +260,7 @@ class RegistrationModel {
       data.extra_curricular_skills ? data.extra_curricular_skills.trim() : null,
       data.interested_in_leadership || 'No',
       ...aadhaarParams,
+      ...certParams,
       id
     ];
 

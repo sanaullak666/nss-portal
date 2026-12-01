@@ -1,10 +1,16 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const path = require('path');
 const db = require('../config/database');
 const RegistrationModel = require('../models/registrationModel');
 const VolunteerModel = require('../models/volunteerModel');
 const SettingsModel = require('../models/settingsModel');
-const { DEPARTMENT_UNIT_MAP } = require('../config/constants');
+const constants = require('../config/constants');
+const { collectRegistrationValidation } = require('../middleware/validationMiddleware');
+const {
+  createRegistrationFromRequest,
+  mapRegistrationDuplicateError
+} = require('./registrationController');
 const { generateRegistrationPDF } = require('../utils/pdfGenerator');
 const {
   exportRegistrationsToExcel,
@@ -255,6 +261,71 @@ exports.getApplicant = async (req, res) => {
   }
 };
 
+function parseArrayField(val, fallback = []) {
+  if (Array.isArray(val)) {
+    return val.map((v) => String(v).trim()).filter(Boolean);
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return Array.isArray(parsed) ? parsed.map((v) => String(v).trim()).filter(Boolean) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return trimmed
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return Array.isArray(fallback) ? fallback : [];
+}
+
+function parseBoolField(val) {
+  return val === true || val === 'true' || val === '1' || val === 'on' || val === 1;
+}
+
+exports.createApplicant = async (req, res) => {
+  try {
+    const validation = await collectRegistrationValidation(req, { ignorePortalClosed: true });
+    if (validation.errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: validation.errors[0].msg,
+        errors: validation.errors
+      });
+    }
+
+    if (req.scopedUnit && req.body.unit_number !== req.scopedUnit) {
+      return res.status(403).json({
+        success: false,
+        error: `Coordinators can only add applicants belonging to ${req.scopedUnit}.`
+      });
+    }
+
+    const { registrationId } = await createRegistrationFromRequest(req, {
+      attachSessionReceipt: false,
+      auditActor: req.user.username || req.user.email
+    });
+
+    const created = await RegistrationModel.findByRegistrationId(registrationId);
+    await logAudit(
+      'ADMIN_CREATE_REGISTRATION',
+      req.user.username || req.user.email,
+      `Created registration ${registrationId} (${req.body.unit_number})`
+    );
+
+    return res.status(201).json({ success: true, registration: created });
+  } catch (err) {
+    console.error('Create Applicant Error:', err);
+    const { statusCode, errorMessage } = mapRegistrationDuplicateError(err);
+    return res.status(statusCode).json({ success: false, error: errorMessage });
+  }
+};
+
 exports.updateApplicant = async (req, res) => {
   const { id } = req.params;
   const formData = req.body || {};
@@ -265,14 +336,19 @@ exports.updateApplicant = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Applicant not found.' });
     }
 
-    let assignedUnit = registration.unit_number;
-    if (formData.department) {
-      for (const [unit, depts] of Object.entries(DEPARTMENT_UNIT_MAP)) {
-        if (depts.includes(formData.department)) {
-          assignedUnit = unit;
-          break;
-        }
+    const targetDept = formData.department ? String(formData.department).trim() : registration.department;
+    let assignedUnit = '';
+    for (const [unit, depts] of Object.entries(constants.DEPARTMENT_UNIT_MAP)) {
+      if (depts.includes(targetDept)) {
+        assignedUnit = unit;
+        break;
       }
+    }
+    if (!assignedUnit) {
+      return res.status(400).json({
+        success: false,
+        error: 'Selected department does not belong to a valid NSS Unit.'
+      });
     }
 
     if (req.scopedUnit && assignedUnit !== req.scopedUnit) {
@@ -291,43 +367,168 @@ exports.updateApplicant = async (req, res) => {
       });
     }
 
-    let languages = formData.languages_spoken ?? registration.languages_spoken;
-    if (typeof languages === 'string' && !languages.trim().startsWith('[')) {
-      languages = [languages];
+    const cleanName = formData.applicant_name !== undefined
+      ? String(formData.applicant_name).trim().toUpperCase()
+      : registration.applicant_name;
+    if (!cleanName) {
+      return res.status(400).json({ success: false, error: 'Full Name is required.' });
     }
 
-    let mediaRoles = formData.media_roles ?? registration.media_roles;
-    if (typeof mediaRoles === 'string' && !mediaRoles.trim().startsWith('[')) {
-      mediaRoles = [mediaRoles];
+    const cleanUnivRegNo = formData.univ_reg_no !== undefined
+      ? String(formData.univ_reg_no).trim().toUpperCase()
+      : registration.univ_reg_no;
+    if (!/^[A-Z0-9\/-]{4,30}$/.test(cleanUnivRegNo)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid Registration / Application Number.'
+      });
+    }
+
+    const cleanEmail = formData.email !== undefined
+      ? String(formData.email).trim().toLowerCase()
+      : registration.email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid Email Address.' });
+    }
+
+    const cleanContact = formData.contact_number !== undefined
+      ? String(formData.contact_number).trim()
+      : registration.contact_number;
+    if (!/^[6-9]\d{9}$/.test(cleanContact)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Contact Number must be a valid 10-digit mobile number starting with 6, 7, 8, or 9.'
+      });
+    }
+
+    const cleanAltContact = formData.alt_contact_number !== undefined
+      ? (String(formData.alt_contact_number).trim() || null)
+      : registration.alt_contact_number;
+    if (cleanAltContact && !/^[6-9]\d{9}$/.test(cleanAltContact)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Alternate Contact Number must be a valid 10-digit mobile number starting with 6, 7, 8, or 9.'
+      });
+    }
+
+    const cleanCourse = formData.course !== undefined ? String(formData.course).trim() : registration.course;
+    if (!constants.COURSES.includes(cleanCourse)) {
+      return res.status(400).json({ success: false, error: 'Please select a valid Course / Programme.' });
+    }
+
+    const cleanYear = formData.year_of_study !== undefined
+      ? String(formData.year_of_study).trim()
+      : registration.year_of_study;
+    if (!constants.YEAR_OF_STUDY.includes(cleanYear)) {
+      return res.status(400).json({ success: false, error: 'Please select a valid Year of Study.' });
+    }
+
+    const cleanGender = formData.gender !== undefined ? String(formData.gender).trim() : registration.gender;
+    if (!cleanGender) {
+      return res.status(400).json({ success: false, error: 'Gender is required.' });
+    }
+
+    const cleanDob = formData.dob !== undefined ? String(formData.dob).trim() : registration.dob;
+    const cleanAge = formData.age !== undefined ? parseInt(formData.age, 10) : parseInt(registration.age, 10);
+    if (!cleanDob || Number.isNaN(cleanAge) || cleanAge < 15 || cleanAge > 60) {
+      return res.status(400).json({ success: false, error: 'Valid Date of Birth and Age (15-60) are required.' });
+    }
+
+    const cleanBlood = formData.blood_group !== undefined ? String(formData.blood_group).trim() : registration.blood_group;
+    if (!constants.BLOOD_GROUPS.includes(cleanBlood)) {
+      return res.status(400).json({ success: false, error: 'Please select a valid Blood Group.' });
+    }
+
+    const cleanState = formData.native_state !== undefined
+      ? String(formData.native_state).trim()
+      : registration.native_state;
+    if (!cleanState) {
+      return res.status(400).json({ success: false, error: 'Native State / UT is required.' });
+    }
+
+    const cleanPresentAddr = formData.present_address !== undefined
+      ? String(formData.present_address).trim()
+      : registration.present_address;
+    const isSameAddr = formData.is_same_address !== undefined
+      ? parseBoolField(formData.is_same_address)
+      : Boolean(registration.is_same_address);
+    const cleanPermAddr = isSameAddr
+      ? cleanPresentAddr
+      : (formData.permanent_address !== undefined
+          ? String(formData.permanent_address).trim()
+          : registration.permanent_address);
+    if (!cleanPresentAddr || !cleanPermAddr) {
+      return res.status(400).json({
+        success: false,
+        error: 'Present Address and Permanent Address are required.'
+      });
+    }
+
+    const existingLangs = parseArrayField(registration.languages_spoken);
+    const languages = formData.languages_spoken !== undefined
+      ? parseArrayField(formData.languages_spoken)
+      : existingLangs;
+    if (languages.length === 0) {
+      return res.status(400).json({ success: false, error: 'Please select at least one language spoken.' });
+    }
+
+    const prevVolunteer = formData.is_previous_volunteer !== undefined
+      ? String(formData.is_previous_volunteer).trim()
+      : (registration.is_previous_volunteer || 'No');
+    const interestedMedia = formData.interested_in_media !== undefined
+      ? String(formData.interested_in_media).trim()
+      : (registration.interested_in_media || 'No');
+    const existingMediaRoles = parseArrayField(registration.media_roles);
+    const mediaRoles = interestedMedia === 'Yes'
+      ? (formData.media_roles !== undefined ? parseArrayField(formData.media_roles) : existingMediaRoles)
+      : [];
+    const interestedLeadership = formData.interested_in_leadership !== undefined
+      ? String(formData.interested_in_leadership).trim()
+      : (registration.interested_in_leadership || 'No');
+
+    let certificatePath = null;
+    let certificateData = null;
+    let certificateMime = null;
+    if (req.file) {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      certificatePath = `cert-${uniqueSuffix}${ext}`;
+      certificateData = req.file.buffer;
+      certificateMime = req.file.detectedMimetype || req.file.mimetype;
     }
 
     const updatedData = {
-      applicant_name: formData.applicant_name ? formData.applicant_name.trim().toUpperCase() : registration.applicant_name,
-      univ_reg_no: formData.univ_reg_no ? formData.univ_reg_no.trim().toUpperCase() : registration.univ_reg_no,
-      email: formData.email ? formData.email.trim().toLowerCase() : registration.email,
-      contact_number: formData.contact_number ? formData.contact_number.trim() : registration.contact_number,
-      alt_contact_number: formData.alt_contact_number ? formData.alt_contact_number.trim() : null,
-      department: formData.department || registration.department,
-      course: formData.course || registration.course,
-      year_of_study: formData.year_of_study || registration.year_of_study,
+      applicant_name: cleanName,
+      univ_reg_no: cleanUnivRegNo,
+      email: cleanEmail,
+      contact_number: cleanContact,
+      alt_contact_number: cleanAltContact,
+      department: targetDept,
+      course: cleanCourse,
+      year_of_study: cleanYear,
       unit_number: assignedUnit,
-      gender: formData.gender || registration.gender,
-      dob: formData.dob || registration.dob,
-      age: parseInt(formData.age, 10) || registration.age,
-      blood_group: formData.blood_group || registration.blood_group,
+      gender: cleanGender,
+      dob: cleanDob,
+      age: cleanAge,
+      blood_group: cleanBlood,
       aadhaar_number: isReplacingAadhaar ? rawNewAadhaar : null,
-      native_state: formData.native_state || registration.native_state,
-      present_address: formData.present_address ? formData.present_address.trim() : registration.present_address,
-      permanent_address: formData.permanent_address ? formData.permanent_address.trim() : registration.permanent_address,
+      native_state: cleanState,
+      present_address: cleanPresentAddr,
+      permanent_address: cleanPermAddr,
+      is_same_address: isSameAddr,
       languages_spoken: languages,
-      is_previous_volunteer: formData.is_previous_volunteer || registration.is_previous_volunteer || 'No',
-      interested_in_media: formData.interested_in_media || registration.interested_in_media || 'No',
-      media_roles: (formData.interested_in_media || registration.interested_in_media) === 'Yes' ? mediaRoles : [],
+      is_previous_volunteer: prevVolunteer,
+      interested_in_media: interestedMedia,
+      media_roles: mediaRoles,
       extra_curricular_skills:
         formData.extra_curricular_skills !== undefined
-          ? formData.extra_curricular_skills
+          ? String(formData.extra_curricular_skills).trim() || null
           : registration.extra_curricular_skills,
-      interested_in_leadership: formData.interested_in_leadership || registration.interested_in_leadership || 'No'
+      interested_in_leadership: interestedLeadership,
+      certificate_path: certificatePath,
+      certificate_data: certificateData,
+      certificate_mimetype: certificateMime,
+      clear_certificate: prevVolunteer === 'No' && !req.file
     };
 
     if (await RegistrationModel.findByUnivRegNo(updatedData.univ_reg_no, id)) {
@@ -349,7 +550,35 @@ exports.updateApplicant = async (req, res) => {
       });
     }
 
+    if (registration.volunteer_user_id) {
+      const [conflictUsers] = await db.query(
+        'SELECT id FROM users WHERE LOWER(email) = ? AND id != ? LIMIT 1',
+        [updatedData.email, registration.volunteer_user_id]
+      );
+      if (conflictUsers.length > 0) {
+        return res.status(409).json({
+          success: false,
+          error: `Email ${updatedData.email} already belongs to another portal user account.`
+        });
+      }
+    }
+
     await RegistrationModel.update(id, updatedData);
+
+    // Keep linked volunteer and user profile synchronized when applicant is already Selected
+    if (registration.volunteer_id) {
+      await db.query(
+        'UPDATE volunteers SET unit_number = ?, department = ?, year_of_study = ? WHERE id = ?',
+        [updatedData.unit_number, updatedData.department, updatedData.year_of_study, registration.volunteer_id]
+      );
+    }
+    if (registration.volunteer_user_id) {
+      await db.query(
+        'UPDATE users SET name = ?, email = ?, unit_number = ? WHERE id = ?',
+        [updatedData.applicant_name, updatedData.email, updatedData.unit_number, registration.volunteer_user_id]
+      );
+    }
+
     await logAudit(
       'EDIT_REGISTRATION',
       req.user.username || req.user.email,
@@ -360,7 +589,8 @@ exports.updateApplicant = async (req, res) => {
     return res.json({ success: true, registration: updated });
   } catch (err) {
     console.error('Update Applicant Error:', err);
-    return res.status(500).json({ success: false, error: 'Failed to update applicant.' });
+    const { statusCode, errorMessage } = mapRegistrationDuplicateError(err);
+    return res.status(statusCode).json({ success: false, error: errorMessage });
   }
 };
 
@@ -371,6 +601,11 @@ exports.deleteApplicant = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Applicant not found.' });
     }
     await RegistrationModel.hardDelete(req.params.id);
+    if (registration.volunteer_user_id) {
+      await db.query("DELETE FROM users WHERE id = ? AND role = 'volunteer'", [
+        registration.volunteer_user_id
+      ]);
+    }
     await logAudit(
       'DELETE_REGISTRATION',
       req.user.username || req.user.email,

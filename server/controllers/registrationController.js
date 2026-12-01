@@ -33,7 +33,7 @@ function resolveUnitForDepartment(department, explicitUnit) {
   return null;
 }
 
-async function createRegistrationFromRequest(req) {
+async function createRegistrationFromRequest(req, { attachSessionReceipt = true, auditActor = 'STUDENT' } = {}) {
   const formData = req.body || {};
   const certificateFile = req.file;
 
@@ -104,7 +104,7 @@ async function createRegistrationFromRequest(req) {
 
   await RegistrationModel.create(registrationData);
 
-  if (req.session) {
+  if (attachSessionReceipt && req.session) {
     req.session.verifiedStudentRegId = registrationId;
     if (certificatePath) {
       req.session.verifiedCertificates = req.session.verifiedCertificates || [];
@@ -115,7 +115,7 @@ async function createRegistrationFromRequest(req) {
   }
 
   try {
-    await logAudit('REGISTRATION', 'STUDENT', `New volunteer registered with ID: ${registrationId}`);
+    await logAudit('REGISTRATION', auditActor, `New volunteer registered with ID: ${registrationId}`);
   } catch (aErr) {}
 
   return { registrationId, assignedUnit };

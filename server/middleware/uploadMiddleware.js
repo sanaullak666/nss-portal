@@ -98,7 +98,34 @@ const upload = multer({
   limits: { fileSize: 150 * 1024 } // Strict 150 KB limit
 });
 
+function handleCertificateUpload(req, res, next) {
+  upload.single('certificate')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        error: err.message || 'File upload failed. Ensure file size is within 150 KB (PDF, JPG, JPEG, PNG).',
+        errors: [{ param: 'certificate', msg: err.message || 'Invalid certificate file.' }]
+      });
+    }
+
+    if (req.file) {
+      const magicCheck = validateUploadedFileMagicBytes(req.file);
+      if (!magicCheck.valid) {
+        return res.status(400).json({
+          success: false,
+          error: magicCheck.message,
+          errors: [{ param: 'certificate', msg: magicCheck.message }]
+        });
+      }
+      req.file.mimetype = magicCheck.detectedMime;
+    }
+
+    next();
+  });
+}
+
 upload.detectMimeFromMagicBytes = detectMimeFromMagicBytes;
 upload.validateUploadedFileMagicBytes = validateUploadedFileMagicBytes;
+upload.handleCertificateUpload = handleCertificateUpload;
 
 module.exports = upload;
