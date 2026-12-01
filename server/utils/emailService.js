@@ -1,3 +1,6 @@
+const path = require('path');
+const dotenv = require('dotenv');
+
 let nodemailer;
 try {
   nodemailer = require('nodemailer');
@@ -5,61 +8,59 @@ try {
   nodemailer = null;
 }
 
-/**
- * Send OTP Email for Admin Password Change
- * @param {string} toEmail 
- * @param {string} otpCode 
- */
-async function sendOTPEmail(toEmail, otpCode) {
+function createMailTransporter() {
   try {
-    require('dotenv').config();
+    dotenv.config({ path: path.resolve(__dirname, '../../.env') });
   } catch (e) {}
 
-  console.log(`\n==================================================`);
-  console.log(`[PU NSS PORTAL] OTP GENERATED FOR ADMIN PASSWORD CHANGE`);
-  console.log(`Recipient Email: ${toEmail}`);
-  console.log(`OTP Code: ${otpCode}`);
-  console.log(`Validity: 10 Minutes`);
-  console.log(`==================================================\n`);
+  const gmailUser = (process.env.GMAIL_USER || '').trim();
+  const gmailPass = (process.env.GMAIL_PASS || process.env.SMTP_PASS || '').trim();
 
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass) {
-    throw new Error('Gmail App Password (GMAIL_PASS) is not configured.');
+  if (!gmailUser || !gmailPass) {
+    throw new Error('GMAIL_USER and GMAIL_PASS (or SMTP_PASS) must be configured in environment.');
   }
-
   if (!nodemailer) {
     throw new Error('Nodemailer package is not installed.');
   }
 
   const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
+    process.env.SMTP_HOST
+      ? {
+          host: process.env.SMTP_HOST,
+          port: parseInt(process.env.SMTP_PORT || '587', 10),
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: {
+            user: process.env.SMTP_USER || gmailUser,
+            pass: gmailPass
+          }
+        }
+      : {
+          service: 'gmail',
+          auth: {
+            user: gmailUser,
+            pass: gmailPass
+          }
+        }
   );
+
+  return { transporter, gmailUser };
+}
+
+/**
+ * Send OTP Email for Password Reset
+ */
+async function sendOTPEmail(toEmail, otpCode) {
+  const { transporter, gmailUser } = createMailTransporter();
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #002B49; color: #ffffff; padding: 20px; text-align: center;">
         <h2 style="margin: 0;">Pondicherry University - NSS Portal</h2>
-        <p style="margin: 5px 0 0 0; font-size: 0.9rem;">Admin Password Reset Request</p>
+        <p style="margin: 5px 0 0 0; font-size: 0.9rem;">Password Reset Request</p>
       </div>
       <div style="padding: 30px; background-color: #ffffff; color: #333333;">
-        <p>Hello Admin,</p>
-        <p>You have requested to change/reset your admin account password on the PU NSS Portal.</p>
+        <p>Hello,</p>
+        <p>You have requested to change/reset your account password on the PU NSS Portal.</p>
         <p>Your One-Time Password (OTP) is:</p>
         <div style="text-align: center; margin: 25px 0;">
           <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #b71c1c; background-color: #fee2e2; padding: 10px 24px; border-radius: 8px; border: 1px dashed #b71c1c;">
@@ -79,7 +80,7 @@ async function sendOTPEmail(toEmail, otpCode) {
     await transporter.sendMail({
       from: `"PU NSS Portal" <${gmailUser}>`,
       to: toEmail,
-      subject: `[PU NSS Portal] Your Admin Password Reset OTP: ${otpCode}`,
+      subject: `[PU NSS Portal] Your Password Reset OTP: ${otpCode}`,
       html: htmlContent
     });
 
@@ -92,44 +93,21 @@ async function sendOTPEmail(toEmail, otpCode) {
 }
 
 /**
- * Send Selection Approval Email to Student
- * @param {object} registration 
+ * Send Selection Approval Email to Student (extended with optional portal credentials)
  */
 async function sendSelectionApprovalEmail(registration, options = {}) {
   if (!registration || !registration.email) return false;
   const { tempPassword = null, loginUrl = null, throwOnError = false } = options;
 
+  let transporter;
+  let gmailUser;
   try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) {
-    const msg = 'Nodemailer or SMTP pass missing.';
-    console.error('[APPROVAL EMAIL SKIPPED]', msg);
-    if (throwOnError) throw new Error(msg);
+    ({ transporter, gmailUser } = createMailTransporter());
+  } catch (cfgErr) {
+    console.error('[APPROVAL EMAIL SKIPPED]', cfgErr.message);
+    if (throwOnError) throw cfgErr;
     return false;
   }
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
 
   const htmlContent = `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
@@ -201,7 +179,7 @@ async function sendSelectionApprovalEmail(registration, options = {}) {
           <strong>Warm regards,</strong><br>
           NSS Programme Coordinator / Unit Team<br>
           Pondicherry University, Kalapet, Puducherry - 605014<br>
-          Contact Email: <a href="mailto:nsspondiuni2409@gmail.com" style="color: #0284c7;">nsspondiuni2409@gmail.com</a>
+          Contact Email: <a href="mailto:${gmailUser}" style="color: #0284c7;">${gmailUser}</a>
         </div>
       </div>
 
@@ -231,35 +209,14 @@ async function sendSelectionApprovalEmail(registration, options = {}) {
 async function sendRejectionEmail(registration, { throwOnError = false } = {}) {
   if (!registration || !registration.email) return false;
 
+  let transporter;
+  let gmailUser;
   try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) {
-    if (throwOnError) throw new Error('Nodemailer or SMTP pass missing.');
+    ({ transporter, gmailUser } = createMailTransporter());
+  } catch (cfgErr) {
+    if (throwOnError) throw cfgErr;
     return false;
   }
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
 
   const htmlContent = `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
@@ -303,59 +260,20 @@ async function sendRejectionEmail(registration, { throwOnError = false } = {}) {
 }
 
 /**
- * Send Login Verification OTP Email to Admin
- * @param {string} toEmail 
- * @param {string} otpCode 
- * @param {string} username 
+ * Send Login Verification OTP Email
  */
 async function sendLoginOTPEmail(toEmail, otpCode, username = 'Admin') {
-  try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  console.log(`\n==================================================`);
-  console.log(`[PU NSS PORTAL] LOGIN 2FA OTP GENERATED`);
-  console.log(`Recipient Email: ${toEmail}`);
-  console.log(`Username: ${username}`);
-  console.log(`OTP Code: ${otpCode}`);
-  console.log(`Validity: 10 Minutes`);
-  console.log(`==================================================\n`);
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) {
-    console.error('[LOGIN OTP SKIPPED] Nodemailer or SMTP pass missing.');
-    throw new Error('Email service configuration missing.');
-  }
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
+  const { transporter, gmailUser } = createMailTransporter();
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
       <div style="background-color: #002B49; color: #ffffff; padding: 22px; text-align: center;">
         <h2 style="margin: 0; font-size: 20px; font-weight: 700;">Pondicherry University - NSS Portal</h2>
-        <p style="margin: 6px 0 0 0; font-size: 0.85rem; color: #e2e8f0;">Admin Login Verification Code (2FA)</p>
+        <p style="margin: 6px 0 0 0; font-size: 0.85rem; color: #e2e8f0;">Login Verification Code (2FA)</p>
       </div>
       <div style="padding: 30px; color: #333333; line-height: 1.6;">
-        <p style="font-size: 15px; font-weight: 600; color: #002B49;">Hello Admin (${username}),</p>
-        <p style="font-size: 14px; color: #475569;">A login attempt was made to access the PU NSS Admin Portal.</p>
+        <p style="font-size: 15px; font-weight: 600; color: #002B49;">Hello (${username}),</p>
+        <p style="font-size: 14px; color: #475569;">A login attempt was made to access the PU NSS Portal.</p>
         <p style="font-size: 14px; color: #475569;">Please use the following 6-digit One-Time Password (OTP) to complete your login:</p>
         <div style="text-align: center; margin: 25px 0;">
           <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #b71c1c; background-color: #fee2e2; padding: 12px 28px; border-radius: 8px; border: 2px dashed #b71c1c; display: inline-block;">
@@ -363,7 +281,7 @@ async function sendLoginOTPEmail(toEmail, otpCode, username = 'Admin') {
           </span>
         </div>
         <p style="font-size: 0.85rem; color: #64748b;">This OTP is valid for <strong>10 minutes</strong>. Never share this security code with anyone.</p>
-        <p style="font-size: 0.85rem; color: #94a3b8;">If you did not initiate this login request, please secure your admin account immediately.</p>
+        <p style="font-size: 0.85rem; color: #94a3b8;">If you did not initiate this login request, please secure your account immediately.</p>
       </div>
       <div style="background-color: #f8fafc; padding: 15px; text-align: center; font-size: 0.8rem; color: #94a3b8; border-top: 1px solid #e2e8f0;">
         &copy; 2026 National Service Scheme - Pondicherry University
@@ -375,7 +293,7 @@ async function sendLoginOTPEmail(toEmail, otpCode, username = 'Admin') {
     await transporter.sendMail({
       from: `"PU NSS Portal Security" <${gmailUser}>`,
       to: toEmail,
-      subject: `[PU NSS Portal] Admin Login Verification OTP: ${otpCode}`,
+      subject: `[PU NSS Portal] Login Verification OTP: ${otpCode}`,
       html: htmlContent
     });
 
@@ -388,49 +306,28 @@ async function sendLoginOTPEmail(toEmail, otpCode, username = 'Admin') {
 }
 
 /**
- * Send Login Notification Security Alert Email to Admin
- * @param {string} toEmail 
- * @param {object} details 
+ * Send Login Notification Security Alert Email
  */
 async function sendLoginNotificationEmail(toEmail, details = {}) {
+  let transporter;
+  let gmailUser;
   try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) return false;
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
+    ({ transporter, gmailUser } = createMailTransporter());
+  } catch (cfgErr) {
+    return false;
+  }
 
   const { username = 'Admin', ip = 'Unknown IP', userAgent = 'Unknown Browser', time = new Date().toLocaleString() } = details;
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
       <div style="background-color: #166534; color: #ffffff; padding: 20px; text-align: center;">
-        <h2 style="margin: 0; font-size: 20px;">PU NSS Admin Portal - Security Alert</h2>
-        <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: #dcfce7;">Successful Admin Login Notification</p>
+        <h2 style="margin: 0; font-size: 20px;">PU NSS Portal - Security Alert</h2>
+        <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: #dcfce7;">Successful Login Notification</p>
       </div>
       <div style="padding: 25px; color: #333333; line-height: 1.6;">
         <p style="font-size: 15px; font-weight: 600; color: #166534;">Successful Login Detected</p>
-        <p style="font-size: 14px; color: #475569;">Admin user <strong>${username}</strong> has successfully logged into the PU NSS Admin Control Center.</p>
+        <p style="font-size: 14px; color: #475569;">User <strong>${username}</strong> has successfully logged into the PU NSS Portal.</p>
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; padding: 14px; border-radius: 6px; margin: 18px 0; font-size: 13px;">
           <p style="margin: 3px 0;"><strong>Username:</strong> ${username}</p>
           <p style="margin: 3px 0;"><strong>Timestamp:</strong> ${time}</p>
@@ -449,7 +346,7 @@ async function sendLoginNotificationEmail(toEmail, details = {}) {
     await transporter.sendMail({
       from: `"PU NSS Portal Security" <${gmailUser}>`,
       to: toEmail,
-      subject: `[SECURITY ALERT] Admin Logged In: ${username}`,
+      subject: `[SECURITY ALERT] User Logged In: ${username}`,
       html: htmlContent
     });
     console.log(`[LOGIN ALERT SENT] Security alert sent to ${toEmail}`);
@@ -461,34 +358,7 @@ async function sendLoginNotificationEmail(toEmail, details = {}) {
 }
 
 async function sendCoordinatorCredentialsEmail({ name, email, username, unitNumber, tempPassword, loginUrl }) {
-  try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) {
-    throw new Error('Nodemailer or SMTP pass missing.');
-  }
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
+  const { transporter, gmailUser } = createMailTransporter();
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
@@ -529,34 +399,7 @@ async function sendCertificateEmail({
   verifyUrl,
   pdfBuffer
 }) {
-  try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) {
-    throw new Error('Nodemailer or SMTP pass missing.');
-  }
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
+  const { transporter, gmailUser } = createMailTransporter();
 
   const label =
     certType === 'completion'
@@ -598,35 +441,7 @@ async function sendCertificateEmail({
 }
 
 async function sendAnnouncementEmail({ toEmail, volunteerName, title, body, unitLabel }) {
-  try {
-    require('dotenv').config();
-  } catch (e) {}
-
-  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
-  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
-
-  if (!gmailPass || !nodemailer) {
-    throw new Error('Nodemailer or SMTP pass missing.');
-  }
-
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST ? {
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || gmailUser,
-        pass: gmailPass
-      }
-    } : {
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass
-      }
-    }
-  );
-
+  const { transporter, gmailUser } = createMailTransporter();
   const safeBodyHtml = String(body || '').replace(/\n/g, '<br>');
 
   const htmlContent = `
@@ -657,8 +472,9 @@ async function sendAnnouncementEmail({ toEmail, volunteerName, title, body, unit
   return true;
 }
 
-module.exports = { 
-  sendOTPEmail, 
+module.exports = {
+  createMailTransporter,
+  sendOTPEmail,
   sendSelectionApprovalEmail,
   sendRejectionEmail,
   sendLoginOTPEmail,
@@ -667,7 +483,3 @@ module.exports = {
   sendCertificateEmail,
   sendAnnouncementEmail
 };
-
-
-
-
