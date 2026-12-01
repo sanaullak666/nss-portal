@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const publicApiController = require('../controllers/publicApiController');
+const certificatesController = require('../controllers/certificatesController');
 const upload = require('../middleware/uploadMiddleware');
 const { validateRegistrationApi } = require('../middleware/validationMiddleware');
 const { registrationLimiter, trackingLimiter, pdfLimiter } = require('../middleware/rateLimiter');
@@ -59,5 +60,8 @@ router.get('/registration/:id', setNoCache, publicApiController.getRegistrationS
 // Public 2-step status tracking & PDF receipt download
 router.post('/track', setNoCache, trackingLimiter, csrfProtection, publicApiController.trackRegistration);
 router.get('/track/:registrationId/pdf', setNoCache, pdfLimiter, publicApiController.downloadTrackedPdf);
+
+// Public certificate verification
+router.get('/verify/:code', setNoCache, certificatesController.verifyPublicCertificate);
 
 module.exports = router;

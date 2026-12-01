@@ -20,6 +20,9 @@ import EventsManagePage from './pages/shared/EventsManagePage';
 import VolunteerEventsPage from './pages/volunteer/VolunteerEventsPage';
 import LiveEventAttendancePage from './pages/shared/LiveEventAttendancePage';
 import VolunteerCheckinPage from './pages/volunteer/VolunteerCheckinPage';
+import VerifyCertificatePage from './pages/VerifyCertificatePage';
+import VolunteerCertificatesPage from './pages/volunteer/VolunteerCertificatesPage';
+import CertificatesManagePage from './pages/shared/CertificatesManagePage';
 
 export default function App() {
   return (
@@ -32,6 +35,7 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/success/:registrationId" element={<SuccessPage />} />
             <Route path="/track-registration" element={<TrackPage />} />
+            <Route path="/verify/:code" element={<VerifyCertificatePage />} />
             <Route
               path="/login"
               element={
@@ -65,6 +69,7 @@ export default function App() {
               <Route path="/admin/applicants" element={<ApplicantsPage />} />
               <Route path="/admin/events" element={<EventsManagePage />} />
               <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
+              <Route path="/admin/certificates" element={<CertificatesManagePage />} />
               <Route path="/admin/announcements" element={<AdminDashboardPage />} />
             </Route>
           </Route>
@@ -77,7 +82,7 @@ export default function App() {
               <Route path="/coordinator/applicants" element={<ApplicantsPage />} />
               <Route path="/coordinator/events" element={<EventsManagePage />} />
               <Route path="/coordinator/events/:id/live" element={<LiveEventAttendancePage />} />
-              <Route path="/coordinator/certificates" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/certificates" element={<CertificatesManagePage />} />
               <Route path="/coordinator/announcements" element={<CoordinatorDashboardPage />} />
             </Route>
           </Route>
@@ -89,7 +94,7 @@ export default function App() {
               <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
               <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
               <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
-              <Route path="/volunteer/certificates" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/certificates" element={<VolunteerCertificatesPage />} />
               <Route path="/volunteer/profile" element={<VolunteerDashboardPage />} />
             </Route>
           </Route>

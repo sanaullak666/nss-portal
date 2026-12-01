@@ -89,3 +89,18 @@
   - Root: `qrcode` (server-side QR image data URL / buffer generation for live attendance & certificates)
   - `/client`: `html5-qrcode` (in-browser camera QR scanning for volunteer check-in)
 - **How to test**: Run `npm run migrate`, set an event to `live`, open Live Attendance as coordinator, check in as an approved volunteer using the QR or 6-digit code, verify attendance, and confirm `total_hours` increases.
+
+## Phase 6: Certificates & Public Verification
+- **What changed**:
+  - Added Migration `009_certificates_and_required_hours.sql` (`certificates` table with partial unique indexes preventing duplicate event/completion certs, plus `required_hours` = `120` in `portal_settings`).
+  - Added `server/utils/certificatePdfGenerator.js` generating branded A4 landscape PDFKit certificates with embedded verification QR code on demand.
+  - Added `sendCertificateEmail` to `server/utils/emailService.js` reusing existing nodemailer transport.
+  - Added `server/controllers/certificatesController.js` & `server/routes/certificatesRoutes.js` with volunteer claim/download, bulk coordinator/admin issuance & batched emailing, admin `required_hours` setting, and public `GET /api/verify/:code` (no PII leaked).
+  - Built React pages `VerifyCertificatePage.jsx` (`/verify/:code`), `VolunteerCertificatesPage.jsx` (`/volunteer/certificates`), and `CertificatesManagePage.jsx` (`/admin/certificates`, `/coordinator/certificates`).
+- **New endpoints**:
+  - `GET /api/verify/:code`, `PATCH /api/portal-settings/required-hours`
+  - `GET /api/certificates/my`, `POST /api/certificates/claim/event/:eventId`, `POST /api/certificates/claim/completion`
+  - `GET /api/certificates/manage`, `POST /api/certificates/issue/event/:eventId`, `POST /api/certificates/issue/completion`, `POST /api/certificates/:id/email`, `GET /api/certificates/:id/download`
+- **New React pages**: `/verify/:code`, `/volunteer/certificates`, `/admin/certificates`, `/coordinator/certificates`.
+- **New packages**: None (reused `pdfkit` and `qrcode`).
+- **How to test**: Run `npm run migrate`, mark attendance verified, claim/bulk-issue an event or completion certificate, download PDF, and open `/verify/<code>`.

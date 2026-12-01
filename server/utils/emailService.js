@@ -520,13 +520,91 @@ async function sendCoordinatorCredentialsEmail({ name, email, username, unitNumb
   return true;
 }
 
+async function sendCertificateEmail({
+  toEmail,
+  volunteerName,
+  certType,
+  eventTitle,
+  verificationCode,
+  verifyUrl,
+  pdfBuffer
+}) {
+  try {
+    require('dotenv').config();
+  } catch (e) {}
+
+  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
+  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
+
+  if (!gmailPass || !nodemailer) {
+    throw new Error('Nodemailer or SMTP pass missing.');
+  }
+
+  const transporter = nodemailer.createTransport(
+    process.env.SMTP_HOST ? {
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER || gmailUser,
+        pass: gmailPass
+      }
+    } : {
+      service: 'gmail',
+      auth: {
+        user: gmailUser,
+        pass: gmailPass
+      }
+    }
+  );
+
+  const label =
+    certType === 'completion'
+      ? 'NSS Completion Certificate'
+      : `NSS Event Certificate (${eventTitle || 'NSS Activity'})`;
+
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      <div style="background-color: #0F2042; color: #ffffff; padding: 20px; text-align: center;">
+        <h2 style="margin: 0; font-size: 20px;">Pondicherry University - NSS Wing</h2>
+        <p style="margin: 6px 0 0 0; font-size: 13px; color: #fde68a;">Official Digital Certificate</p>
+      </div>
+      <div style="padding: 26px; background-color: #ffffff; color: #1e293b; line-height: 1.6;">
+        <p>Dear <strong>${volunteerName}</strong>,</p>
+        <p>Congratulations! Your <strong>${label}</strong> has been issued by the Pondicherry University NSS Wing and is attached to this email as a PDF.</p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 8px; margin: 16px 0; font-size: 13px;">
+          <p style="margin: 4px 0;"><strong>Verification Code:</strong> <code>${verificationCode}</code></p>
+          ${verifyUrl ? `<p style="margin: 4px 0;"><strong>Verify Authenticity:</strong> <a href="${verifyUrl}">${verifyUrl}</a></p>` : ''}
+        </div>
+        <p style="font-size: 13px; color: #64748b;">Warm regards,<br>Pondicherry University NSS Wing</p>
+      </div>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"PU NSS Wing" <${gmailUser}>`,
+    to: toEmail,
+    subject: `[PU NSS Wing] Your ${label} (${verificationCode})`,
+    html: htmlContent,
+    attachments: [
+      {
+        filename: `NSS_Certificate_${verificationCode}.pdf`,
+        content: pdfBuffer,
+        contentType: 'application/pdf'
+      }
+    ]
+  });
+  return true;
+}
+
 module.exports = { 
   sendOTPEmail, 
   sendSelectionApprovalEmail,
   sendRejectionEmail,
   sendLoginOTPEmail,
   sendLoginNotificationEmail,
-  sendCoordinatorCredentialsEmail
+  sendCoordinatorCredentialsEmail,
+  sendCertificateEmail
 };
 
 

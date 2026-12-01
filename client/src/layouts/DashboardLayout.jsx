@@ -23,6 +23,7 @@ function getNavItems(role) {
       { to: '/admin/applicants', label: 'Applicants & Selection', icon: CheckSquare },
       { to: '/admin/coordinators', label: 'Unit Coordinators', icon: Users },
       { to: '/admin/events', label: 'Events Overview', icon: CalendarDays },
+      { to: '/admin/certificates', label: 'Certificates', icon: Award },
       { to: '/admin/announcements', label: 'Announcements', icon: Megaphone }
     ];
   }

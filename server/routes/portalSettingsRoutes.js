@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const applicantsController = require('../controllers/applicantsController');
+const certificatesController = require('../controllers/certificatesController');
 const { requireAuth, mustChangePasswordGuard, requireRole } = require('../middleware/authMiddleware');
 const { csrfProtection } = require('../middleware/csrfMiddleware');
 
@@ -8,5 +9,6 @@ router.use(requireAuth, mustChangePasswordGuard, requireRole('admin', 'coordinat
 
 router.get('/', applicantsController.getPortalSettings);
 router.patch('/registrations', csrfProtection, applicantsController.updateAcceptingRegistrations);
+router.patch('/required-hours', requireRole('admin'), csrfProtection, certificatesController.updateRequiredHours);
 
 module.exports = router;
