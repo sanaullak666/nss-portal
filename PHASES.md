@@ -120,3 +120,11 @@
 - **New npm packages**:
   - `/client`: `recharts` (analytics charts on Admin & Coordinator dashboards)
 - **How to test**: Run `npm run migrate`, view Recharts dashboards across roles, publish an announcement, export volunteer hours / unit report Excel, and edit volunteer profile.
+
+## Phase 8: Smart Event Recommendations
+- **What changed**:
+  - Added `server/controllers/recommendationsController.js` and `server/routes/recommendationsRoutes.js` (`GET /api/volunteer/recommendations`) ranking open upcoming events using transparent deterministic scoring (unit match, department/skills overlap, media interest/roles, leadership interest, past verified attendance continuity, and hours progress toward goal) with "why recommended" explanations.
+  - Integrated recommendations into `VolunteerDashboardPage.jsx` and `VolunteerEventsPage.jsx` (implemented in Phase 4/7).
+- **New endpoints**: `GET /api/volunteer/recommendations`.
+- **New packages**: None.
+- **How to test**: Log in as a volunteer with media/leadership interests and view recommended events on `/volunteer/dashboard` and `/volunteer/events`.

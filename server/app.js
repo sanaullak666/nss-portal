@@ -142,6 +142,7 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const announcementsRoutes = require('./routes/announcementsRoutes');
 const exportsRoutes = require('./routes/exportsRoutes');
 const volunteerProfileRoutes = require('./routes/volunteerProfileRoutes');
+const recommendationsRoutes = require('./routes/recommendationsRoutes');
 
 // Mount API Routes
 app.use('/api', publicApiRoutes);
@@ -151,6 +152,7 @@ app.use('/api/applicants', applicantsRoutes);
 app.use('/api/portal-settings', portalSettingsRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/volunteer/events', volunteerEventsRoutes);
+app.use('/api/volunteer/recommendations', recommendationsRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/certificates', certificatesRoutes);
 app.use('/api/dashboard', dashboardRoutes);
