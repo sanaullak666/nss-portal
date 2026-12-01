@@ -257,17 +257,17 @@ exports.volunteerQrCheckin = async (req, res) => {
   const { qrPayload, eventId, code } = req.body || {};
 
   let parsedEventId = eventId ? Number(eventId) : null;
-  let parsedCode = code ? String(code).trim() : null;
+  let parsedCode = code ? String(code).replace(/\s+/g, '').trim() : null;
   let parsedSig = null;
   let parsedWindow = null;
 
   if (qrPayload) {
     try {
-      const obj = typeof qrPayload === 'string' ? JSON.parse(qrPayload) : qrPayload;
+      const obj = typeof qrPayload === 'string' ? JSON.parse(qrPayload.trim()) : qrPayload;
       parsedEventId = Number(obj.eventId);
-      parsedCode = obj.code ? String(obj.code) : parsedCode;
-      parsedSig = obj.sig || null;
-      parsedWindow = obj.window !== undefined ? Number(obj.window) : null;
+      parsedCode = obj.code ? String(obj.code).replace(/\s+/g, '').trim() : parsedCode;
+      parsedSig = obj.sig ? String(obj.sig).trim() : null;
+      parsedWindow = obj.window !== undefined && obj.window !== null ? Number(obj.window) : null;
     } catch (e) {
       return res.status(400).json({ success: false, error: 'Invalid QR code format.' });
     }

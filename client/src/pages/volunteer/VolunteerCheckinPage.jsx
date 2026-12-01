@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import { AlertCircle, Camera, CameraOff, CheckCircle2, KeyRound, QrCode } from 'lucide-react';
+import {
+  AlertCircle,
+  Camera,
+  CameraOff,
+  CheckCircle2,
+  ImageUp,
+  KeyRound,
+  QrCode,
+  RefreshCw
+} from 'lucide-react';
 import api from '../../api/client';
 
 export default function VolunteerCheckinPage() {
@@ -14,6 +23,8 @@ export default function VolunteerCheckinPage() {
   const [loading, setLoading] = useState(false);
 
   const scannerRef = useRef(null);
+  const scanLockRef = useRef(false);
+  const fileInputRef = useRef(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -25,14 +36,17 @@ export default function VolunteerCheckinPage() {
         (e) => e.status === 'live' && e.signup_status === 'approved'
       );
       setLiveEvents(approvedLive);
-      if (approvedLive.length > 0 && !selectedEventId) {
-        setSelectedEventId(String(approvedLive[0].id));
-      }
+      setSelectedEventId((prev) => {
+        if (prev && approvedLive.some((e) => String(e.id) === String(prev))) {
+          return prev;
+        }
+        return approvedLive.length > 0 ? String(approvedLive[0].id) : '';
+      });
       setAttendanceHistory(attRes.data?.records || []);
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load check-in details.');
     }
-  }, [selectedEventId]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -40,11 +54,14 @@ export default function VolunteerCheckinPage() {
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop();
-        scannerRef.current.clear();
-      } catch (e) {}
+      const instance = scannerRef.current;
       scannerRef.current = null;
+      try {
+        await instance.stop();
+      } catch (e) {}
+      try {
+        instance.clear();
+      } catch (e) {}
     }
     setScanning(false);
   }, []);
@@ -55,31 +72,62 @@ export default function VolunteerCheckinPage() {
     };
   }, [stopScanner]);
 
-  const submitQrPayload = async (decodedText) => {
-    setError('');
-    setSuccess('');
-    setLoading(true);
-    try {
-      const res = await api.post('/attendance/checkin', { qrPayload: decodedText });
-      setSuccess(res.data?.message || 'Checked in successfully!');
+  const submitQrPayload = useCallback(
+    async (decodedText) => {
+      if (scanLockRef.current) return;
+      scanLockRef.current = true;
+      setError('');
+      setSuccess('');
+      setLoading(true);
       await stopScanner();
-      await loadData();
-    } catch (err) {
-      setError(err.response?.data?.error || 'QR Check-in failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
+
+      try {
+        const res = await api.post('/attendance/checkin', { qrPayload: decodedText });
+        setSuccess(res.data?.message || 'Checked in successfully!');
+        await loadData();
+      } catch (err) {
+        setError(err.response?.data?.error || 'QR Check-in failed.');
+      } finally {
+        setLoading(false);
+        scanLockRef.current = false;
+      }
+    },
+    [loadData, stopScanner]
+  );
 
   const startScanner = async () => {
     setError('');
     setSuccess('');
+    scanLockRef.current = false;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError(
+        'Camera access requires HTTPS (or localhost) and camera support. Use "Upload QR Image" or the 6-digit code instead.'
+      );
+      return;
+    }
+
+    await stopScanner();
+
     try {
       const html5Qr = new Html5Qrcode('qr-reader-region');
       scannerRef.current = html5Qr;
       setScanning(true);
+
+      let cameraConfig = { facingMode: 'environment' };
+      try {
+        const cameras = await Html5Qrcode.getCameras();
+        if (cameras && cameras.length > 0) {
+          const preferred =
+            cameras.find((c) => /back|rear|environment/i.test(c.label || '')) || cameras[0];
+          cameraConfig = preferred.id;
+        }
+      } catch (camListErr) {
+        // Fallback to facingMode constraint if getCameras is restricted before permission
+      }
+
       await html5Qr.start(
-        { facingMode: 'environment' },
+        cameraConfig,
         { fps: 10, qrbox: { width: 220, height: 220 } },
         (decodedText) => {
           submitQrPayload(decodedText);
@@ -87,8 +135,32 @@ export default function VolunteerCheckinPage() {
         () => {}
       );
     } catch (err) {
-      setScanning(false);
-      setError('Camera unavailable or permission denied. You can enter the 6-digit code manually.');
+      await stopScanner();
+      setError(
+        'Camera unavailable or permission denied. Try "Upload QR Image" or enter the 6-digit code manually.'
+      );
+    }
+  };
+
+  const handleQrImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setError('');
+    setSuccess('');
+    await stopScanner();
+
+    const tempScanner = new Html5Qrcode('qr-file-reader-region');
+    try {
+      const decodedText = await tempScanner.scanFile(file, false);
+      await submitQrPayload(decodedText);
+    } catch (err) {
+      setError('Could not detect a valid event QR code in that image. Try the 6-digit code instead.');
+    } finally {
+      try {
+        tempScanner.clear();
+      } catch (clearErr) {}
     }
   };
 
@@ -114,13 +186,22 @@ export default function VolunteerCheckinPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
-          <QrCode className="w-6 h-6" /> QR Attendance Check-in
-        </h1>
-        <p className="text-sm text-slate-600">
-          Scan your coordinator&apos;s live QR code or type the 6-digit rotating code.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
+            <QrCode className="w-6 h-6" /> QR Attendance Check-in
+          </h1>
+          <p className="text-sm text-slate-600">
+            Scan your coordinator&apos;s live QR code or type the 6-digit rotating code.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={loadData}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Refresh Live Events
+        </button>
       </div>
 
       {error && (
@@ -140,18 +221,29 @@ export default function VolunteerCheckinPage() {
         {/* Camera Scanner */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <h2 className="text-base font-extrabold text-[#0F1F5C]">Scan Live Event QR</h2>
-          <div
-            id="qr-reader-region"
-            className="w-full min-h-[240px] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center text-xs text-slate-500"
-          >
-            {!scanning && 'Camera preview appears here when scanning'}
+          <div className="relative w-full min-h-[240px] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden">
+            <div id="qr-reader-region" className="w-full" />
+            {!scanning && (
+              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-500">
+                Camera preview appears here when scanning
+              </div>
+            )}
           </div>
-          <div className="flex gap-3">
+          <div id="qr-file-reader-region" className="hidden" />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleQrImageUpload}
+            className="hidden"
+          />
+          <div className="flex flex-wrap gap-3">
             {!scanning ? (
               <button
                 type="button"
                 onClick={startScanner}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-bold cursor-pointer"
+                disabled={loading}
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
               >
                 <Camera className="w-4 h-4" /> Start Camera Scanner
               </button>
@@ -164,6 +256,14 @@ export default function VolunteerCheckinPage() {
                 <CameraOff className="w-4 h-4" /> Stop Scanner
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-sm font-bold cursor-pointer"
+            >
+              <ImageUp className="w-4 h-4" /> Upload QR Image
+            </button>
           </div>
         </div>
 
@@ -191,6 +291,12 @@ export default function VolunteerCheckinPage() {
                   ))
                 )}
               </select>
+              {liveEvents.length === 0 && (
+                <p className="mt-1.5 text-xs text-amber-700">
+                  To check in, your sign-up for the event must be <strong>Approved</strong> and the
+                  coordinator must set the event status to <strong>LIVE</strong>.
+                </p>
+              )}
             </div>
 
             <div>

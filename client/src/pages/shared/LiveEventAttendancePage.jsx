@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -27,6 +27,7 @@ export default function LiveEventAttendancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const lastWindowRef = useRef(Math.floor(Date.now() / 60000));
 
   const loadToken = useCallback(async () => {
     try {
@@ -34,7 +35,8 @@ export default function LiveEventAttendancePage() {
       setEvent(res.data?.event || null);
       setQrDataUrl(res.data?.qrDataUrl || '');
       setCode(res.data?.code || '');
-      setSecondsLeft(res.data?.expiresInSeconds || 60);
+      lastWindowRef.current = Math.floor(Date.now() / 60000);
+      setSecondsLeft(res.data?.expiresInSeconds || 60 - (Math.floor(Date.now() / 1000) % 60));
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load live QR token.');
     }
@@ -56,21 +58,38 @@ export default function LiveEventAttendancePage() {
     loadAttendance();
   }, [loadToken, loadAttendance]);
 
-  // Client-side countdown & refresh every 15s (or when timer hits 0) while event is live
+  const isLive = event?.status === 'live';
+
+  // Sync countdown to 60s window boundaries & refresh immediately when tab regains focus
   useEffect(() => {
-    if (!event || event.status !== 'live') return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          loadToken();
-          loadAttendance();
-          return 60;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [event, loadToken, loadAttendance]);
+    if (!isLive) return;
+
+    const syncClockAndRefresh = () => {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const currentWindow = Math.floor(nowSec / 60);
+      setSecondsLeft(60 - (nowSec % 60));
+
+      if (currentWindow !== lastWindowRef.current) {
+        lastWindowRef.current = currentWindow;
+        loadToken();
+        loadAttendance();
+      }
+    };
+
+    const timer = setInterval(syncClockAndRefresh, 1000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadToken();
+        loadAttendance();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [isLive, loadToken, loadAttendance]);
 
   const toggleLiveStatus = async (nextStatus) => {
     setError('');
