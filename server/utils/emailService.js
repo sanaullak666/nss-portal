@@ -597,6 +597,66 @@ async function sendCertificateEmail({
   return true;
 }
 
+async function sendAnnouncementEmail({ toEmail, volunteerName, title, body, unitLabel }) {
+  try {
+    require('dotenv').config();
+  } catch (e) {}
+
+  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
+  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
+
+  if (!gmailPass || !nodemailer) {
+    throw new Error('Nodemailer or SMTP pass missing.');
+  }
+
+  const transporter = nodemailer.createTransport(
+    process.env.SMTP_HOST ? {
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER || gmailUser,
+        pass: gmailPass
+      }
+    } : {
+      service: 'gmail',
+      auth: {
+        user: gmailUser,
+        pass: gmailPass
+      }
+    }
+  );
+
+  const safeBodyHtml = String(body || '').replace(/\n/g, '<br>');
+
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      <div style="background-color: #0F2042; color: #ffffff; padding: 20px; text-align: center;">
+        <h2 style="margin: 0; font-size: 20px;">Pondicherry University - NSS Wing</h2>
+        <p style="margin: 6px 0 0 0; font-size: 12px; color: #fde68a;">Official Announcement • ${unitLabel || 'All Units'}</p>
+      </div>
+      <div style="padding: 26px; background-color: #ffffff; color: #1e293b; line-height: 1.6;">
+        <p>Dear <strong>${volunteerName || 'NSS Volunteer'}</strong>,</p>
+        <h3 style="margin: 8px 0 12px 0; color: #0F2042;">${title}</h3>
+        <div style="background-color: #f8fafc; border-left: 4px solid #0F2042; padding: 14px; border-radius: 6px; font-size: 14px;">
+          ${safeBodyHtml}
+        </div>
+        <p style="margin-top: 20px; font-size: 12.5px; color: #64748b;">
+          Pondicherry University National Service Scheme (NSS)
+        </p>
+      </div>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"PU NSS Wing" <${gmailUser}>`,
+    to: toEmail,
+    subject: `[PU NSS Announcement] ${title}`,
+    html: htmlContent
+  });
+  return true;
+}
+
 module.exports = { 
   sendOTPEmail, 
   sendSelectionApprovalEmail,
@@ -604,7 +664,8 @@ module.exports = {
   sendLoginOTPEmail,
   sendLoginNotificationEmail,
   sendCoordinatorCredentialsEmail,
-  sendCertificateEmail
+  sendCertificateEmail,
+  sendAnnouncementEmail
 };
 
 

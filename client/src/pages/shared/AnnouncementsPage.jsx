@@ -1,0 +1,221 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Megaphone, Send } from 'lucide-react';
+import api from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+
+const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
+
+export default function AnnouncementsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
+  const [announcements, setAnnouncements] = useState([]);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [targetUnit, setTargetUnit] = useState(isAdmin ? 'ALL' : user?.unit_number || '');
+  const [sendEmail, setSendEmail] = useState(true);
+  const [recipientInfo, setRecipientInfo] = useState({
+    recipientCount: 0,
+    exceedsDailyWarning: false
+  });
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const loadList = useCallback(async () => {
+    try {
+      const res = await api.get('/announcements');
+      setAnnouncements(res.data?.announcements || []);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to load announcements.');
+    }
+  }, []);
+
+  const loadRecipientCount = useCallback(async () => {
+    try {
+      const res = await api.get('/announcements/recipients-count', {
+        params: { unit: isAdmin ? targetUnit : user?.unit_number }
+      });
+      setRecipientInfo({
+        recipientCount: res.data?.recipientCount || 0,
+        exceedsDailyWarning: Boolean(res.data?.exceedsDailyWarning)
+      });
+    } catch (e) {}
+  }, [isAdmin, targetUnit, user?.unit_number]);
+
+  useEffect(() => {
+    loadList();
+  }, [loadList]);
+
+  useEffect(() => {
+    loadRecipientCount();
+  }, [loadRecipientCount]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    setSending(true);
+    try {
+      const res = await api.post('/announcements', {
+        title,
+        body,
+        unit_number: isAdmin ? targetUnit : user?.unit_number,
+        sendEmail
+      });
+      setNotice(
+        `Announcement published! Emails sent: ${res.data.sentCount}, failed: ${res.data.failedCount} (out of ${res.data.recipientCount} recipients).`
+      );
+      setTitle('');
+      setBody('');
+      await loadList();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to send announcement.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
+          <Megaphone className="w-6 h-6" /> Announcements
+        </h1>
+        <p className="text-sm text-slate-600">
+          {isAdmin
+            ? 'Send announcements to all volunteers or a specific NSS unit.'
+            : `Send announcements to ${user?.unit_number} volunteers.`}
+        </p>
+      </div>
+
+      {error && (
+        <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3.5 text-sm text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+          <span>{error}</span>
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 className="text-base font-extrabold text-[#0F1F5C] mb-4">Compose Announcement</h2>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-slate-700 mb-1">Title *</label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                placeholder="e.g. Orientation Session Schedule"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            {isAdmin && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Audience</label>
+                <select
+                  value={targetUnit}
+                  onChange={(e) => setTargetUnit(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
+                >
+                  <option value="ALL">All Units</option>
+                  {UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Message *</label>
+            <textarea
+              rows={4}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              required
+              placeholder="Write your announcement message..."
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                onChange={(e) => setSendEmail(e.target.checked)}
+              />
+              Also email active volunteers ({recipientInfo.recipientCount} recipients)
+            </label>
+
+            <button
+              type="submit"
+              disabled={sending}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              {sending ? 'Sending...' : 'Publish Announcement'}
+            </button>
+          </div>
+
+          {sendEmail && recipientInfo.exceedsDailyWarning && (
+            <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-900 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+              <div>
+                <strong>Gmail Daily Limit Warning:</strong> Sending to{' '}
+                <strong>{recipientInfo.recipientCount}</strong> recipients exceeds the safe ~400/day
+                threshold for standard Gmail SMTP (~500/day limit). Consider targeting individual
+                units or unchecking email delivery to post to volunteer dashboards only.
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
+
+      {/* Sent History */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 font-extrabold text-[#0F1F5C]">
+          Announcement History ({announcements.length})
+        </div>
+        <div className="divide-y divide-slate-100">
+          {announcements.length === 0 ? (
+            <div className="p-8 text-center text-slate-500 text-sm">No announcements sent yet.</div>
+          ) : (
+            announcements.map((a) => (
+              <div key={a.id} className="p-5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold text-slate-900">{a.title}</div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0F1F5C] font-bold">
+                      {a.unit_number || 'All Units'}
+                    </span>
+                    <span className="text-emerald-700 font-semibold">Sent: {a.sent_count}</span>
+                    {a.failed_count > 0 && (
+                      <span className="text-red-600 font-semibold">Failed: {a.failed_count}</span>
+                    )}
+                  </div>
+                </div>
+                <p className="text-sm text-slate-600 whitespace-pre-line">{a.body}</p>
+                <div className="text-xs text-slate-400">
+                  By {a.author_name || 'Coordinator'} &bull;{' '}
+                  {new Date(a.created_at).toLocaleString('en-IN')}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

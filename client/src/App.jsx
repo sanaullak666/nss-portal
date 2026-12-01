@@ -23,6 +23,8 @@ import VolunteerCheckinPage from './pages/volunteer/VolunteerCheckinPage';
 import VerifyCertificatePage from './pages/VerifyCertificatePage';
 import VolunteerCertificatesPage from './pages/volunteer/VolunteerCertificatesPage';
 import CertificatesManagePage from './pages/shared/CertificatesManagePage';
+import AnnouncementsPage from './pages/shared/AnnouncementsPage';
+import VolunteerProfilePage from './pages/volunteer/VolunteerProfilePage';
 
 export default function App() {
   return (
@@ -70,7 +72,7 @@ export default function App() {
               <Route path="/admin/events" element={<EventsManagePage />} />
               <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/admin/certificates" element={<CertificatesManagePage />} />
-              <Route path="/admin/announcements" element={<AdminDashboardPage />} />
+              <Route path="/admin/announcements" element={<AnnouncementsPage />} />
             </Route>
           </Route>
 
@@ -83,7 +85,7 @@ export default function App() {
               <Route path="/coordinator/events" element={<EventsManagePage />} />
               <Route path="/coordinator/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/coordinator/certificates" element={<CertificatesManagePage />} />
-              <Route path="/coordinator/announcements" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/announcements" element={<AnnouncementsPage />} />
             </Route>
           </Route>
 
@@ -95,7 +97,7 @@ export default function App() {
               <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
               <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
               <Route path="/volunteer/certificates" element={<VolunteerCertificatesPage />} />
-              <Route path="/volunteer/profile" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
             </Route>
           </Route>
 

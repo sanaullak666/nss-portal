@@ -1,57 +1,95 @@
-import { Link } from 'react-router-dom';
-import { Award, CalendarDays, CheckSquare, Megaphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarDays, Clock, FileSpreadsheet, ShieldCheck, Users } from 'lucide-react';
+import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import AnalyticsCharts from '../../components/AnalyticsCharts';
 
 export default function CoordinatorDashboardPage() {
   const { user } = useAuth();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .get('/dashboard/coordinator')
+      .then((res) => setData(res.data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="py-16 text-center text-slate-500">
+        Loading {user?.unit_number} analytics...
+      </div>
+    );
+  }
+
+  const stats = data?.stats || {};
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-[#0F1F5C] to-[#172E7C] text-white rounded-2xl p-6 shadow-md">
-        <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-          Unit Coordinator &bull; {user?.unit_number}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#0F1F5C] to-[#172E7C] text-white rounded-2xl p-6 shadow-md">
+        <div>
+          <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
+            Unit Coordinator &bull; {user?.unit_number}
+          </div>
+          <h1 className="text-2xl font-extrabold mt-1">Welcome, {user?.name}</h1>
+          <p className="text-xs sm:text-sm text-blue-100 mt-1">
+            Scoped analytics &amp; operations for <strong>{user?.unit_number}</strong>
+          </p>
         </div>
-        <h1 className="text-2xl font-extrabold mt-1">Welcome, {user?.name}</h1>
-        <p className="text-sm text-blue-100 mt-1">
-          Manage {user?.unit_number} applicants, events, attendance verification, and unit
-          certificates.
-        </p>
+
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/api/exports/volunteer-hours"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#0F1F5C] text-xs font-bold shadow hover:bg-slate-100"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-700" /> Unit Hours Excel
+          </a>
+          <a
+            href="/api/exports/unit-report"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-[#0F1F5C] text-xs font-bold shadow hover:bg-amber-300"
+          >
+            <FileSpreadsheet className="w-4 h-4" /> Unit Report Excel
+          </a>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Link
-          to="/coordinator/applicants"
-          className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-[#0F1F5C] transition"
-        >
-          <CheckSquare className="w-7 h-7 text-emerald-600 mb-3" />
-          <div className="font-bold text-slate-900">Unit Applicants</div>
-          <div className="text-xs text-slate-500 mt-1">Review &amp; select {user?.unit_number} applicants</div>
-        </Link>
-        <Link
-          to="/coordinator/events"
-          className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-[#0F1F5C] transition"
-        >
-          <CalendarDays className="w-7 h-7 text-[#0F1F5C] mb-3" />
-          <div className="font-bold text-slate-900">Unit Events</div>
-          <div className="text-xs text-slate-500 mt-1">Create events, approve signups, live QR</div>
-        </Link>
-        <Link
-          to="/coordinator/certificates"
-          className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-[#0F1F5C] transition"
-        >
-          <Award className="w-7 h-7 text-amber-600 mb-3" />
-          <div className="font-bold text-slate-900">Certificates</div>
-          <div className="text-xs text-slate-500 mt-1">Issue and email unit certificates</div>
-        </Link>
-        <Link
-          to="/coordinator/announcements"
-          className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-[#0F1F5C] transition"
-        >
-          <Megaphone className="w-7 h-7 text-red-600 mb-3" />
-          <div className="font-bold text-slate-900">Unit Announcements</div>
-          <div className="text-xs text-slate-500 mt-1">Send updates to {user?.unit_number} volunteers</div>
-        </Link>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>UNIT REGISTRATIONS</span>
+            <Users className="w-4 h-4 text-[#0F1F5C]" />
+          </div>
+          <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalRegistrations || 0}</div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>UNIT VOLUNTEERS</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalVolunteers || 0}</div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>UNIT SERVICE HOURS</span>
+            <Clock className="w-4 h-4 text-amber-600" />
+          </div>
+          <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalHours || 0}</div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>EVENTS / CERTS</span>
+            <CalendarDays className="w-4 h-4 text-red-600" />
+          </div>
+          <div className="text-2xl font-black text-slate-900 mt-1">
+            {stats.totalEvents || 0} / {stats.totalCertificates || 0}
+          </div>
+        </div>
       </div>
+
+      <AnalyticsCharts data={data} />
     </div>
   );
 }

@@ -104,3 +104,19 @@
 - **New React pages**: `/verify/:code`, `/volunteer/certificates`, `/admin/certificates`, `/coordinator/certificates`.
 - **New packages**: None (reused `pdfkit` and `qrcode`).
 - **How to test**: Run `npm run migrate`, mark attendance verified, claim/bulk-issue an event or completion certificate, download PDF, and open `/verify/<code>`.
+
+## Phase 7: Dashboards, Announcements, Exports & Volunteer Profile
+- **What changed**:
+  - Added Migration `010_announcements_table.sql` (`announcements` with `sent_count`, `failed_count`, nullable `unit_number`).
+  - Added `sendAnnouncementEmail` in `server/utils/emailService.js` and `exportVolunteerHoursToExcel` / `exportUnitReportToExcel` in `server/utils/excelExporter.js`.
+  - Added `server/controllers/dashboardController.js` (`getAdminDashboard`, `getCoordinatorDashboard`, `getVolunteerDashboard`, `exportVolunteerHours`, `exportUnitReport`), `server/controllers/announcementsController.js` (batched email sending + >400 daily Gmail limit warning), and `server/controllers/volunteerProfileController.js` (masked Aadhaar, editable contact/preferences).
+  - Built React `AnalyticsCharts.jsx` (Recharts BarChart & PieChart), upgraded `AdminDashboardPage.jsx`, `CoordinatorDashboardPage.jsx`, `VolunteerDashboardPage.jsx`, and added `AnnouncementsPage.jsx` & `VolunteerProfilePage.jsx`.
+- **New endpoints**:
+  - `GET /api/dashboard/admin`, `GET /api/dashboard/coordinator`, `GET /api/dashboard/volunteer`
+  - `GET /api/announcements`, `GET /api/announcements/recipients-count`, `POST /api/announcements`
+  - `GET /api/exports/volunteer-hours`, `GET /api/exports/unit-report`
+  - `GET/PUT /api/volunteer/profile`
+- **New React pages**: `/admin/announcements`, `/coordinator/announcements`, `/volunteer/profile` (plus upgraded dashboards).
+- **New npm packages**:
+  - `/client`: `recharts` (analytics charts on Admin & Coordinator dashboards)
+- **How to test**: Run `npm run migrate`, view Recharts dashboards across roles, publish an announcement, export volunteer hours / unit report Excel, and edit volunteer profile.

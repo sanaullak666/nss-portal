@@ -301,11 +301,102 @@ async function exportEventAttendanceToExcel(event, rows, res) {
   res.end();
 }
 
+async function exportVolunteerHoursToExcel(volunteers, res, unit = null) {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Volunteer Hours');
+
+  sheet.columns = [
+    { header: 'S.No', key: 'sno', width: 8 },
+    { header: 'Registration ID', key: 'reg_code', width: 22 },
+    { header: 'Univ Reg No', key: 'univ_reg_no', width: 20 },
+    { header: 'Volunteer Name', key: 'name', width: 28 },
+    { header: 'Email', key: 'email', width: 28 },
+    { header: 'Unit', key: 'unit_number', width: 12 },
+    { header: 'Department', key: 'department', width: 32 },
+    { header: 'Year of Study', key: 'year_of_study', width: 15 },
+    { header: 'Verified Events', key: 'events_attended', width: 16 },
+    { header: 'Total Hours', key: 'total_hours', width: 14 },
+    { header: 'Status', key: 'status', width: 14 }
+  ];
+
+  sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFF' } };
+  sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0F2042' } };
+
+  volunteers.forEach((v, idx) => {
+    sheet.addRow({
+      sno: idx + 1,
+      reg_code: v.reg_code,
+      univ_reg_no: v.univ_reg_no,
+      name: v.name,
+      email: v.email,
+      unit_number: v.unit_number,
+      department: v.department,
+      year_of_study: v.year_of_study,
+      events_attended: parseInt(v.events_attended || 0, 10),
+      total_hours: parseFloat(v.total_hours || 0),
+      status: v.status
+    });
+  });
+
+  const suffix = unit ? `_${unit.replace(/[^a-zA-Z0-9_-]/g, '_')}` : '';
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="Volunteer_Hours${suffix}.xlsx"`);
+  await workbook.xlsx.write(res);
+  res.end();
+}
+
+async function exportUnitReportToExcel(summaryRows, volunteers, res, unit = null) {
+  const workbook = new ExcelJS.Workbook();
+  const summarySheet = workbook.addWorksheet('Unit Summary');
+  summarySheet.columns = [
+    { header: 'NSS Unit', key: 'unit_number', width: 14 },
+    { header: 'Active Registrations', key: 'active_regs', width: 20 },
+    { header: 'Selected Volunteers', key: 'selected_vols', width: 20 },
+    { header: 'Total Service Hours', key: 'total_hours', width: 20 },
+    { header: 'Events Held', key: 'events_count', width: 15 }
+  ];
+  summarySheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFF' } };
+  summarySheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0F2042' } };
+  summaryRows.forEach((r) => summarySheet.addRow(r));
+
+  const volSheet = workbook.addWorksheet('Volunteers Breakdown');
+  volSheet.columns = [
+    { header: 'S.No', key: 'sno', width: 8 },
+    { header: 'Registration ID', key: 'reg_code', width: 22 },
+    { header: 'Name', key: 'name', width: 28 },
+    { header: 'Unit', key: 'unit_number', width: 12 },
+    { header: 'Department', key: 'department', width: 32 },
+    { header: 'Total Hours', key: 'total_hours', width: 14 },
+    { header: 'Status', key: 'status', width: 14 }
+  ];
+  volSheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFF' } };
+  volSheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '16A34A' } };
+  volunteers.forEach((v, idx) => {
+    volSheet.addRow({
+      sno: idx + 1,
+      reg_code: v.reg_code,
+      name: v.name,
+      unit_number: v.unit_number,
+      department: v.department,
+      total_hours: parseFloat(v.total_hours || 0),
+      status: v.status
+    });
+  });
+
+  const suffix = unit ? `_${unit.replace(/[^a-zA-Z0-9_-]/g, '_')}` : '_All_Units';
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="NSS_Unit_Report${suffix}.xlsx"`);
+  await workbook.xlsx.write(res);
+  res.end();
+}
+
 module.exports = { 
   exportRegistrationsToExcel, 
   exportSelectedRegistrationsToExcel,
   exportRejectedRegistrationsToExcel,
   exportActiveRegistrationsToExcel,
   exportStatusRegistrationsToExcel,
-  exportEventAttendanceToExcel
+  exportEventAttendanceToExcel,
+  exportVolunteerHoursToExcel,
+  exportUnitReportToExcel
 };
