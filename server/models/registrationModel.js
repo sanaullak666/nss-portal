@@ -10,8 +10,10 @@ const {
 function sanitizeRegistration(row) {
   if (!row) return null;
   const masked = maskAadhaar(row);
+  const { certificate_data, ...rest } = row;
   return {
-    ...row,
+    ...rest,
+    has_certificate: Boolean(row.certificate_path || certificate_data),
     aadhaar_masked: masked,
     aadhaar_number: masked
   };
@@ -79,8 +81,28 @@ class RegistrationModel {
     return result.insertId;
   }
 
-  static async findById(id) {
-    const [rows] = await db.query('SELECT * FROM registrations WHERE id = ? LIMIT 1', [id]);
+  static async findById(id, scopedUnit = null) {
+    let sql = `
+      SELECT r.id, r.registration_id, r.unit_number, r.department, r.course, r.year_of_study,
+             r.applicant_name, r.univ_reg_no, r.email, r.contact_number, r.alt_contact_number,
+             r.gender, r.dob, r.age, r.blood_group, r.aadhaar_last4, r.native_state,
+             r.present_address, r.permanent_address, r.is_same_address, r.languages_spoken,
+             r.is_previous_volunteer, r.certificate_path, r.certificate_mimetype,
+             r.interested_in_media, r.media_roles, r.extra_curricular_skills,
+             r.interested_in_leadership, r.declaration_accepted, r.status, r.created_at, r.updated_at,
+             v.id AS volunteer_id, v.user_id AS volunteer_user_id, v.status AS volunteer_status,
+             v.total_hours AS volunteer_total_hours, v.credentials_email_sent
+      FROM registrations r
+      LEFT JOIN volunteers v ON v.registration_id = r.id
+      WHERE r.id = ?
+    `;
+    const params = [id];
+    if (scopedUnit) {
+      sql += ' AND r.unit_number = ?';
+      params.push(scopedUnit);
+    }
+    sql += ' LIMIT 1';
+    const [rows] = await db.query(sql, params);
     return sanitizeRegistration(rows[0] || null);
   }
 
@@ -238,7 +260,7 @@ class RegistrationModel {
     return result.affectedRows > 0;
   }
 
-  static async findAllFiltered({ statusFilter, unit, department, course, year_of_study, gender, is_previous_volunteer, interested_in_media, search, page = 1, limit = 15 }) {
+  static async findAllFiltered({ statusFilter, unit, department, course, year_of_study, gender, is_previous_volunteer, interested_in_media, interested_in_leadership, search, page = 1, limit = 15 }) {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.max(1, parseInt(limit, 10) || 15);
     const offset = (pageNum - 1) * limitNum;
@@ -246,39 +268,65 @@ class RegistrationModel {
     let queryParams = [];
 
     if (statusFilter && ['Active', 'Selected', 'Rejected'].includes(statusFilter)) {
-      whereClauses.push('status = ?');
+      whereClauses.push('r.status = ?');
       queryParams.push(statusFilter);
     } else {
-      whereClauses.push("status IN ('Active', 'Selected', 'Rejected')");
+      whereClauses.push("r.status IN ('Active', 'Selected', 'Rejected')");
     }
 
-    if (unit) { whereClauses.push('unit_number = ?'); queryParams.push(unit); }
-    if (department) { whereClauses.push('department = ?'); queryParams.push(department); }
-    if (course) { whereClauses.push('course = ?'); queryParams.push(course); }
-    if (year_of_study) { whereClauses.push('year_of_study = ?'); queryParams.push(year_of_study); }
-    if (gender) { whereClauses.push('gender = ?'); queryParams.push(gender); }
-    if (is_previous_volunteer) { whereClauses.push('is_previous_volunteer = ?'); queryParams.push(is_previous_volunteer); }
-    if (interested_in_media) { whereClauses.push('interested_in_media = ?'); queryParams.push(interested_in_media); }
+    if (unit) { whereClauses.push('r.unit_number = ?'); queryParams.push(unit); }
+    if (department) { whereClauses.push('r.department = ?'); queryParams.push(department); }
+    if (course) { whereClauses.push('r.course = ?'); queryParams.push(course); }
+    if (year_of_study) { whereClauses.push('r.year_of_study = ?'); queryParams.push(year_of_study); }
+    if (gender) { whereClauses.push('r.gender = ?'); queryParams.push(gender); }
+    if (is_previous_volunteer) { whereClauses.push('r.is_previous_volunteer = ?'); queryParams.push(is_previous_volunteer); }
+    if (interested_in_media) { whereClauses.push('r.interested_in_media = ?'); queryParams.push(interested_in_media); }
+    if (interested_in_leadership) { whereClauses.push('r.interested_in_leadership = ?'); queryParams.push(interested_in_leadership); }
 
     if (search && search.trim()) {
       const cleanSearch = search.trim();
       const term = `%${cleanSearch}%`;
       const exactAadhaarHash = /^\d{12}$/.test(cleanSearch) ? hashAadhaar(cleanSearch) : '__no_aadhaar_match__';
-      whereClauses.push('(applicant_name ILIKE ? OR univ_reg_no ILIKE ? OR registration_id ILIKE ? OR email ILIKE ? OR contact_number ILIKE ? OR aadhaar_last4 = ? OR aadhaar_hash = ? OR department ILIKE ? OR extra_curricular_skills ILIKE ?)');
+      whereClauses.push('(r.applicant_name ILIKE ? OR r.univ_reg_no ILIKE ? OR r.registration_id ILIKE ? OR r.email ILIKE ? OR r.contact_number ILIKE ? OR r.aadhaar_last4 = ? OR r.aadhaar_hash = ? OR r.department ILIKE ? OR r.extra_curricular_skills ILIKE ?)');
       queryParams.push(term, term, term, term, term, cleanSearch, exactAadhaarHash, term, term);
     }
 
     const whereSQL = `WHERE ${whereClauses.join(' AND ')}`;
 
-    const [countRows] = await db.query(`SELECT COUNT(*) as "totalCount" FROM registrations ${whereSQL}`, queryParams);
+    const [countRows] = await db.query(`SELECT COUNT(*) as "totalCount" FROM registrations r ${whereSQL}`, queryParams);
     const totalCount = parseInt(countRows[0]?.totalCount || countRows[0]?.totalcount || 0, 10);
-    const [registrations] = await db.query(`SELECT * FROM registrations ${whereSQL} ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`, [...queryParams, limitNum, offset]);
+    const [registrations] = await db.query(
+      `SELECT r.id, r.registration_id, r.unit_number, r.department, r.course, r.year_of_study,
+              r.applicant_name, r.univ_reg_no, r.email, r.contact_number, r.alt_contact_number,
+              r.gender, r.dob, r.age, r.blood_group, r.aadhaar_last4, r.native_state,
+              r.present_address, r.permanent_address, r.is_same_address, r.languages_spoken,
+              r.is_previous_volunteer, r.certificate_path, r.certificate_mimetype,
+              r.interested_in_media, r.media_roles, r.extra_curricular_skills,
+              r.interested_in_leadership, r.declaration_accepted, r.status, r.created_at, r.updated_at,
+              v.id AS volunteer_id, v.user_id AS volunteer_user_id, v.status AS volunteer_status,
+              v.total_hours AS volunteer_total_hours, v.credentials_email_sent
+       FROM registrations r
+       LEFT JOIN volunteers v ON v.registration_id = r.id
+       ${whereSQL}
+       ORDER BY r.created_at ASC, r.id ASC
+       LIMIT ? OFFSET ?`,
+      [...queryParams, limitNum, offset]
+    );
+
+    const [selectedRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Selected'" + (unit ? ' AND unit_number = ?' : ''), unit ? [unit] : []);
+    const [rejectedRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Rejected'" + (unit ? ' AND unit_number = ?' : ''), unit ? [unit] : []);
+    const [activeRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Active'" + (unit ? ' AND unit_number = ?' : ''), unit ? [unit] : []);
 
     return {
       registrations: sanitizeRegistrations(registrations),
       totalCount,
       totalPages: Math.ceil(totalCount / limitNum) || 1,
-      currentPage: pageNum
+      currentPage: pageNum,
+      selectionStats: {
+        totalSelected: parseInt(selectedRows[0]?.count || 0, 10),
+        totalRejected: parseInt(rejectedRows[0]?.count || 0, 10),
+        totalActive: parseInt(activeRows[0]?.count || 0, 10)
+      }
     };
   }
 
@@ -330,8 +378,15 @@ class RegistrationModel {
     };
   }
 
-  static async getAllForExport() {
-    const [registrations] = await db.query("SELECT * FROM registrations WHERE status IN ('Active', 'Selected', 'Rejected') ORDER BY created_at ASC, id ASC");
+  static async getAllForExport(unit = null) {
+    let sql = "SELECT * FROM registrations WHERE status IN ('Active', 'Selected', 'Rejected')";
+    const params = [];
+    if (unit) {
+      sql += ' AND unit_number = ?';
+      params.push(unit);
+    }
+    sql += ' ORDER BY created_at ASC, id ASC';
+    const [registrations] = await db.query(sql, params);
     return sanitizeRegistrations(registrations);
   }
 

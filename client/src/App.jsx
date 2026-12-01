@@ -15,6 +15,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import CoordinatorsPage from './pages/admin/CoordinatorsPage';
 import CoordinatorDashboardPage from './pages/coordinator/CoordinatorDashboardPage';
 import VolunteerDashboardPage from './pages/volunteer/VolunteerDashboardPage';
+import ApplicantsPage from './pages/shared/ApplicantsPage';
 
 export default function App() {
   return (
@@ -57,7 +58,7 @@ export default function App() {
               <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
               <Route path="/admin/coordinators" element={<CoordinatorsPage />} />
-              <Route path="/admin/applicants" element={<AdminDashboardPage />} />
+              <Route path="/admin/applicants" element={<ApplicantsPage />} />
               <Route path="/admin/events" element={<AdminDashboardPage />} />
               <Route path="/admin/announcements" element={<AdminDashboardPage />} />
             </Route>
@@ -68,7 +69,7 @@ export default function App() {
             <Route element={<DashboardLayout />}>
               <Route path="/coordinator" element={<Navigate to="/coordinator/dashboard" replace />} />
               <Route path="/coordinator/dashboard" element={<CoordinatorDashboardPage />} />
-              <Route path="/coordinator/applicants" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/applicants" element={<ApplicantsPage />} />
               <Route path="/coordinator/events" element={<CoordinatorDashboardPage />} />
               <Route path="/coordinator/certificates" element={<CoordinatorDashboardPage />} />
               <Route path="/coordinator/announcements" element={<CoordinatorDashboardPage />} />

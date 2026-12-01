@@ -95,8 +95,9 @@ async function sendOTPEmail(toEmail, otpCode) {
  * Send Selection Approval Email to Student
  * @param {object} registration 
  */
-async function sendSelectionApprovalEmail(registration) {
+async function sendSelectionApprovalEmail(registration, options = {}) {
   if (!registration || !registration.email) return false;
+  const { tempPassword = null, loginUrl = null, throwOnError = false } = options;
 
   try {
     require('dotenv').config();
@@ -106,7 +107,9 @@ async function sendSelectionApprovalEmail(registration) {
   const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
 
   if (!gmailPass || !nodemailer) {
-    console.error('[APPROVAL EMAIL SKIPPED] Nodemailer or SMTP pass missing.');
+    const msg = 'Nodemailer or SMTP pass missing.';
+    console.error('[APPROVAL EMAIL SKIPPED]', msg);
+    if (throwOnError) throw new Error(msg);
     return false;
   }
 
@@ -173,6 +176,19 @@ async function sendSelectionApprovalEmail(registration) {
           </table>
         </div>
 
+        ${
+          tempPassword
+            ? `
+        <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #0F2042; padding: 16px; border-radius: 8px; margin: 20px 0;">
+          <div style="font-weight: 800; color: #0F2042; margin-bottom: 8px; font-size: 14px;">Volunteer Portal Login Credentials</div>
+          <p style="margin: 4px 0; font-size: 13px;"><strong>Login Email:</strong> ${registration.email}</p>
+          <p style="margin: 4px 0; font-size: 13px;"><strong>Temporary Password:</strong> <code style="background:#fee2e2;color:#b71c1c;padding:2px 8px;border-radius:4px;font-weight:bold;">${tempPassword}</code></p>
+          ${loginUrl ? `<p style="margin: 8px 0 0 0; font-size: 13px;"><strong>Login URL:</strong> <a href="${loginUrl}" style="color:#0284c7;font-weight:700;">${loginUrl}</a></p>` : ''}
+          <p style="margin: 8px 0 0 0; font-size: 12px; color: #475569;">You will be asked to change this temporary password on your first login.</p>
+        </div>`
+            : ''
+        }
+
         <p style="font-size: 14px; color: #334155;">
           <strong>Next Steps:</strong> Your assigned <strong>${registration.unit_number}</strong> Programme Officer / Student Coordinator will contact you directly to add you to the official NSS Volunteer WhatsApp group and brief you regarding upcoming orientation sessions and community service activities.
         </p>
@@ -207,6 +223,82 @@ async function sendSelectionApprovalEmail(registration) {
     return true;
   } catch (err) {
     console.error(`[SELECTION EMAIL ERROR] Failed to send approval email to ${registration.email}:`, err.message);
+    if (throwOnError) throw err;
+    return false;
+  }
+}
+
+async function sendRejectionEmail(registration, { throwOnError = false } = {}) {
+  if (!registration || !registration.email) return false;
+
+  try {
+    require('dotenv').config();
+  } catch (e) {}
+
+  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
+  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
+
+  if (!gmailPass || !nodemailer) {
+    if (throwOnError) throw new Error('Nodemailer or SMTP pass missing.');
+    return false;
+  }
+
+  const transporter = nodemailer.createTransport(
+    process.env.SMTP_HOST ? {
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER || gmailUser,
+        pass: gmailPass
+      }
+    } : {
+      service: 'gmail',
+      auth: {
+        user: gmailUser,
+        pass: gmailPass
+      }
+    }
+  );
+
+  const htmlContent = `
+    <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
+      <div style="background-color: #0F2042; color: #ffffff; padding: 24px 20px; text-align: center;">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 800;">PONDICHERRY UNIVERSITY</h2>
+        <p style="margin: 6px 0 0 0; font-size: 12px; color: #f8fafc; letter-spacing: 1px;">NATIONAL SERVICE SCHEME (NSS) WING</p>
+      </div>
+      <div style="padding: 28px 24px; color: #1e293b; line-height: 1.6;">
+        <p style="font-size: 16px; font-weight: 700; color: #0F2042; margin-top: 0;">Dear ${registration.applicant_name},</p>
+        <p style="font-size: 14px; color: #334155;">
+          Thank you for your interest in joining the <strong>National Service Scheme (NSS)</strong> at Pondicherry University (${registration.unit_number}, Application ID: <strong>${registration.registration_id}</strong>).
+        </p>
+        <p style="font-size: 14px; color: #334155;">
+          After carefully reviewing all applications for the current intake, we regret to inform you that your application has not been selected for this batch due to limited unit capacity.
+        </p>
+        <p style="font-size: 14px; color: #334155;">
+          We deeply appreciate your enthusiasm for community service and encourage you to participate in campus outreach initiatives and future NSS drives.
+        </p>
+        <div style="margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; font-size: 13px; color: #64748b;">
+          <strong>Warm regards,</strong><br>
+          NSS Programme Coordinator / ${registration.unit_number}<br>
+          Pondicherry University, Kalapet, Puducherry - 605014
+        </div>
+      </div>
+    </div>
+  `;
+
+  try {
+    await transporter.sendMail({
+      from: `"PU NSS Wing" <${gmailUser}>`,
+      to: registration.email,
+      subject: `[PU NSS Wing] Application Status Update - ${registration.registration_id}`,
+      html: htmlContent
+    });
+    return true;
+  } catch (err) {
+    console.error(`[REJECTION EMAIL ERROR] Failed to send to ${registration.email}:`, err.message);
+    if (throwOnError) throw err;
+    return false;
   }
 }
 
@@ -431,6 +523,7 @@ async function sendCoordinatorCredentialsEmail({ name, email, username, unitNumb
 module.exports = { 
   sendOTPEmail, 
   sendSelectionApprovalEmail,
+  sendRejectionEmail,
   sendLoginOTPEmail,
   sendLoginNotificationEmail,
   sendCoordinatorCredentialsEmail

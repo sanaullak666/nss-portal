@@ -45,3 +45,19 @@
 - **New React pages**: `/login`, `/forgot-password`, `/change-password`, `/403`, `/admin/coordinators`, `/admin/dashboard`, `/coordinator/dashboard`, `/volunteer/dashboard`.
 - **New packages**: None.
 - **How to test**: Run `npm run migrate`, `npm start`, `npm run dev:client`, log in at `http://localhost:5173/login`, create a coordinator at `/admin/coordinators`, and verify role redirects & forced password change.
+
+## Phase 3: Applicant Review and Selection in React
+- **What changed**:
+  - Added Migration `006_volunteers_table.sql` (`volunteers` table with `user_id`, `registration_id` FK, unit/dept/year, `total_hours`, `status`, `credentials_email_sent`).
+  - Added `server/models/volunteerModel.js` and updated `server/models/registrationModel.js` with server-side unit scoping, volunteer join, and leadership filter.
+  - Updated `server/utils/emailService.js` to extend selection approval email with Volunteer Portal login URL & temporary password, and added `sendRejectionEmail` reusing the same nodemailer transport.
+  - Added `server/controllers/applicantsController.js`, `server/routes/applicantsRoutes.js`, and `server/routes/portalSettingsRoutes.js`:
+    - Transactional `Selected` transition creates `users` (`volunteer`, `must_change_password = TRUE`) + `volunteers` row in one DB transaction, prevents duplicate accounts, blocks post-selection status changes unless admin confirms, and handles email failures gracefully with `POST /api/applicants/:id/resend-credentials`.
+    - Single & bulk status updates, unit-scoped view/edit, admin-only delete, PDF/certificate download, Excel exports (`all`/`selected`/`rejected`/`active`), and portal open/close toggle.
+  - Built React `client/src/pages/shared/ApplicantsPage.jsx` for `/admin/applicants` and `/coordinator/applicants`.
+- **New endpoints**:
+  - `GET /api/applicants`, `GET /api/applicants/:id`, `PUT /api/applicants/:id`, `DELETE /api/applicants/:id`, `POST /api/applicants/:id/status`, `POST /api/applicants/bulk-status`, `POST /api/applicants/:id/resend-credentials`, `GET /api/applicants/:id/pdf`, `GET /api/applicants/:id/certificate`, `GET /api/applicants/export/excel`
+  - `GET /api/portal-settings`, `PATCH /api/portal-settings/registrations`
+- **New React pages**: `/admin/applicants`, `/coordinator/applicants` (`ApplicantsPage.jsx`).
+- **New packages**: None.
+- **How to test**: Run `npm run migrate`, `npm start`, `npm run dev:client`, log in as admin or unit coordinator, filter/select/reject applicants (single & bulk), verify volunteer account creation & Excel exports.
