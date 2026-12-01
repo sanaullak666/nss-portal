@@ -30,6 +30,11 @@ function maskEmail(email) {
   return `${local.slice(0, 2)}***@${domain}`;
 }
 
+function getOtpRecipient(accountEmail) {
+  const override = (process.env.OTP_OVERRIDE_EMAIL || '').trim().toLowerCase();
+  return override || String(accountEmail || '').trim().toLowerCase();
+}
+
 function isStrongPassword(pw) {
   return (
     typeof pw === 'string' &&
@@ -142,13 +147,15 @@ exports.login = async (req, res) => {
     // Generate 6-digit 2FA OTP
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const otpRecipient = getOtpRecipient(user.email);
 
-    await AdminModel.saveOTP(user.id, user.email, otpCode, expiresAt);
+    await AdminModel.saveOTP(user.id, otpRecipient, otpCode, expiresAt);
 
     req.session.pendingAuth = {
       userId: user.id,
       name: user.name,
       email: user.email,
+      otpEmail: otpRecipient,
       username: user.username,
       role: user.role,
       unit_number: user.unit_number || null,
@@ -156,7 +163,7 @@ exports.login = async (req, res) => {
       mustChangePassword: !!user.must_change_password
     };
 
-    await sendLoginOTPEmail(user.email, otpCode, user.username || user.name);
+    await sendLoginOTPEmail(otpRecipient, otpCode, user.username || user.name);
 
     return req.session.save((err) => {
       if (err) {
@@ -165,7 +172,7 @@ exports.login = async (req, res) => {
       return res.json({
         success: true,
         otpRequired: true,
-        emailHint: maskEmail(user.email),
+        emailHint: maskEmail(otpRecipient),
         message: 'A 6-digit login verification OTP has been sent to your registered email.'
       });
     });
@@ -197,7 +204,8 @@ exports.verifyLoginOtp = async (req, res) => {
   }
 
   try {
-    const validOtp = await AdminModel.verifyOTP(pending.email, String(otp_code).trim());
+    const otpTargetEmail = pending.otpEmail || getOtpRecipient(pending.email);
+    const validOtp = await AdminModel.verifyOTP(otpTargetEmail, String(otp_code).trim());
     if (!validOtp) {
       return res.status(400).json({
         success: false,
@@ -246,7 +254,7 @@ exports.verifyLoginOtp = async (req, res) => {
         await UserModel.updateLastLogin(pending.userId);
         await UserModel.invalidateOtherSessions(req.sessionID, pending.userId, pending.username);
         await logAudit('LOGIN_2FA_SUCCESS', pending.username || pending.email, `${pending.role} logged in via 2FA Email OTP`);
-        sendLoginNotificationEmail(pending.email, {
+        sendLoginNotificationEmail(pending.otpEmail || getOtpRecipient(pending.email), {
           username: pending.username || pending.name,
           ip: req.ip,
           userAgent: req.get('User-Agent') || 'Unknown'
@@ -273,16 +281,17 @@ exports.resendLoginOtp = async (req, res) => {
   }
 
   const pending = req.session.pendingAuth;
+  const otpTargetEmail = pending.otpEmail || getOtpRecipient(pending.email);
   try {
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    await AdminModel.saveOTP(pending.userId, pending.email, otpCode, expiresAt);
-    await sendLoginOTPEmail(pending.email, otpCode, pending.username || pending.name);
+    await AdminModel.saveOTP(pending.userId, otpTargetEmail, otpCode, expiresAt);
+    await sendLoginOTPEmail(otpTargetEmail, otpCode, pending.username || pending.name);
 
     return res.json({
       success: true,
-      emailHint: maskEmail(pending.email),
+      emailHint: maskEmail(otpTargetEmail),
       message: 'A new 6-digit login OTP has been sent to your registered email.'
     });
   } catch (err) {
@@ -414,13 +423,14 @@ exports.forgotPassword = async (req, res) => {
 
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const otpRecipient = getOtpRecipient(targetEmail);
 
-    await AdminModel.saveOTP(user.id, targetEmail, otpCode, expiresAt);
-    await sendOTPEmail(targetEmail, otpCode);
+    await AdminModel.saveOTP(user.id, otpRecipient, otpCode, expiresAt);
+    await sendOTPEmail(otpRecipient, otpCode);
 
     return res.json({
       success: true,
-      message: `A 6-digit password reset OTP has been sent to ${maskEmail(targetEmail)}.`
+      message: `A 6-digit password reset OTP has been sent to ${maskEmail(otpRecipient)}.`
     });
   } catch (err) {
     console.error('API Forgot Password Error:', err);
@@ -454,7 +464,8 @@ exports.resetPassword = async (req, res) => {
   }
 
   try {
-    const validOtp = await AdminModel.verifyOTP(cleanEmail, String(otp_code).trim());
+    const otpTargetEmail = getOtpRecipient(cleanEmail);
+    const validOtp = await AdminModel.verifyOTP(otpTargetEmail, String(otp_code).trim());
     if (!validOtp) {
       return res.status(400).json({
         success: false,

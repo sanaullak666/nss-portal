@@ -77,6 +77,7 @@ nss/
      ```
    - `DEFAULT_ADMIN_EMAIL` & `DEFAULT_ADMIN_PASSWORD`: Used only by migration `003` when seeding an empty `admins` table (`must_change_password` is forced on first login).
    - `GMAIL_USER` & `GMAIL_PASS`: Gmail account and App Password for Nodemailer.
+   - `OTP_OVERRIDE_EMAIL` *(optional, dev only)*: When set, routes all 2FA login OTPs and password-reset OTPs to this email address instead of each user's email.
    - `COOKIE_SECURE`: Set to `false` locally over HTTP and `true` in HTTPS production (Vercel).
 
 > **CRITICAL BACKUP NOTE (`AADHAAR_ENCRYPTION_KEY`)**:
