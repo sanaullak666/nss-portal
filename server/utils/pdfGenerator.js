@@ -1,4 +1,5 @@
 const PDFDocument = require('pdfkit');
+const { maskAadhaar } = require('./crypto');
 
 function generateRegistrationPDF(registration, res, dispositionType = 'attachment') {
   const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -80,7 +81,7 @@ function generateRegistrationPDF(registration, res, dispositionType = 'attachmen
   addFieldRow('Email Address:', registration.email, 'Contact Mobile:', registration.contact_number);
   addFieldRow('Alt Contact:', registration.alt_contact_number || 'N/A', 'Date of Birth:', registration.dob ? new Date(registration.dob).toISOString().split('T')[0] : 'N/A');
   addFieldRow('Age:', String(registration.age), 'Blood Group:', registration.blood_group);
-  addFieldRow('Aadhaar No:', registration.aadhaar_number, 'Native State:', registration.native_state);
+  addFieldRow('Aadhaar No:', maskAadhaar(registration), 'Native State:', registration.native_state);
 
   currentY += 4;
 

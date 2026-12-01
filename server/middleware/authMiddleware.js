@@ -1,7 +1,7 @@
 /**
  * Admin Authentication & Session Management Middleware
- * Handles session validation, inactivity timeout, guest redirection,
- * and view locals injection for the PU NSS Portal.
+ * Handles session validation, inactivity timeout, forced password change,
+ * guest redirection, and view locals injection for the PU NSS Portal.
  */
 
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 Minutes Inactivity Timeout
@@ -27,7 +27,6 @@ exports.isAuthenticated = (req, res, next) => {
     return res.redirect('/admin/login?error=Logged+out+because+another+device+logged+in+or+session+ended.');
   }
 
-
   const now = Date.now();
   const lastActivity = req.session.lastActivity || now;
 
@@ -50,6 +49,23 @@ exports.isAuthenticated = (req, res, next) => {
     });
   }
 
+  // Enforce forced password change on first login before accessing dashboard/routes
+  const fullPath = req.originalUrl ? req.originalUrl.split('?')[0] : req.path;
+  const isPasswordChangeAllowedPath =
+    fullPath === '/admin/change-password' ||
+    fullPath === '/admin/logout';
+
+  if (req.session.admin.mustChangePassword && !isPasswordChangeAllowedPath) {
+    if (req.xhr || (req.path && req.path.includes('/api/')) || (req.headers && req.headers.accept && req.headers.accept.includes('json'))) {
+      return res.status(403).json({
+        success: false,
+        mustChangePassword: true,
+        error: 'Password change required before accessing this resource.'
+      });
+    }
+    return res.redirect('/admin/change-password?forced=1');
+  }
+
   // Update last activity timestamp (exclude automated background dashboard polling)
   if (req.path !== '/admin/api/live-stats') {
     req.session.lastActivity = now;
@@ -70,6 +86,9 @@ exports.isAuthenticated = (req, res, next) => {
  */
 exports.isGuest = (req, res, next) => {
   if (req.session && req.session.admin) {
+    if (req.session.admin.mustChangePassword) {
+      return res.redirect('/admin/change-password?forced=1');
+    }
     return res.redirect('/admin/dashboard');
   }
   next();

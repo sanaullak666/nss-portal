@@ -136,7 +136,7 @@ exports.handleRegistration = async (req, res) => {
       const msg = err.detail || err.sqlMessage || err.message || '';
       if (msg.includes('univ_reg_no')) {
         errorMessage = 'A registration already exists with this Register / Application Number.';
-      } else if (msg.includes('aadhaar_number')) {
+      } else if (msg.includes('aadhaar_number') || msg.includes('aadhaar_hash')) {
         errorMessage = 'A registration already exists with this Aadhaar Number.';
       } else if (msg.includes('email')) {
         errorMessage = 'A registration already exists with this Email Address.';

@@ -1,4 +1,5 @@
 const ExcelJS = require('exceljs');
+const { maskAadhaar } = require('./crypto');
 
 async function exportRegistrationsToExcel(registrations, res) {
   const workbook = new ExcelJS.Workbook();
@@ -93,7 +94,7 @@ async function exportRegistrationsToExcel(registrations, res) {
       dob: formattedDob,
       age: reg.age,
       blood_group: reg.blood_group,
-      aadhaar_number: reg.aadhaar_number,
+      aadhaar_number: maskAadhaar(reg),
       native_state: reg.native_state,
       present_address: reg.present_address,
       permanent_address: reg.permanent_address,
@@ -225,7 +226,7 @@ async function exportStatusRegistrationsToExcel(registrations, status, res, unit
       dob: formattedDob,
       age: reg.age,
       blood_group: reg.blood_group,
-      aadhaar_number: reg.aadhaar_number,
+      aadhaar_number: maskAadhaar(reg),
       native_state: reg.native_state,
       present_address: reg.present_address,
       permanent_address: reg.permanent_address,

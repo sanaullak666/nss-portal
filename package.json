@@ -2,10 +2,11 @@
   "name": "nss-registration-portal",
   "version": "1.0.0",
   "description": "Production-ready National Service Scheme (NSS) Registration Portal for Pondicherry University",
-  "main": "app.js",
+  "main": "server/app.js",
   "scripts": {
-    "start": "node app.js",
-    "dev": "nodemon app.js"
+    "start": "node server/app.js",
+    "dev": "nodemon server/app.js",
+    "migrate": "node server/migrations/run.js"
   },
   "keywords": [
     "nss",

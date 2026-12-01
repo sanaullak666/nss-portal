@@ -156,6 +156,19 @@ exports.handleRegistrationEdit = async (req, res) => {
     let mediaRoles = formData.media_roles || [];
     if (typeof mediaRoles === 'string') mediaRoles = [mediaRoles];
 
+    const rawNewAadhaar = formData.aadhaar_number ? formData.aadhaar_number.trim() : '';
+    const isReplacingAadhaar = /^\d{12}$/.test(rawNewAadhaar);
+    if (rawNewAadhaar && !rawNewAadhaar.startsWith('XXXX') && !isReplacingAadhaar) {
+      return res.render('admin/registration-edit', {
+        title: `Edit Registration - ${registration.applicant_name}`,
+        admin: req.session.admin,
+        csrfToken: req.csrfToken ? req.csrfToken() : '',
+        registration: { ...registration, ...formData },
+        constants: { UNITS, DEPARTMENTS, DEPARTMENT_UNIT_MAP, COURSES, YEAR_OF_STUDY, BLOOD_GROUPS, NATIVE_STATES, INDIAN_LANGUAGES, MEDIA_ROLES },
+        error: 'New Aadhaar Number must contain exactly 12 numeric digits (or leave blank to keep existing).'
+      });
+    }
+
     const updatedData = {
       applicant_name: formData.applicant_name ? formData.applicant_name.trim().toUpperCase() : registration.applicant_name,
       univ_reg_no: formData.univ_reg_no ? formData.univ_reg_no.trim().toUpperCase() : registration.univ_reg_no,
@@ -170,7 +183,7 @@ exports.handleRegistrationEdit = async (req, res) => {
       dob: formData.dob || registration.dob,
       age: parseInt(formData.age, 10) || registration.age,
       blood_group: formData.blood_group || registration.blood_group,
-      aadhaar_number: formData.aadhaar_number ? formData.aadhaar_number.trim() : registration.aadhaar_number,
+      aadhaar_number: isReplacingAadhaar ? rawNewAadhaar : null,
       native_state: formData.native_state || registration.native_state,
       present_address: formData.present_address ? formData.present_address.trim() : registration.present_address,
       permanent_address: formData.permanent_address ? formData.permanent_address.trim() : registration.permanent_address,
@@ -206,16 +219,18 @@ exports.handleRegistrationEdit = async (req, res) => {
       });
     }
 
-    const existingAadhaar = await RegistrationModel.findByAadhaar(updatedData.aadhaar_number, id);
-    if (existingAadhaar) {
-      return res.render('admin/registration-edit', {
-        title: `Edit Registration - ${registration.applicant_name}`,
-        admin: req.session.admin,
-        csrfToken: req.csrfToken ? req.csrfToken() : '',
-        registration: { ...registration, ...updatedData },
-        constants: { UNITS, DEPARTMENTS, DEPARTMENT_UNIT_MAP, COURSES, YEAR_OF_STUDY, BLOOD_GROUPS, NATIVE_STATES, INDIAN_LANGUAGES, MEDIA_ROLES },
-        error: 'A registration already exists with this Aadhaar Number.'
-      });
+    if (updatedData.aadhaar_number) {
+      const existingAadhaar = await RegistrationModel.findByAadhaar(updatedData.aadhaar_number, id);
+      if (existingAadhaar) {
+        return res.render('admin/registration-edit', {
+          title: `Edit Registration - ${registration.applicant_name}`,
+          admin: req.session.admin,
+          csrfToken: req.csrfToken ? req.csrfToken() : '',
+          registration: { ...registration, ...updatedData, aadhaar_number: registration.aadhaar_number },
+          constants: { UNITS, DEPARTMENTS, DEPARTMENT_UNIT_MAP, COURSES, YEAR_OF_STUDY, BLOOD_GROUPS, NATIVE_STATES, INDIAN_LANGUAGES, MEDIA_ROLES },
+          error: 'A registration already exists with this Aadhaar Number.'
+        });
+      }
     }
 
     await RegistrationModel.update(id, updatedData);
@@ -272,11 +287,12 @@ exports.downloadPDF = async (req, res) => {
 // --- DIRECT ADMIN CHANGE PASSWORD (INSIDE DASHBOARD) ---
 
 exports.renderChangePassword = (req, res) => {
+  const isForced = req.query.forced === '1' || (req.session.admin && req.session.admin.mustChangePassword);
   res.render('admin/change-password', {
     title: 'Change Password - PU NSS Portal',
     admin: req.session.admin,
     csrfToken: req.csrfToken ? req.csrfToken() : '',
-    error: null,
+    error: isForced ? 'Password change required: please update your temporary/default password before accessing the portal.' : null,
     success: null
   });
 };
@@ -343,17 +359,22 @@ exports.handleChangePassword = async (req, res) => {
 
     const newHash = await bcrypt.hash(new_password, 10);
     await AdminModel.updatePassword(adminRecord.id, newHash);
+    if (req.session && req.session.admin) {
+      req.session.admin.mustChangePassword = false;
+    }
 
     try {
       await logAudit('PASSWORD_CHANGE_DIRECT', adminSession.username, 'Admin password changed directly from dashboard');
     } catch (e) {}
 
-    res.render('admin/change-password', {
-      title: 'Change Password - PU NSS Portal',
-      admin: adminSession,
-      csrfToken: req.csrfToken ? req.csrfToken() : '',
-      error: null,
-      success: 'Your password has been changed successfully!'
+    req.session.save(() => {
+      res.render('admin/change-password', {
+        title: 'Change Password - PU NSS Portal',
+        admin: req.session.admin,
+        csrfToken: req.csrfToken ? req.csrfToken() : '',
+        error: null,
+        success: 'Your password has been changed successfully!'
+      });
     });
 
   } catch (err) {

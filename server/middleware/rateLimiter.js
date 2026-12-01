@@ -8,6 +8,14 @@ const loginLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const volunteerLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 15, // Limit each IP to 15 volunteer login requests per 15 minutes
+  message: 'Too many login attempts from this IP, please try again after 15 minutes.',
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 const registrationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 30, // Limit each IP to 30 submissions per hour
@@ -40,11 +48,20 @@ const trackingLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const qrCheckinLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  max: 20, // Limit each IP to 20 QR check-in attempts per 10 minutes
+  message: 'Too many QR check-in attempts from this IP. Please try again shortly.',
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 module.exports = {
   loginLimiter,
+  volunteerLoginLimiter,
   registrationLimiter,
   otpLimiter,
   pdfLimiter,
-  trackingLimiter
+  trackingLimiter,
+  qrCheckinLimiter
 };
-

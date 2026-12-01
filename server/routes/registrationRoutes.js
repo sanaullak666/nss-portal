@@ -6,6 +6,7 @@ const trackingController = require('../controllers/trackingController');
 const upload = require('../middleware/uploadMiddleware');
 const { validateRegistration } = require('../middleware/validationMiddleware');
 const { registrationLimiter, trackingLimiter, pdfLimiter } = require('../middleware/rateLimiter');
+const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
 
 const csrfProtection = csurf({ 
@@ -28,8 +29,9 @@ router.post(
   '/register',
   registrationLimiter,
   (req, res, next) => {
-    upload.single('certificate')(req, res, (err) => {
+    upload.single('certificate')(req, res, async (err) => {
       if (err) {
+        const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations().catch(() => true);
         return res.render('index', {
           title: 'Pondicherry University - NSS Volunteer Registration 2026',
           constants,
@@ -37,9 +39,29 @@ router.post(
           formData: req.body || {},
           error: err.message || 'File upload failed. Ensure file size is within 150 KB (PDF, JPG, JPEG, PNG).',
           errors: [{ param: 'certificate', msg: err.message || 'Invalid certificate file.' }],
-          success: null
+          success: null,
+          acceptingRegistrations
         });
       }
+
+      if (req.file) {
+        const magicCheck = upload.validateUploadedFileMagicBytes(req.file);
+        if (!magicCheck.valid) {
+          const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations().catch(() => true);
+          return res.render('index', {
+            title: 'Pondicherry University - NSS Volunteer Registration 2026',
+            constants,
+            csrfToken: req.csrfToken ? req.csrfToken() : '',
+            formData: req.body || {},
+            error: magicCheck.message,
+            errors: [{ param: 'certificate', msg: magicCheck.message }],
+            success: null,
+            acceptingRegistrations
+          });
+        }
+        req.file.mimetype = magicCheck.detectedMime;
+      }
+
       next();
     });
   },

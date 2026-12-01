@@ -27,20 +27,7 @@ class SettingsModel {
       return true;
     } catch (err) {
       console.error('Failed to set portal setting:', err.message);
-      try {
-        await db.query(`
-          CREATE TABLE IF NOT EXISTS portal_settings (
-            id SERIAL,
-            key VARCHAR(50) UNIQUE NOT NULL,
-            value TEXT NOT NULL,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-          );
-        `);
-        await db.query('INSERT INTO portal_settings (key, value) VALUES (?, ?)', [key, valStr]);
-        return true;
-      } catch (e2) {
-        return false;
-      }
+      return false;
     }
   }
 

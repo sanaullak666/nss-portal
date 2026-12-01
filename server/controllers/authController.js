@@ -58,12 +58,14 @@ exports.handleLogin = async (req, res) => {
     const isTrusted = await AdminModel.isDeviceTrusted(admin.id, deviceToken);
 
     if (isTrusted) {
+      const mustChangePassword = !!admin.must_change_password;
       req.session.admin = {
         id: admin.id,
         username: admin.username,
         fullName: admin.full_name || admin.username,
-        email: admin.email || 'sanaullak294@gmail.com',
-        role: admin.role || 'admin'
+        email: admin.email,
+        role: admin.role || 'admin',
+        mustChangePassword
       };
       req.session.lastActivity = Date.now();
 
@@ -82,14 +84,25 @@ exports.handleLogin = async (req, res) => {
           await logAudit('LOGIN_TRUSTED_DEVICE', admin.username, 'Admin logged in via 5-minute trusted device (OTP bypassed)');
         } catch (e) {}
 
+        if (mustChangePassword) {
+          return res.redirect('/admin/change-password?forced=1');
+        }
         res.redirect('/admin/dashboard');
+      });
+    }
+
+    if (!admin.email) {
+      return res.render('admin/login', {
+        title: 'Admin Login - PU NSS Portal',
+        csrfToken: req.csrfToken ? req.csrfToken() : '',
+        error: 'Admin email is not configured. Contact system administrator.'
       });
     }
 
     // Generate 6-digit OTP for 2FA Login Verification
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // Valid for 10 minutes
-    const targetEmail = admin.email || 'sanaullak294@gmail.com';
+    const targetEmail = admin.email;
 
     // Save OTP to DB
     await AdminModel.saveOTP(admin.id, targetEmail, otpCode, expiresAt);
@@ -99,9 +112,10 @@ exports.handleLogin = async (req, res) => {
       adminId: admin.id,
       username: admin.username,
       fullName: admin.full_name || admin.username,
-      email: admin.email || targetEmail,
+      email: admin.email,
       targetEmail: targetEmail,
-      role: admin.role || 'admin'
+      role: admin.role || 'admin',
+      mustChangePassword: !!admin.must_change_password
     };
 
     // Send 2FA Login OTP Email
@@ -147,7 +161,11 @@ exports.handleVerifyLoginOTP = async (req, res) => {
 
   const { otp_code } = req.body || {};
   const pending = req.session.pendingLogin;
-  const targetEmail = pending.targetEmail || 'sanaullak294@gmail.com';
+  const targetEmail = pending.targetEmail || pending.email;
+
+  if (!targetEmail) {
+    return res.redirect('/admin/login?error=Login+session+invalid.+Please+log+in+again.');
+  }
 
   if (!otp_code || otp_code.trim().length !== 6) {
     return res.render('admin/verify-login-otp', {
@@ -174,12 +192,14 @@ exports.handleVerifyLoginOTP = async (req, res) => {
     await AdminModel.markOTPUsed(validOtp.id);
 
     // Promote pending login to full active admin session
+    const mustChangePassword = !!pending.mustChangePassword;
     req.session.admin = {
       id: pending.adminId,
       username: pending.username,
       fullName: pending.fullName,
       email: pending.email,
-      role: pending.role
+      role: pending.role,
+      mustChangePassword
     };
     req.session.lastActivity = Date.now();
     delete req.session.pendingLogin;
@@ -215,6 +235,9 @@ exports.handleVerifyLoginOTP = async (req, res) => {
         await logAudit('LOGIN_2FA_SUCCESS', pending.username, 'Admin logged in via 2FA Email OTP');
       } catch (e) {}
 
+      if (mustChangePassword) {
+        return res.redirect('/admin/change-password?forced=1');
+      }
       res.redirect('/admin/dashboard');
     });
 
@@ -235,7 +258,11 @@ exports.handleResendLoginOTP = async (req, res) => {
   }
 
   const pending = req.session.pendingLogin;
-  const targetEmail = pending.targetEmail || 'sanaullak294@gmail.com';
+  const targetEmail = pending.targetEmail || pending.email;
+
+  if (!targetEmail) {
+    return res.redirect('/admin/login?error=Session+expired.+Please+log+in+again.');
+  }
 
   try {
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -304,7 +331,7 @@ exports.renderForgotPassword = (req, res) => {
   res.render('admin/forgot-password', {
     title: 'Admin Password Reset - PU NSS Portal',
     csrfToken: req.csrfToken ? req.csrfToken() : '',
-    defaultEmail: 'sanaullak294@gmail.com',
+    defaultEmail: '',
     error: null,
     success: null
   });
@@ -312,31 +339,26 @@ exports.renderForgotPassword = (req, res) => {
 
 exports.handleSendOTP = async (req, res) => {
   const targetEmail = (req.body.email || '').trim().toLowerCase();
-  const ALLOWED_EMAILS = ['sanaullaamini@gmail.com', 'sanaullak294@gmail.com', 'nsspondiuni2409@gmail.com', 'mohammedajsalsadique@gmail.com'];
 
-  // Email Authorization Check
-  if (!ALLOWED_EMAILS.includes(targetEmail)) {
+  if (!targetEmail) {
     return res.render('admin/forgot-password', {
       title: 'Admin Password Reset - PU NSS Portal',
       csrfToken: req.csrfToken ? req.csrfToken() : '',
-      defaultEmail: targetEmail,
-      error: 'Unauthorized email address. OTP can only be sent to registered admin emails.',
+      defaultEmail: '',
+      error: 'Please enter your registered admin email address.',
       success: null
     });
   }
 
   try {
-    let activeAdmin = await AdminModel.findByUsernameOrEmail(targetEmail);
-    if (!activeAdmin) {
-      activeAdmin = await AdminModel.findByUsernameOrEmail('admin');
-    }
+    const activeAdmin = await AdminModel.findByEmail(targetEmail);
 
     if (!activeAdmin) {
       return res.render('admin/forgot-password', {
         title: 'Admin Password Reset - PU NSS Portal',
         csrfToken: req.csrfToken ? req.csrfToken() : '',
         defaultEmail: targetEmail,
-        error: 'Admin account not found in database.',
+        error: 'Unauthorized email address. OTP can only be sent to registered admin emails.',
         success: null
       });
     }

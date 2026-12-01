@@ -1,19 +1,44 @@
 const db = require('../config/database');
-const fs = require('fs');
-const path = require('path');
+const {
+  encryptAadhaar,
+  hashAadhaar,
+  getAadhaarLast4,
+  maskAadhaar,
+  normalizeAadhaar
+} = require('../utils/crypto');
+
+function sanitizeRegistration(row) {
+  if (!row) return null;
+  const masked = maskAadhaar(row);
+  return {
+    ...row,
+    aadhaar_masked: masked,
+    aadhaar_number: masked
+  };
+}
+
+function sanitizeRegistrations(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.map(sanitizeRegistration);
+}
 
 class RegistrationModel {
   static async create(data) {
+    const cleanAadhaar = normalizeAadhaar(data.aadhaar_number);
+    const aadhaarEncrypted = encryptAadhaar(cleanAadhaar);
+    const aadhaarHash = hashAadhaar(cleanAadhaar);
+    const aadhaarLast4 = getAadhaarLast4(cleanAadhaar);
+
     const insertQuery = `
       INSERT INTO registrations (
         registration_id, unit_number, department, course, year_of_study,
         applicant_name, univ_reg_no, email, contact_number, alt_contact_number,
-        gender, dob, age, blood_group, aadhaar_number, native_state,
-        present_address, permanent_address, is_same_address, languages_spoken,
-        is_previous_volunteer, certificate_path, certificate_data, certificate_mimetype, interested_in_media, media_roles,
-        extra_curricular_skills, interested_in_leadership,
+        gender, dob, age, blood_group, aadhaar_number, aadhaar_hash, aadhaar_last4,
+        native_state, present_address, permanent_address, is_same_address, languages_spoken,
+        is_previous_volunteer, certificate_path, certificate_data, certificate_mimetype,
+        interested_in_media, media_roles, extra_curricular_skills, interested_in_leadership,
         declaration_accepted, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
     `;
 
     const values = [
@@ -31,7 +56,9 @@ class RegistrationModel {
       data.dob,
       data.age,
       data.blood_group,
-      data.aadhaar_number,
+      aadhaarEncrypted,
+      aadhaarHash,
+      aadhaarLast4,
       data.native_state,
       data.present_address,
       data.permanent_address,
@@ -54,7 +81,7 @@ class RegistrationModel {
 
   static async findById(id) {
     const [rows] = await db.query('SELECT * FROM registrations WHERE id = ? LIMIT 1', [id]);
-    return rows[0] || null;
+    return sanitizeRegistration(rows[0] || null);
   }
 
   static async findByRegistrationId(registrationId) {
@@ -64,7 +91,7 @@ class RegistrationModel {
       'SELECT * FROM registrations WHERE registration_id = ? OR LOWER(registration_id) = LOWER(?) LIMIT 1',
       [cleanId, cleanId]
     );
-    return rows[0] || null;
+    return sanitizeRegistration(rows[0] || null);
   }
 
   static async findByUnivRegNo(univRegNo, excludeId = null) {
@@ -77,7 +104,7 @@ class RegistrationModel {
     }
     sql += ' LIMIT 1';
     const [rows] = await db.query(sql, params);
-    return rows[0] || null;
+    return sanitizeRegistration(rows[0] || null);
   }
 
   static async findByEmail(email, excludeId = null) {
@@ -90,32 +117,35 @@ class RegistrationModel {
     }
     sql += ' LIMIT 1';
     const [rows] = await db.query(sql, params);
-    return rows[0] || null;
+    return sanitizeRegistration(rows[0] || null);
   }
 
   static async findByAadhaar(aadhaarNumber, excludeId = null) {
     if (!aadhaarNumber) return null;
-    let sql = "SELECT * FROM registrations WHERE aadhaar_number = ? AND status = 'Active'";
-    const params = [aadhaarNumber.trim()];
+    const aHash = hashAadhaar(aadhaarNumber);
+    if (!aHash) return null;
+    let sql = "SELECT * FROM registrations WHERE aadhaar_hash = ? AND status = 'Active'";
+    const params = [aHash];
     if (excludeId) {
       sql += ' AND id != ?';
       params.push(excludeId);
     }
     sql += ' LIMIT 1';
     const [rows] = await db.query(sql, params);
-    return rows[0] || null;
+    return sanitizeRegistration(rows[0] || null);
   }
 
   static async searchActive(query) {
     const q = query.trim();
+    const aadhaarHash = /^\d{12}$/.test(q) ? hashAadhaar(q) : '__no_aadhaar_match__';
     const [rows] = await db.query(
       `SELECT * FROM registrations 
-       WHERE (registration_id = ? OR univ_reg_no = ? OR email = ? OR contact_number = ? OR aadhaar_number = ?)
+       WHERE (registration_id = ? OR univ_reg_no = ? OR email = ? OR contact_number = ? OR aadhaar_hash = ?)
          AND status IN ('Active', 'Selected', 'Rejected') 
        LIMIT 1`,
-      [q, q, q, q, q]
+      [q, q, q, q, aadhaarHash]
     );
-    return rows[0] || null;
+    return sanitizeRegistration(rows[0] || null);
   }
 
   static async updateStatus(id, newStatus) {
@@ -125,6 +155,20 @@ class RegistrationModel {
   }
 
   static async update(id, data) {
+    const cleanNewAadhaar = data.aadhaar_number ? normalizeAadhaar(data.aadhaar_number) : '';
+    const hasNewAadhaar = /^\d{12}$/.test(cleanNewAadhaar);
+
+    let aadhaarSetClause = '';
+    const aadhaarParams = [];
+    if (hasNewAadhaar) {
+      aadhaarSetClause = ', aadhaar_number = ?, aadhaar_hash = ?, aadhaar_last4 = ?';
+      aadhaarParams.push(
+        encryptAadhaar(cleanNewAadhaar),
+        hashAadhaar(cleanNewAadhaar),
+        getAadhaarLast4(cleanNewAadhaar)
+      );
+    }
+
     const query = `
       UPDATE registrations SET
         applicant_name = ?,
@@ -140,7 +184,6 @@ class RegistrationModel {
         dob = ?,
         age = ?,
         blood_group = ?,
-        aadhaar_number = ?,
         native_state = ?,
         present_address = ?,
         permanent_address = ?,
@@ -149,7 +192,9 @@ class RegistrationModel {
         interested_in_media = ?,
         media_roles = ?,
         extra_curricular_skills = ?,
-        interested_in_leadership = ?
+        interested_in_leadership = ?,
+        updated_at = CURRENT_TIMESTAMP
+        ${aadhaarSetClause}
       WHERE id = ?
     `;
 
@@ -167,7 +212,6 @@ class RegistrationModel {
       data.dob,
       data.age,
       data.blood_group,
-      data.aadhaar_number,
       data.native_state,
       data.present_address,
       data.permanent_address,
@@ -177,6 +221,7 @@ class RegistrationModel {
       typeof data.media_roles === 'string' ? data.media_roles : JSON.stringify(data.media_roles || []),
       data.extra_curricular_skills ? data.extra_curricular_skills.trim() : null,
       data.interested_in_leadership || 'No',
+      ...aadhaarParams,
       id
     ];
 
@@ -189,18 +234,6 @@ class RegistrationModel {
   }
 
   static async hardDelete(id) {
-    const registration = await this.findById(id);
-    if (registration && registration.certificate_path) {
-      const os = require('os');
-      const localPath = path.join(__dirname, '../uploads', registration.certificate_path);
-      const tmpPath = path.join(os.tmpdir(), registration.certificate_path);
-      try {
-        if (fs.existsSync(localPath)) fs.unlinkSync(localPath);
-      } catch (e) {}
-      try {
-        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-      } catch (e) {}
-    }
     const [result] = await db.query('DELETE FROM registrations WHERE id = ?', [id]);
     return result.affectedRows > 0;
   }
@@ -228,9 +261,11 @@ class RegistrationModel {
     if (interested_in_media) { whereClauses.push('interested_in_media = ?'); queryParams.push(interested_in_media); }
 
     if (search && search.trim()) {
-      whereClauses.push('(applicant_name ILIKE ? OR univ_reg_no ILIKE ? OR registration_id ILIKE ? OR email ILIKE ? OR contact_number ILIKE ? OR aadhaar_number ILIKE ? OR department ILIKE ? OR extra_curricular_skills ILIKE ?)');
-      const term = `%${search.trim()}%`;
-      queryParams.push(term, term, term, term, term, term, term, term);
+      const cleanSearch = search.trim();
+      const term = `%${cleanSearch}%`;
+      const exactAadhaarHash = /^\d{12}$/.test(cleanSearch) ? hashAadhaar(cleanSearch) : '__no_aadhaar_match__';
+      whereClauses.push('(applicant_name ILIKE ? OR univ_reg_no ILIKE ? OR registration_id ILIKE ? OR email ILIKE ? OR contact_number ILIKE ? OR aadhaar_last4 = ? OR aadhaar_hash = ? OR department ILIKE ? OR extra_curricular_skills ILIKE ?)');
+      queryParams.push(term, term, term, term, term, cleanSearch, exactAadhaarHash, term, term);
     }
 
     const whereSQL = `WHERE ${whereClauses.join(' AND ')}`;
@@ -240,7 +275,7 @@ class RegistrationModel {
     const [registrations] = await db.query(`SELECT * FROM registrations ${whereSQL} ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`, [...queryParams, limitNum, offset]);
 
     return {
-      registrations,
+      registrations: sanitizeRegistrations(registrations),
       totalCount,
       totalPages: Math.ceil(totalCount / limitNum) || 1,
       currentPage: pageNum
@@ -283,7 +318,7 @@ class RegistrationModel {
     const [activeRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Active'" + (unit ? " AND unit_number = ?" : ""), unit ? [unit] : []);
 
     return {
-      registrations,
+      registrations: sanitizeRegistrations(registrations),
       totalCount,
       totalPages: Math.ceil(totalCount / limitNum) || 1,
       currentPage: pageNum,
@@ -297,7 +332,7 @@ class RegistrationModel {
 
   static async getAllForExport() {
     const [registrations] = await db.query("SELECT * FROM registrations WHERE status IN ('Active', 'Selected', 'Rejected') ORDER BY created_at ASC, id ASC");
-    return registrations;
+    return sanitizeRegistrations(registrations);
   }
 
   static async getSelectedForExport(unit = null) {
@@ -309,7 +344,7 @@ class RegistrationModel {
     }
     sql += " ORDER BY created_at ASC, id ASC";
     const [registrations] = await db.query(sql, params);
-    return registrations;
+    return sanitizeRegistrations(registrations);
   }
 
   static async getRejectedForExport(unit = null) {
@@ -321,7 +356,7 @@ class RegistrationModel {
     }
     sql += " ORDER BY created_at ASC, id ASC";
     const [registrations] = await db.query(sql, params);
-    return registrations;
+    return sanitizeRegistrations(registrations);
   }
 
   static async getActiveForExport(unit = null) {
@@ -333,7 +368,7 @@ class RegistrationModel {
     }
     sql += " ORDER BY created_at ASC, id ASC";
     const [registrations] = await db.query(sql, params);
-    return registrations;
+    return sanitizeRegistrations(registrations);
   }
 
   static async getDashboardStats() {
@@ -378,7 +413,7 @@ class RegistrationModel {
         courseCounts,
         deptCounts
       },
-      recentRegistrations,
+      recentRegistrations: sanitizeRegistrations(recentRegistrations),
       selectionStats: {
         totalSelected: parseInt(selectedRows[0]?.count || 0, 10),
         totalRejected: parseInt(rejectedRows[0]?.count || 0, 10),
@@ -389,5 +424,3 @@ class RegistrationModel {
 }
 
 module.exports = RegistrationModel;
-
-

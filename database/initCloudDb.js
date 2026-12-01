@@ -1,4 +1,4 @@
-const db = require('../config/database');
+const db = require('../server/config/database');
 
 async function checkCloudDb() {
   try {
