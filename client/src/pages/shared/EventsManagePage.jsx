@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 const STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
@@ -67,6 +68,8 @@ export default function EventsManagePage() {
   useEffect(() => {
     loadEvents();
   }, [loadEvents]);
+
+  useAutoRefresh(loadEvents);
 
   const openCreateModal = () => {
     setEditingId(null);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Award, CheckCircle2, Download, ExternalLink } from 'lucide-react';
 import api from '../../api/client';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function VolunteerCertificatesPage() {
   const [data, setData] = useState({
@@ -30,6 +31,8 @@ export default function VolunteerCertificatesPage() {
   useEffect(() => {
     loadCerts();
   }, [loadCerts]);
+
+  useAutoRefresh(loadCerts);
 
   const claimEventCert = async (eventId) => {
     setError('');

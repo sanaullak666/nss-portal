@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 function parseListValue(val) {
   if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
@@ -170,6 +171,14 @@ export default function ApplicantsPage() {
   useEffect(() => {
     loadApplicants();
   }, [loadApplicants]);
+
+  useAutoRefresh(
+    () => {
+      loadMeta();
+      loadApplicants();
+    },
+    { enabled: !formModal }
+  );
 
   const updateFilter = (key, val) => {
     setFilters((prev) => ({

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, Clock, FileSpreadsheet, ShieldCheck, Users } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
 
 export default function CoordinatorDashboardPage() {
@@ -9,13 +10,19 @@ export default function CoordinatorDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadDashboard = useCallback(() => {
     api
       .get('/dashboard/coordinator')
       .then((res) => setData(res.data))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useAutoRefresh(loadDashboard);
 
   if (loading) {
     return (

@@ -11,6 +11,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import api from '../../api/client';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function VolunteerCheckinPage() {
   const [liveEvents, setLiveEvents] = useState([]);
@@ -51,6 +52,8 @@ export default function VolunteerCheckinPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useAutoRefresh(loadData, { enabled: !scanning });
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {

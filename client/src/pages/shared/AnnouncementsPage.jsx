@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Megaphone, Send } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -50,6 +51,11 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     loadRecipientCount();
   }, [loadRecipientCount]);
+
+  useAutoRefresh(() => {
+    loadList();
+    loadRecipientCount();
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();

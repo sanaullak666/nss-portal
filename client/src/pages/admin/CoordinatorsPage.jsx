@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound, Power, UserPlus, Users } from 'lucide-react';
 import api from '../../api/client';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -26,6 +27,8 @@ export default function CoordinatorsPage() {
   useEffect(() => {
     loadCoordinators();
   }, []);
+
+  useAutoRefresh(loadCoordinators);
 
   const handleCreate = async (e) => {
     e.preventDefault();

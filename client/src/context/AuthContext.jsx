@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api from '../api/client';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 
 const AuthContext = createContext(null);
 
@@ -30,6 +31,16 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshUser();
   }, [refreshUser]);
+
+  useEffect(() => {
+    const onInvalidated = () => {
+      setUser(null);
+    };
+    window.addEventListener('auth:invalidated', onInvalidated);
+    return () => window.removeEventListener('auth:invalidated', onInvalidated);
+  }, []);
+
+  useAutoRefresh(refreshUser, { enabled: Boolean(user), minIntervalMs: 10000 });
 
   const login = async (identifier, password) => {
     const res = await api.post('/auth/login', { identifier, password });

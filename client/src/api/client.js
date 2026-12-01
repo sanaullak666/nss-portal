@@ -66,6 +66,20 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
     }
+
+    const reqUrl = String(originalRequest?.url || '');
+    const status = error.response?.status;
+    const msg = String(error.response?.data?.error || '').toLowerCase();
+    if (
+      typeof window !== 'undefined' &&
+      !reqUrl.includes('/auth/login') &&
+      !reqUrl.includes('/auth/verify-login-otp') &&
+      !reqUrl.includes('/auth/me') &&
+      (status === 401 || (status === 403 && msg.includes('inactive')))
+    ) {
+      window.dispatchEvent(new CustomEvent('auth:invalidated'));
+    }
+
     return Promise.reject(error);
   }
 );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Award, CheckCircle2, Download, Mail, Settings } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
@@ -40,6 +41,8 @@ export default function CertificatesManagePage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useAutoRefresh(loadData);
 
   const handleSaveRequiredHours = async (e) => {
     e.preventDefault();

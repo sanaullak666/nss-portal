@@ -9,6 +9,7 @@ import {
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function VolunteerEventsPage() {
   const [events, setEvents] = useState([]);
@@ -40,6 +41,8 @@ export default function VolunteerEventsPage() {
   useEffect(() => {
     loadEvents();
   }, [loadEvents]);
+
+  useAutoRefresh(loadEvents);
 
   const handleSignup = async (ev) => {
     setError('');

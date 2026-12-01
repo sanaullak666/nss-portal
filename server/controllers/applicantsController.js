@@ -92,8 +92,8 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
     }
 
     if (status === 'Selected') {
+      const cleanEmail = reg.email.trim().toLowerCase();
       if (!existingVol) {
-        const cleanEmail = reg.email.trim().toLowerCase();
         const { rows: userRows } = await client.query(
           'SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1',
           [cleanEmail]
@@ -111,7 +111,10 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
             };
           }
           userId = existingUser.id;
-          await client.query("UPDATE users SET status = 'active' WHERE id = $1", [userId]);
+          await client.query(
+            "UPDATE users SET name = $1, unit_number = $2, status = 'active' WHERE id = $3",
+            [reg.applicant_name, reg.unit_number, userId]
+          );
         } else {
           tempPassword = generateTemporaryPassword();
           const passwordHash = await bcrypt.hash(tempPassword, 10);
@@ -135,8 +138,26 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
         volunteerId = createdVol[0]?.id || null;
       } else {
         volunteerId = existingVol.id;
-        await client.query("UPDATE volunteers SET status = 'active' WHERE id = $1", [existingVol.id]);
-        await client.query("UPDATE users SET status = 'active' WHERE id = $1", [existingVol.user_id]);
+        const { rows: conflictUsers } = await client.query(
+          'SELECT id FROM users WHERE LOWER(email) = $1 AND id != $2 LIMIT 1',
+          [cleanEmail, existingVol.user_id]
+        );
+        if (conflictUsers.length > 0) {
+          await client.query('ROLLBACK');
+          return {
+            ok: false,
+            statusCode: 409,
+            error: `Email ${cleanEmail} already belongs to another portal user account.`
+          };
+        }
+        await client.query(
+          "UPDATE volunteers SET unit_number = $1, department = $2, year_of_study = $3, status = 'active' WHERE id = $4",
+          [reg.unit_number, reg.department, reg.year_of_study, existingVol.id]
+        );
+        await client.query(
+          "UPDATE users SET name = $1, email = $2, unit_number = $3, status = 'active' WHERE id = $4",
+          [reg.applicant_name, cleanEmail, reg.unit_number, existingVol.user_id]
+        );
       }
     }
 

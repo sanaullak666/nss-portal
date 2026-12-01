@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, CalendarDays, Clock, Megaphone, QrCode, Sparkles } from 'lucide-react';
 import api from '../../api/client';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function VolunteerDashboardPage() {
   const [data, setData] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadDashboard = useCallback(() => {
     api
       .get('/dashboard/volunteer')
       .then((res) => setData(res.data))
@@ -20,6 +21,12 @@ export default function VolunteerDashboardPage() {
       .then((res) => setRecommendations(res.data?.recommendations || []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useAutoRefresh(loadDashboard);
 
   if (loading) {
     return <div className="py-16 text-center text-slate-500">Loading your NSS dashboard...</div>;

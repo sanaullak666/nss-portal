@@ -2,6 +2,8 @@
  * Authentication, Role Authorization, Unit Scoping & Session Management Middleware
  */
 
+const UserModel = require('../models/userModel');
+
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 Minutes Inactivity Timeout
 
 function clearAuthCookies(res) {
@@ -26,9 +28,9 @@ function setNoStoreHeaders(res) {
 }
 
 /**
- * Require authenticated user session (checks 5-minute idle timeout)
+ * Require authenticated user session (checks 5-minute idle timeout & syncs live DB user state)
  */
-exports.requireAuth = (req, res, next) => {
+exports.requireAuth = async (req, res, next) => {
   const sessionUser = req.session && req.session.user ? req.session.user : null;
   if (!sessionUser) {
     return res.status(401).json({ success: false, error: 'Authentication required. Please log in.' });
@@ -50,12 +52,46 @@ exports.requireAuth = (req, res, next) => {
     });
   }
 
-  if (sessionUser.status && sessionUser.status !== 'active') {
-    return res.status(403).json({ success: false, error: 'Account is inactive. Contact administrator.' });
+  try {
+    if (sessionUser.id) {
+      const freshUser = await UserModel.findById(sessionUser.id);
+      if (!freshUser || freshUser.status !== 'active') {
+        delete req.session.user;
+        delete req.session.admin;
+        delete req.session.pendingAuth;
+        return req.session.destroy(() => {
+          clearAuthCookies(res);
+          return res.status(403).json({
+            success: false,
+            error: 'Account is inactive or unavailable. Contact administrator.'
+          });
+        });
+      }
+
+      const syncedUser = {
+        id: freshUser.id,
+        name: freshUser.name,
+        email: freshUser.email,
+        username: freshUser.username,
+        role: freshUser.role,
+        unit_number: freshUser.unit_number || null,
+        status: freshUser.status,
+        mustChangePassword: !!freshUser.must_change_password
+      };
+      req.session.user = syncedUser;
+      req.user = syncedUser;
+    } else {
+      if (sessionUser.status && sessionUser.status !== 'active') {
+        return res.status(403).json({ success: false, error: 'Account is inactive. Contact administrator.' });
+      }
+      req.user = sessionUser;
+    }
+  } catch (err) {
+    console.error('RequireAuth DB Sync Error:', err.message);
+    return res.status(500).json({ success: false, error: 'Failed to verify active session.' });
   }
 
   req.session.lastActivity = now;
-  req.user = sessionUser;
   setNoStoreHeaders(res);
   next();
 };

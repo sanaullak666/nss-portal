@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, KeyRound, Save, UserCircle } from 'lucide-react';
 import api from '../../api/client';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function VolunteerProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -21,14 +22,14 @@ export default function VolunteerProfilePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
+  const loadProfile = useCallback((syncForm = false) => {
     api
       .get('/volunteer/profile')
       .then((res) => {
         const p = res.data?.profile;
         setProfile(p);
         setMediaRoleOptions(res.data?.mediaRoleOptions || []);
-        if (p) {
+        if (p && syncForm) {
           setForm({
             contact_number: p.contact_number || '',
             alt_contact_number: p.alt_contact_number || '',
@@ -44,6 +45,12 @@ export default function VolunteerProfilePage() {
       .catch((err) => setError(err.response?.data?.error || 'Failed to load profile.'))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadProfile(true);
+  }, [loadProfile]);
+
+  useAutoRefresh(() => loadProfile(false), { enabled: !saving });
 
   const handleSave = async (e) => {
     e.preventDefault();
