@@ -3,6 +3,7 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
+const fs = require('fs');
 const path = require('path');
 
 const { validateEnv } = require('./config/env');
@@ -115,6 +116,10 @@ app.get('/uploads/:filename', async (req, res) => {
 
 // Static Asset Directories (Public assets only - uploads are protected via dynamic route above)
 app.use(express.static(path.join(__dirname, '../public')));
+const clientDistPath = path.join(__dirname, '../client/dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath, { index: false }));
+}
 
 // View Engine Setup
 app.set('view engine', 'ejs');
@@ -124,8 +129,12 @@ app.set('views', path.join(__dirname, '../views'));
 const registrationRoutes = require('./routes/registrationRoutes');
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const publicApiRoutes = require('./routes/publicApiRoutes');
 
-// Mount Routes
+// Mount API Routes
+app.use('/api', publicApiRoutes);
+
+// Mount Legacy EJS Routes (kept working until Phase 9)
 app.use('/', registrationRoutes);
 app.use('/', authRoutes);
 app.use('/', adminRoutes);
@@ -158,19 +167,34 @@ app.get('/api/ping', async (req, res) => {
   }
 });
 
+// API 404 Handler (never render HTML for /api/*)
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, error: 'API endpoint not found.' });
+});
+
 // 404 Page Not Found Handler
 app.use((req, res) => {
+  if (fs.existsSync(path.join(clientDistPath, 'index.html')) && req.accepts('html') && !req.path.startsWith('/admin')) {
+    return res.sendFile(path.join(clientDistPath, 'index.html'));
+  }
   res.status(404).render('404', { title: '404 - Page Not Found | PU NSS Portal' });
 });
 
 // 500 & CSRF Server Error Handler
 app.use((err, req, res, next) => {
   console.error('SERVER ERROR LOG:', err);
+  const isApi = req.path && req.path.startsWith('/api');
   if (err.code === 'EBADCSRFTOKEN') {
+    if (isApi) {
+      return res.status(403).json({ success: false, error: 'Invalid or expired CSRF token. Please refresh and try again.' });
+    }
     if (req.path && req.path.startsWith('/admin')) {
       return res.redirect('/admin/login?error=Session+expired.+Please+log+in+again.');
     }
     return res.status(403).render('403', { title: '403 - Invalid Token | PU NSS Portal' });
+  }
+  if (isApi) {
+    return res.status(err.status || 500).json({ success: false, error: err.message || 'Internal server error.' });
   }
   res.status(500).render('500', { title: '500 - Server Error | PU NSS Portal' });
 });

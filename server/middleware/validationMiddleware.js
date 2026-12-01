@@ -2,26 +2,19 @@ const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
 
-exports.validateRegistration = async (req, res, next) => {
+async function collectRegistrationValidation(req) {
   const isAccepting = await SettingsModel.isAcceptingRegistrations();
   if (!isAccepting) {
-    return res.render('index', {
-      title: 'Pondicherry University - NSS Volunteer Registration 2026',
-      constants,
-      csrfToken: req.csrfToken ? req.csrfToken() : '',
-      errors: [{ param: 'form', msg: 'Volunteer registration is currently closed. New responses are not being accepted.' }],
-      error: 'Volunteer registration is currently closed. New responses are not being accepted.',
-      success: null,
-      formData: req.body || {},
-      acceptingRegistrations: false
-    });
+    return {
+      closed: true,
+      errors: [{ param: 'form', msg: 'Volunteer registration is currently closed. New responses are not being accepted.' }]
+    };
   }
 
   const body = req.body || {};
   const file = req.file;
   const errors = [];
 
-  // Normalize univ_reg_no early to UPPERCASE
   if (body.univ_reg_no) {
     req.body.univ_reg_no = body.univ_reg_no.trim().toUpperCase();
   }
@@ -31,7 +24,7 @@ exports.validateRegistration = async (req, res, next) => {
     errors.push({ param: 'applicant_name', msg: 'Full Name (as given in 10th class certificate) is required.' });
   }
 
-  // 2. University Reg / App No. Validation (Numeric or Alphanumeric, e.g., 25MCA00PY0085)
+  // 2. University Reg / App No. Validation
   if (!body.univ_reg_no || !body.univ_reg_no.trim()) {
     errors.push({ param: 'univ_reg_no', msg: 'University Registration / Application Number is required.' });
   } else if (!/^[A-Z0-9\/-]{4,30}$/.test(req.body.univ_reg_no)) {
@@ -52,7 +45,7 @@ exports.validateRegistration = async (req, res, next) => {
     errors.push({ param: 'contact_number', msg: 'Contact Number must be a valid 10-digit mobile number starting with 6, 7, 8, or 9.' });
   }
 
-  // 5. Alternate Contact Number (Optional, 10 digits starting with 6-9)
+  // 5. Alternate Contact Number (Optional)
   if (body.alt_contact_number && body.alt_contact_number.trim()) {
     if (!/^[6-9]\d{9}$/.test(body.alt_contact_number.trim())) {
       errors.push({ param: 'alt_contact_number', msg: 'Alternate Contact Number must be a 10-digit mobile number starting with 6, 7, 8, or 9.' });
@@ -129,7 +122,13 @@ exports.validateRegistration = async (req, res, next) => {
   }
 
   // 14.5. Languages Spoken Validation
-  const langs = body.languages_spoken;
+  let langs = body.languages_spoken;
+  if (typeof langs === 'string' && langs.trim().startsWith('[')) {
+    try {
+      langs = JSON.parse(langs);
+      req.body.languages_spoken = langs;
+    } catch (e) {}
+  }
   if (!langs || (Array.isArray(langs) && langs.length === 0) || (typeof langs === 'string' && !langs.trim())) {
     errors.push({ param: 'languages_spoken', msg: 'Please select at least one language.' });
   }
@@ -147,7 +146,13 @@ exports.validateRegistration = async (req, res, next) => {
   }
 
   // 17. Declaration Acceptance Validation
-  if (!body.declaration_accepted) {
+  const declAccepted =
+    body.declaration_accepted === true ||
+    body.declaration_accepted === 'true' ||
+    body.declaration_accepted === '1' ||
+    body.declaration_accepted === 'on' ||
+    body.declaration_accepted === 1;
+  if (!declAccepted) {
     errors.push({ param: 'declaration_accepted', msg: 'You must accept the declaration to submit.' });
   }
 
@@ -182,16 +187,58 @@ exports.validateRegistration = async (req, res, next) => {
     }
   }
 
-  if (errors.length > 0) {
+  return { closed: false, errors };
+}
+
+exports.collectRegistrationValidation = collectRegistrationValidation;
+
+exports.validateRegistration = async (req, res, next) => {
+  const result = await collectRegistrationValidation(req);
+  if (result.closed) {
     return res.render('index', {
       title: 'Pondicherry University - NSS Volunteer Registration 2026',
       constants,
       csrfToken: req.csrfToken ? req.csrfToken() : '',
-      errors,
+      errors: result.errors,
+      error: result.errors[0].msg,
+      success: null,
+      formData: req.body || {},
+      acceptingRegistrations: false
+    });
+  }
+
+  if (result.errors.length > 0) {
+    return res.render('index', {
+      title: 'Pondicherry University - NSS Volunteer Registration 2026',
+      constants,
+      csrfToken: req.csrfToken ? req.csrfToken() : '',
+      errors: result.errors,
       error: null,
       success: null,
-      formData: body,
+      formData: req.body || {},
       acceptingRegistrations: true
+    });
+  }
+
+  next();
+};
+
+exports.validateRegistrationApi = async (req, res, next) => {
+  const result = await collectRegistrationValidation(req);
+  if (result.closed) {
+    return res.status(403).json({
+      success: false,
+      acceptingRegistrations: false,
+      error: result.errors[0].msg,
+      errors: result.errors
+    });
+  }
+
+  if (result.errors.length > 0) {
+    return res.status(400).json({
+      success: false,
+      error: result.errors[0].msg,
+      errors: result.errors
     });
   }
 
