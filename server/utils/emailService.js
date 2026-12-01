@@ -368,11 +368,72 @@ async function sendLoginNotificationEmail(toEmail, details = {}) {
   }
 }
 
+async function sendCoordinatorCredentialsEmail({ name, email, username, unitNumber, tempPassword, loginUrl }) {
+  try {
+    require('dotenv').config();
+  } catch (e) {}
+
+  const gmailUser = process.env.GMAIL_USER || 'nsspondiuni2409@gmail.com';
+  const gmailPass = process.env.GMAIL_PASS || process.env.SMTP_PASS || 'qikdszaasapkypzu';
+
+  if (!gmailPass || !nodemailer) {
+    throw new Error('Nodemailer or SMTP pass missing.');
+  }
+
+  const transporter = nodemailer.createTransport(
+    process.env.SMTP_HOST ? {
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER || gmailUser,
+        pass: gmailPass
+      }
+    } : {
+      service: 'gmail',
+      auth: {
+        user: gmailUser,
+        pass: gmailPass
+      }
+    }
+  );
+
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      <div style="background-color: #0F2042; color: #ffffff; padding: 22px; text-align: center;">
+        <h2 style="margin: 0; font-size: 20px;">Pondicherry University - NSS Portal</h2>
+        <p style="margin: 6px 0 0 0; font-size: 13px; color: #e2e8f0;">NSS Unit Coordinator Account Credentials</p>
+      </div>
+      <div style="padding: 28px; background-color: #ffffff; color: #1e293b; line-height: 1.6;">
+        <p>Dear <strong>${name}</strong>,</p>
+        <p>An NSS Unit Coordinator account has been created/reset for you on the Pondicherry University NSS Portal.</p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0F2042; padding: 16px; border-radius: 8px; margin: 18px 0; font-size: 14px;">
+          <p style="margin: 4px 0;"><strong>Assigned Unit:</strong> ${unitNumber}</p>
+          <p style="margin: 4px 0;"><strong>Username:</strong> ${username || email}</p>
+          <p style="margin: 4px 0;"><strong>Email:</strong> ${email}</p>
+          <p style="margin: 4px 0;"><strong>Temporary Password:</strong> <code style="background:#fee2e2;color:#b71c1c;padding:2px 8px;border-radius:4px;font-weight:bold;">${tempPassword}</code></p>
+          ${loginUrl ? `<p style="margin: 8px 0 0 0;"><strong>Login URL:</strong> <a href="${loginUrl}">${loginUrl}</a></p>` : ''}
+        </div>
+        <p style="font-size: 13px; color: #64748b;">You will be required to verify an Email OTP and change your temporary password on your first login.</p>
+      </div>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"PU NSS Portal" <${gmailUser}>`,
+    to: email,
+    subject: `[PU NSS Portal] Coordinator Account Credentials (${unitNumber})`,
+    html: htmlContent
+  });
+  return true;
+}
+
 module.exports = { 
   sendOTPEmail, 
   sendSelectionApprovalEmail,
   sendLoginOTPEmail,
-  sendLoginNotificationEmail
+  sendLoginNotificationEmail,
+  sendCoordinatorCredentialsEmail
 };
 
 

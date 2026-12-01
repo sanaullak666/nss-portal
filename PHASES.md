@@ -30,3 +30,18 @@
   - `lucide-react`: UI icons
   - `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite` (devDependencies): Build tooling & Tailwind CSS
 - **How to test**: Run `npm start` and `npm run dev:client`, visit `http://localhost:5173/`, test registration form validation/closed notice, track status with two-step verification, and download PDF receipt.
+
+## Phase 2: Unified Users, Auth and Role Framework
+- **What changed**:
+  - Added Migration `005_users_table.sql` creating `users` (`admin`/`coordinator`/`volunteer`) and copying existing `admins` rows into `users` without modifying `admins`.
+  - Added `server/models/userModel.js` and updated `server/models/adminModel.js` so legacy EJS routes and React API share `users` and `admin_otps`.
+  - Added `requireAuth`, `mustChangePasswordGuard`, `requireRole`, and `scopeToUnit` middleware in `server/middleware/authMiddleware.js`.
+  - Added `/api/auth` (`server/controllers/apiAuthController.js`, `server/routes/apiAuthRoutes.js`) with 2FA OTP login for admin/coordinator, direct login for volunteers, 5-min trusted device, idle timeout, forced password change, and OTP password reset.
+  - Added `/api/admin/coordinators` (`server/controllers/coordinatorAdminController.js`, `server/routes/coordinatorAdminRoutes.js`) for admin management of unit-scoped coordinators.
+  - Built React `AuthContext`, `ProtectedRoute`, `GuestOnlyRoute`, `DashboardLayout` (responsive sidebar per role), `LoginPage` (with OTP step), `ForgotPasswordPage`, `ChangePasswordPage`, `ForbiddenPage`, `CoordinatorsPage`, and initial role dashboards.
+- **New endpoints**:
+  - `POST /api/auth/login`, `POST /api/auth/volunteer-login`, `POST /api/auth/verify-login-otp`, `POST /api/auth/resend-login-otp`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/change-password`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`
+  - `GET /api/admin/coordinators`, `POST /api/admin/coordinators`, `PATCH /api/admin/coordinators/:id/status`, `POST /api/admin/coordinators/:id/reset-password`
+- **New React pages**: `/login`, `/forgot-password`, `/change-password`, `/403`, `/admin/coordinators`, `/admin/dashboard`, `/coordinator/dashboard`, `/volunteer/dashboard`.
+- **New packages**: None.
+- **How to test**: Run `npm run migrate`, `npm start`, `npm run dev:client`, log in at `http://localhost:5173/login`, create a coordinator at `/admin/coordinators`, and verify role redirects & forced password change.

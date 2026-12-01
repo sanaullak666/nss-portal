@@ -1,22 +1,96 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { GuestOnlyRoute, ProtectedRoute } from './routes/ProtectedRoute';
 import PublicLayout from './layouts/PublicLayout';
+import DashboardLayout from './layouts/DashboardLayout';
 import RegisterPage from './pages/RegisterPage';
 import SuccessPage from './pages/SuccessPage';
 import TrackPage from './pages/TrackPage';
+import LoginPage from './pages/LoginPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ChangePasswordPage from './pages/ChangePasswordPage';
+import ForbiddenPage from './pages/ForbiddenPage';
 import NotFoundPage from './pages/NotFoundPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import CoordinatorsPage from './pages/admin/CoordinatorsPage';
+import CoordinatorDashboardPage from './pages/coordinator/CoordinatorDashboardPage';
+import VolunteerDashboardPage from './pages/volunteer/VolunteerDashboardPage';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<RegisterPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/success/:registrationId" element={<SuccessPage />} />
-          <Route path="/track-registration" element={<TrackPage />} />
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Public Routes */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<RegisterPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/success/:registrationId" element={<SuccessPage />} />
+            <Route path="/track-registration" element={<TrackPage />} />
+            <Route
+              path="/login"
+              element={
+                <GuestOnlyRoute>
+                  <LoginPage />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route
+              path="/admin/login"
+              element={
+                <GuestOnlyRoute>
+                  <LoginPage />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          </Route>
+
+          {/* Forced / Voluntary Password Change */}
+          <Route element={<ProtectedRoute allowMustChangePassword />}>
+            <Route path="/change-password" element={<ChangePasswordPage />} />
+          </Route>
+
+          {/* Admin Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+              <Route path="/admin/coordinators" element={<CoordinatorsPage />} />
+              <Route path="/admin/applicants" element={<AdminDashboardPage />} />
+              <Route path="/admin/events" element={<AdminDashboardPage />} />
+              <Route path="/admin/announcements" element={<AdminDashboardPage />} />
+            </Route>
+          </Route>
+
+          {/* Coordinator Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['coordinator']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/coordinator" element={<Navigate to="/coordinator/dashboard" replace />} />
+              <Route path="/coordinator/dashboard" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/applicants" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/events" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/certificates" element={<CoordinatorDashboardPage />} />
+              <Route path="/coordinator/announcements" element={<CoordinatorDashboardPage />} />
+            </Route>
+          </Route>
+
+          {/* Volunteer Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['volunteer']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/volunteer" element={<Navigate to="/volunteer/dashboard" replace />} />
+              <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/events" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/checkin" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/certificates" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/profile" element={<VolunteerDashboardPage />} />
+            </Route>
+          </Route>
+
+          <Route path="/403" element={<ForbiddenPage />} />
           <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

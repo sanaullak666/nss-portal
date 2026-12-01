@@ -90,7 +90,7 @@ app.get('/uploads/:filename', async (req, res) => {
     return res.status(400).send('Invalid filename request.');
   }
 
-  const isAdmin = req.session && req.session.admin;
+  const isAdmin = req.session && (req.session.admin || (req.session.user && ['admin', 'coordinator'].includes(req.session.user.role)));
   const isVerifiedStudent = req.session && req.session.verifiedCertificates && req.session.verifiedCertificates.includes(filename);
 
   if (!isAdmin && !isVerifiedStudent) {
@@ -130,9 +130,13 @@ const registrationRoutes = require('./routes/registrationRoutes');
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const publicApiRoutes = require('./routes/publicApiRoutes');
+const apiAuthRoutes = require('./routes/apiAuthRoutes');
+const coordinatorAdminRoutes = require('./routes/coordinatorAdminRoutes');
 
 // Mount API Routes
 app.use('/api', publicApiRoutes);
+app.use('/api/auth', apiAuthRoutes);
+app.use('/api/admin/coordinators', coordinatorAdminRoutes);
 
 // Mount Legacy EJS Routes (kept working until Phase 9)
 app.use('/', registrationRoutes);

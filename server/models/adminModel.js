@@ -4,7 +4,11 @@ class AdminModel {
   static async findByUsernameOrEmail(identifier) {
     const clean = identifier.trim();
     const [rows] = await db.query(
-      'SELECT * FROM admins WHERE username = ? OR LOWER(email) = LOWER(?) LIMIT 1',
+      `SELECT *, name AS full_name FROM users
+       WHERE role IN ('admin', 'coordinator')
+         AND status = 'active'
+         AND (username = ? OR LOWER(email) = LOWER(?))
+       LIMIT 1`,
       [clean, clean]
     );
     return rows[0] || null;
@@ -14,19 +18,23 @@ class AdminModel {
     if (!email) return null;
     const clean = email.trim().toLowerCase();
     const [rows] = await db.query(
-      'SELECT * FROM admins WHERE LOWER(email) = ? LIMIT 1',
+      `SELECT *, name AS full_name FROM users
+       WHERE role IN ('admin', 'coordinator')
+         AND status = 'active'
+         AND LOWER(email) = ?
+       LIMIT 1`,
       [clean]
     );
     return rows[0] || null;
   }
 
   static async updateLastLogin(id) {
-    await db.query('UPDATE admins SET last_login = NOW() WHERE id = ?', [id]);
+    await db.query('UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?', [id]);
   }
 
   static async create({ username, password_hash, full_name, email, role = 'admin', must_change_password = false }) {
     const query = `
-      INSERT INTO admins (username, password_hash, full_name, email, role, must_change_password)
+      INSERT INTO users (username, password_hash, name, email, role, must_change_password)
       VALUES (?, ?, ?, ?, ?, ?)
     `;
     const [result] = await db.query(query, [
@@ -34,14 +42,14 @@ class AdminModel {
       password_hash,
       full_name,
       email.trim().toLowerCase(),
-      role,
+      role === 'superadmin' ? 'admin' : role,
       !!must_change_password
     ]);
     return result.insertId;
   }
 
   static async findById(id) {
-    const [rows] = await db.query('SELECT * FROM admins WHERE id = ? LIMIT 1', [id]);
+    const [rows] = await db.query('SELECT *, name AS full_name FROM users WHERE id = ? LIMIT 1', [id]);
     return rows[0] || null;
   }
 
@@ -76,7 +84,7 @@ class AdminModel {
 
   static async updatePassword(adminId, newPasswordHash) {
     const [result] = await db.query(
-      'UPDATE admins SET password_hash = ?, must_change_password = FALSE WHERE id = ?',
+      'UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE id = ?',
       [newPasswordHash, adminId]
     );
     return result.affectedRows > 0;
@@ -86,14 +94,10 @@ class AdminModel {
     if (!currentSid) return;
     try {
       await db.query(
-        "DELETE FROM session WHERE sid != ? AND (sess LIKE ? OR sess LIKE ?)",
+        'DELETE FROM session WHERE sid != ? AND (sess::text LIKE ? OR sess::text LIKE ?)',
         [currentSid, `%"username":"${username}"%`, `%"admin":%`]
       );
-    } catch (err) {
-      try {
-        await db.query("DELETE FROM session WHERE sid != ?", [currentSid]);
-      } catch (e) {}
-    }
+    } catch (err) {}
   }
 
   static async saveTrustedDevice(adminId, deviceToken, expiresAt) {
