@@ -134,6 +134,8 @@ const apiAuthRoutes = require('./routes/apiAuthRoutes');
 const coordinatorAdminRoutes = require('./routes/coordinatorAdminRoutes');
 const applicantsRoutes = require('./routes/applicantsRoutes');
 const portalSettingsRoutes = require('./routes/portalSettingsRoutes');
+const eventsRoutes = require('./routes/eventsRoutes');
+const volunteerEventsRoutes = require('./routes/volunteerEventsRoutes');
 
 // Mount API Routes
 app.use('/api', publicApiRoutes);
@@ -141,6 +143,8 @@ app.use('/api/auth', apiAuthRoutes);
 app.use('/api/admin/coordinators', coordinatorAdminRoutes);
 app.use('/api/applicants', applicantsRoutes);
 app.use('/api/portal-settings', portalSettingsRoutes);
+app.use('/api/events', eventsRoutes);
+app.use('/api/volunteer/events', volunteerEventsRoutes);
 
 // Mount Legacy EJS Routes (kept working until Phase 9)
 app.use('/', registrationRoutes);

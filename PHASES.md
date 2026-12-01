@@ -61,3 +61,15 @@
 - **New React pages**: `/admin/applicants`, `/coordinator/applicants` (`ApplicantsPage.jsx`).
 - **New packages**: None.
 - **How to test**: Run `npm run migrate`, `npm start`, `npm run dev:client`, log in as admin or unit coordinator, filter/select/reject applicants (single & bulk), verify volunteer account creation & Excel exports.
+
+## Phase 4: Events and Sign-up
+- **What changed**:
+  - Added Migration `007_events_and_signups.sql` creating `events` (with server-generated `qr_secret`, `hours_credit > 0`, nullable `unit_number` for all-unit events, and status lifecycle `draft/open/live/closed/cancelled`) and `event_signups`.
+  - Added `server/models/eventModel.js`, `server/controllers/eventsController.js`, `server/routes/eventsRoutes.js`, and `server/routes/volunteerEventsRoutes.js` enforcing `end_time > start_time`, positive `hours_credit`, unit scoping for coordinators, and blocking signups for closed/past events.
+  - Built React pages `client/src/pages/shared/EventsManagePage.jsx` (CRUD, status toggle, single & bulk signup approval/rejection) and `client/src/pages/volunteer/VolunteerEventsPage.jsx` (browse own-unit + all-unit events, sign up, cancel).
+- **New endpoints**:
+  - `GET/POST /api/events`, `PUT/DELETE /api/events/:id`, `PATCH /api/events/:id/status`, `GET /api/events/:id/signups`, `PATCH /api/events/:id/signups/:signupId`, `POST /api/events/:id/signups/bulk`
+  - `GET /api/volunteer/events`, `POST/DELETE /api/volunteer/events/:id/signup`
+- **New React pages**: `/admin/events`, `/coordinator/events`, `/volunteer/events`.
+- **New packages**: None.
+- **How to test**: Run `npm run migrate`, create an open event as coordinator/admin, sign up as volunteer, approve signup as coordinator.

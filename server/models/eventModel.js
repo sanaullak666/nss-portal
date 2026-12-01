@@ -1,0 +1,218 @@
+const crypto = require('crypto');
+const db = require('../config/database');
+
+function formatDateYMD(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(val).slice(0, 10);
+}
+
+function sanitizeEvent(row, includeSecret = false) {
+  if (!row) return null;
+  const copy = {
+    ...row,
+    event_date: formatDateYMD(row.event_date),
+    start_time: row.start_time ? String(row.start_time).slice(0, 5) : '',
+    end_time: row.end_time ? String(row.end_time).slice(0, 5) : '',
+    hours_credit: parseFloat(row.hours_credit)
+  };
+  if (!includeSecret) {
+    delete copy.qr_secret;
+  }
+  return copy;
+}
+
+class EventModel {
+  static async create({
+    title,
+    description,
+    event_date,
+    start_time,
+    end_time,
+    venue,
+    hours_credit,
+    unit_number = null,
+    status = 'draft',
+    created_by
+  }) {
+    const qrSecret = crypto.randomBytes(32).toString('hex');
+    const [result] = await db.query(
+      `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, qr_secret, status, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        title.trim(),
+        description ? description.trim() : null,
+        event_date,
+        start_time,
+        end_time,
+        venue.trim(),
+        hours_credit,
+        unit_number || null,
+        qrSecret,
+        status,
+        created_by
+      ]
+    );
+    return result.insertId;
+  }
+
+  static async findById(id, { includeSecret = false } = {}) {
+    const [rows] = await db.query(
+      `SELECT e.*, u.name AS creator_name
+       FROM events e
+       LEFT JOIN users u ON u.id = e.created_by
+       WHERE e.id = ? LIMIT 1`,
+      [id]
+    );
+    return sanitizeEvent(rows[0] || null, includeSecret);
+  }
+
+  static async listForManager({ scopedUnit = null, status = '', unit = '' }) {
+    const where = [];
+    const params = [];
+
+    if (scopedUnit) {
+      where.push('(e.unit_number = ? OR e.unit_number IS NULL)');
+      params.push(scopedUnit);
+    } else if (unit) {
+      if (unit === 'ALL') {
+        where.push('e.unit_number IS NULL');
+      } else {
+        where.push('e.unit_number = ?');
+        params.push(unit);
+      }
+    }
+
+    if (status) {
+      where.push('e.status = ?');
+      params.push(status);
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const [rows] = await db.query(
+      `SELECT e.*, u.name AS creator_name,
+              (SELECT COUNT(*)::int FROM event_signups s WHERE s.event_id = e.id) AS total_signups,
+              (SELECT COUNT(*)::int FROM event_signups s WHERE s.event_id = e.id AND s.status = 'pending') AS pending_signups,
+              (SELECT COUNT(*)::int FROM event_signups s WHERE s.event_id = e.id AND s.status = 'approved') AS approved_signups
+       FROM events e
+       LEFT JOIN users u ON u.id = e.created_by
+       ${whereSql}
+       ORDER BY e.event_date DESC, e.start_time DESC`,
+      params
+    );
+    return rows.map((r) => sanitizeEvent(r, false));
+  }
+
+  static async update(id, data) {
+    const [result] = await db.query(
+      `UPDATE events
+       SET title = ?, description = ?, event_date = ?, start_time = ?, end_time = ?,
+           venue = ?, hours_credit = ?, unit_number = ?, status = ?
+       WHERE id = ?`,
+      [
+        data.title.trim(),
+        data.description ? data.description.trim() : null,
+        data.event_date,
+        data.start_time,
+        data.end_time,
+        data.venue.trim(),
+        data.hours_credit,
+        data.unit_number || null,
+        data.status,
+        id
+      ]
+    );
+    return result.affectedRows > 0;
+  }
+
+  static async updateStatus(id, status) {
+    const [result] = await db.query('UPDATE events SET status = ? WHERE id = ?', [status, id]);
+    return result.affectedRows > 0;
+  }
+
+  static async remove(id) {
+    const [result] = await db.query('DELETE FROM events WHERE id = ?', [id]);
+    return result.affectedRows > 0;
+  }
+
+  static async listSignups(eventId) {
+    const [rows] = await db.query(
+      `SELECT s.id, s.event_id, s.volunteer_id, s.status, s.created_at,
+              v.unit_number, v.department, v.year_of_study, v.total_hours,
+              u.name AS volunteer_name, u.email AS volunteer_email,
+              r.registration_id AS reg_code, r.univ_reg_no
+       FROM event_signups s
+       JOIN volunteers v ON v.id = s.volunteer_id
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       WHERE s.event_id = ?
+       ORDER BY s.created_at ASC`,
+      [eventId]
+    );
+    return rows;
+  }
+
+  static async updateSignupStatus(eventId, signupId, status) {
+    const [result] = await db.query(
+      'UPDATE event_signups SET status = ? WHERE id = ? AND event_id = ?',
+      [status, signupId, eventId]
+    );
+    return result.affectedRows > 0;
+  }
+
+  static async bulkUpdateSignupStatus(eventId, signupIds, status) {
+    if (!Array.isArray(signupIds) || signupIds.length === 0) return 0;
+    const placeholders = signupIds.map(() => '?').join(',');
+    const [result] = await db.query(
+      `UPDATE event_signups SET status = ? WHERE event_id = ? AND id IN (${placeholders})`,
+      [status, eventId, ...signupIds]
+    );
+    return result.affectedRows;
+  }
+
+  static async listForVolunteer(volunteer) {
+    const [rows] = await db.query(
+      `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
+              e.venue, e.hours_credit, e.unit_number, e.status, e.created_at,
+              s.id AS signup_id, s.status AS signup_status, s.created_at AS signup_created_at
+       FROM events e
+       LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?
+       WHERE e.status != 'draft'
+         AND (e.unit_number IS NULL OR e.unit_number = ?)
+       ORDER BY e.event_date ASC, e.start_time ASC`,
+      [volunteer.id, volunteer.unit_number]
+    );
+    return rows.map((r) => sanitizeEvent(r, false));
+  }
+
+  static async findSignup(eventId, volunteerId) {
+    const [rows] = await db.query(
+      'SELECT * FROM event_signups WHERE event_id = ? AND volunteer_id = ? LIMIT 1',
+      [eventId, volunteerId]
+    );
+    return rows[0] || null;
+  }
+
+  static async createSignup(eventId, volunteerId) {
+    const [result] = await db.query(
+      "INSERT INTO event_signups (event_id, volunteer_id, status) VALUES (?, ?, 'pending')",
+      [eventId, volunteerId]
+    );
+    return result.insertId;
+  }
+
+  static async cancelSignup(eventId, volunteerId) {
+    const [result] = await db.query(
+      'DELETE FROM event_signups WHERE event_id = ? AND volunteer_id = ?',
+      [eventId, volunteerId]
+    );
+    return result.affectedRows > 0;
+  }
+}
+
+module.exports = EventModel;

@@ -1,0 +1,398 @@
+const EventModel = require('../models/eventModel');
+const VolunteerModel = require('../models/volunteerModel');
+const { UNITS } = require('../config/constants');
+const { logAudit } = require('../utils/auditLogger');
+
+const VALID_EVENT_STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
+const VALID_SIGNUP_STATUSES = ['pending', 'approved', 'rejected'];
+
+function getTodayYMD() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function validateEventPayload(body, isAdmin, scopedUnit) {
+  const { title, event_date, start_time, end_time, venue, hours_credit, unit_number, status } =
+    body || {};
+  const errors = [];
+
+  if (!title || !String(title).trim()) errors.push('Event title is required.');
+  if (!event_date || !/^\d{4}-\d{2}-\d{2}$/.test(String(event_date))) {
+    errors.push('Valid event date (YYYY-MM-DD) is required.');
+  }
+  if (!start_time || !/^\d{2}:\d{2}(:\d{2})?$/.test(String(start_time))) {
+    errors.push('Valid start time is required.');
+  }
+  if (!end_time || !/^\d{2}:\d{2}(:\d{2})?$/.test(String(end_time))) {
+    errors.push('Valid end time is required.');
+  }
+  if (start_time && end_time && String(end_time).slice(0, 5) <= String(start_time).slice(0, 5)) {
+    errors.push('End time must be after start time.');
+  }
+  if (!venue || !String(venue).trim()) errors.push('Venue is required.');
+
+  const hours = parseFloat(hours_credit);
+  if (Number.isNaN(hours) || hours <= 0 || hours > 100) {
+    errors.push('Hours credit must be a positive number (up to 100).');
+  }
+
+  let effectiveUnit = scopedUnit || null;
+  if (isAdmin) {
+    if (!unit_number || unit_number === 'ALL') {
+      effectiveUnit = null;
+    } else if (!UNITS.includes(unit_number)) {
+      errors.push('Invalid NSS unit selection.');
+    } else {
+      effectiveUnit = unit_number;
+    }
+  }
+
+  const effectiveStatus = status || 'open';
+  if (!VALID_EVENT_STATUSES.includes(effectiveStatus)) {
+    errors.push('Invalid event status.');
+  }
+
+  return { errors, hours, effectiveUnit, effectiveStatus };
+}
+
+function assertEventManageScope(event, req) {
+  if (!event) {
+    return { ok: false, status: 404, error: 'Event not found.' };
+  }
+  if (req.scopedUnit && event.unit_number !== req.scopedUnit) {
+    return {
+      ok: false,
+      status: 403,
+      error: `Access denied: coordinators can only manage events belonging to ${req.scopedUnit}.`
+    };
+  }
+  return { ok: true };
+}
+
+exports.listManagerEvents = async (req, res) => {
+  try {
+    const events = await EventModel.listForManager({
+      scopedUnit: req.scopedUnit,
+      status: req.query.status || '',
+      unit: req.query.unit || ''
+    });
+    const isAdmin = req.user.role === 'admin';
+    const enriched = events.map((ev) => ({
+      ...ev,
+      canManage: isAdmin || ev.unit_number === req.scopedUnit
+    }));
+    return res.json({ success: true, events: enriched });
+  } catch (err) {
+    console.error('List Manager Events Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load events.' });
+  }
+};
+
+exports.createEvent = async (req, res) => {
+  const isAdmin = req.user.role === 'admin';
+  const { errors, hours, effectiveUnit, effectiveStatus } = validateEventPayload(
+    req.body,
+    isAdmin,
+    req.scopedUnit
+  );
+
+  if (errors.length > 0) {
+    return res.status(400).json({ success: false, error: errors[0], errors });
+  }
+
+  try {
+    const newId = await EventModel.create({
+      title: req.body.title,
+      description: req.body.description,
+      event_date: req.body.event_date,
+      start_time: req.body.start_time,
+      end_time: req.body.end_time,
+      venue: req.body.venue,
+      hours_credit: hours,
+      unit_number: effectiveUnit,
+      status: effectiveStatus,
+      created_by: req.user.id
+    });
+
+    const event = await EventModel.findById(newId);
+    await logAudit(
+      'CREATE_EVENT',
+      req.user.username || req.user.email,
+      `Created event #${newId} (${event.title}) for ${event.unit_number || 'ALL UNITS'}`
+    );
+
+    return res.status(201).json({ success: true, event: { ...event, canManage: true } });
+  } catch (err) {
+    console.error('Create Event Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to create event.' });
+  }
+};
+
+exports.updateEvent = async (req, res) => {
+  const isAdmin = req.user.role === 'admin';
+  try {
+    const existing = await EventModel.findById(req.params.id);
+    const scopeCheck = assertEventManageScope(existing, req);
+    if (!scopeCheck.ok) {
+      return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    const { errors, hours, effectiveUnit, effectiveStatus } = validateEventPayload(
+      { ...existing, ...req.body },
+      isAdmin,
+      req.scopedUnit
+    );
+    if (errors.length > 0) {
+      return res.status(400).json({ success: false, error: errors[0], errors });
+    }
+
+    await EventModel.update(existing.id, {
+      title: req.body.title ?? existing.title,
+      description: req.body.description !== undefined ? req.body.description : existing.description,
+      event_date: req.body.event_date ?? existing.event_date,
+      start_time: req.body.start_time ?? existing.start_time,
+      end_time: req.body.end_time ?? existing.end_time,
+      venue: req.body.venue ?? existing.venue,
+      hours_credit: hours,
+      unit_number: effectiveUnit,
+      status: effectiveStatus
+    });
+
+    const updated = await EventModel.findById(existing.id);
+    await logAudit(
+      'UPDATE_EVENT',
+      req.user.username || req.user.email,
+      `Updated event #${existing.id} (${updated.title})`
+    );
+    return res.json({ success: true, event: { ...updated, canManage: true } });
+  } catch (err) {
+    console.error('Update Event Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update event.' });
+  }
+};
+
+exports.updateEventStatus = async (req, res) => {
+  const { status } = req.body || {};
+  if (!VALID_EVENT_STATUSES.includes(status)) {
+    return res.status(400).json({ success: false, error: 'Invalid event status.' });
+  }
+
+  try {
+    const existing = await EventModel.findById(req.params.id);
+    const scopeCheck = assertEventManageScope(existing, req);
+    if (!scopeCheck.ok) {
+      return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    await EventModel.updateStatus(existing.id, status);
+    await logAudit(
+      'EVENT_STATUS_CHANGE',
+      req.user.username || req.user.email,
+      `Changed event #${existing.id} status to ${status}`
+    );
+    return res.json({ success: true, status });
+  } catch (err) {
+    console.error('Event Status Change Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update event status.' });
+  }
+};
+
+exports.deleteEvent = async (req, res) => {
+  try {
+    const existing = await EventModel.findById(req.params.id);
+    const scopeCheck = assertEventManageScope(existing, req);
+    if (!scopeCheck.ok) {
+      return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    await EventModel.remove(existing.id);
+    await logAudit(
+      'DELETE_EVENT',
+      req.user.username || req.user.email,
+      `Deleted event #${existing.id} (${existing.title})`
+    );
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Delete Event Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to delete event.' });
+  }
+};
+
+exports.listEventSignups = async (req, res) => {
+  try {
+    const existing = await EventModel.findById(req.params.id);
+    const scopeCheck = assertEventManageScope(existing, req);
+    if (!scopeCheck.ok) {
+      return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    const signups = await EventModel.listSignups(existing.id);
+    return res.json({ success: true, event: existing, signups });
+  } catch (err) {
+    console.error('List Signups Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load signups.' });
+  }
+};
+
+exports.updateSignupStatus = async (req, res) => {
+  const { status } = req.body || {};
+  if (!VALID_SIGNUP_STATUSES.includes(status)) {
+    return res.status(400).json({ success: false, error: 'Invalid signup status.' });
+  }
+
+  try {
+    const existing = await EventModel.findById(req.params.id);
+    const scopeCheck = assertEventManageScope(existing, req);
+    if (!scopeCheck.ok) {
+      return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    const ok = await EventModel.updateSignupStatus(existing.id, req.params.signupId, status);
+    if (!ok) {
+      return res.status(404).json({ success: false, error: 'Signup record not found.' });
+    }
+
+    await logAudit(
+      'EVENT_SIGNUP_DECISION',
+      req.user.username || req.user.email,
+      `Set signup #${req.params.signupId} on event #${existing.id} to ${status}`
+    );
+    return res.json({ success: true, status });
+  } catch (err) {
+    console.error('Update Signup Status Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update signup status.' });
+  }
+};
+
+exports.bulkUpdateSignupStatus = async (req, res) => {
+  const { signupIds, status } = req.body || {};
+  if (!Array.isArray(signupIds) || signupIds.length === 0) {
+    return res.status(400).json({ success: false, error: 'Select at least one signup.' });
+  }
+  if (!VALID_SIGNUP_STATUSES.includes(status)) {
+    return res.status(400).json({ success: false, error: 'Invalid signup status.' });
+  }
+
+  try {
+    const existing = await EventModel.findById(req.params.id);
+    const scopeCheck = assertEventManageScope(existing, req);
+    if (!scopeCheck.ok) {
+      return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    const count = await EventModel.bulkUpdateSignupStatus(existing.id, signupIds, status);
+    await logAudit(
+      'EVENT_SIGNUP_BULK',
+      req.user.username || req.user.email,
+      `Bulk set ${count} signups on event #${existing.id} to ${status}`
+    );
+    return res.json({ success: true, updatedCount: count });
+  } catch (err) {
+    console.error('Bulk Signup Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to bulk update signups.' });
+  }
+};
+
+// --- Volunteer Endpoints ---
+
+exports.listVolunteerEvents = async (req, res) => {
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer) {
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+
+    const events = await EventModel.listForVolunteer(volunteer);
+    return res.json({ success: true, volunteerUnit: volunteer.unit_number, events });
+  } catch (err) {
+    console.error('List Volunteer Events Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load events.' });
+  }
+};
+
+exports.signupForEvent = async (req, res) => {
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer || volunteer.status !== 'active') {
+      return res.status(403).json({ success: false, error: 'Only active volunteers can sign up for events.' });
+    }
+
+    const event = await EventModel.findById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ success: false, error: 'Event not found.' });
+    }
+
+    if (event.unit_number && event.unit_number !== volunteer.unit_number) {
+      return res.status(403).json({
+        success: false,
+        error: `This event is restricted to ${event.unit_number}.`
+      });
+    }
+
+    if (event.status !== 'open') {
+      return res.status(400).json({
+        success: false,
+        error: `Sign-up is not open for this event (current status: ${event.status}).`
+      });
+    }
+
+    if (event.event_date < getTodayYMD()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Cannot sign up for past events.'
+      });
+    }
+
+    const existingSignup = await EventModel.findSignup(event.id, volunteer.id);
+    if (existingSignup) {
+      return res.status(409).json({
+        success: false,
+        error: `You have already signed up for this event (status: ${existingSignup.status}).`
+      });
+    }
+
+    const signupId = await EventModel.createSignup(event.id, volunteer.id);
+    return res.status(201).json({
+      success: true,
+      signupId,
+      status: 'pending',
+      message: 'Signed up successfully! Awaiting coordinator approval.'
+    });
+  } catch (err) {
+    console.error('Volunteer Signup Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to sign up for event.' });
+  }
+};
+
+exports.cancelVolunteerSignup = async (req, res) => {
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer) {
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+
+    const event = await EventModel.findById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ success: false, error: 'Event not found.' });
+    }
+
+    if (event.event_date < getTodayYMD() || ['live', 'closed'].includes(event.status)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Cannot cancel sign-up once an event is live, closed, or in the past.'
+      });
+    }
+
+    const cancelled = await EventModel.cancelSignup(event.id, volunteer.id);
+    if (!cancelled) {
+      return res.status(404).json({ success: false, error: 'Sign-up not found.' });
+    }
+
+    return res.json({ success: true, message: 'Event sign-up cancelled.' });
+  } catch (err) {
+    console.error('Cancel Signup Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to cancel sign-up.' });
+  }
+};
