@@ -4,17 +4,40 @@ const dotenv = require('dotenv');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-const connectionString = process.env.DATABASE_URL || 
+const isServerless = process.env.VERCEL === '1' || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+function normalizePoolerConnectionString(rawUrl) {
+  if (!rawUrl || process.env.DB_KEEP_SESSION_POOLER === 'true') return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hostname.endsWith('.pooler.supabase.com') && (!parsed.port || parsed.port === '5432')) {
+      parsed.port = '6543';
+      return parsed.toString();
+    }
+  } catch (e) {}
+  return rawUrl;
+}
+
+const rawConnectionString =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
   `postgresql://${process.env.DB_USER}:${encodeURIComponent(process.env.DB_PASSWORD)}@${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME}`;
+
+const connectionString = normalizePoolerConnectionString(rawConnectionString);
 
 const pool = new Pool({
   connectionString: connectionString,
   ssl: {
     rejectUnauthorized: false
   },
-  max: 10,
-  idleTimeoutMillis: 30000,
+  max: parseInt(process.env.DB_POOL_MAX || (isServerless ? '1' : '3'), 10),
+  idleTimeoutMillis: isServerless ? 3000 : 5000,
   connectionTimeoutMillis: 10000,
+  allowExitOnIdle: true
+});
+
+pool.on('error', (err) => {
+  console.error('[PG POOL ERROR]', err.message);
 });
 
 function convertPlaceholders(sql) {

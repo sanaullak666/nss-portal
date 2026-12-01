@@ -18,7 +18,10 @@ function getAadhaarKeyBuffer() {
 function validateEnv({ requireSessionSecret = true, requireAadhaarKey = true } = {}) {
   const missing = [];
 
-  const hasDatabaseUrl = !!(process.env.DATABASE_URL && process.env.DATABASE_URL.trim());
+  const hasDatabaseUrl = Boolean(
+    (process.env.DATABASE_URL && process.env.DATABASE_URL.trim()) ||
+      (process.env.POSTGRES_URL && process.env.POSTGRES_URL.trim())
+  );
   const hasDbParts = !!(
     process.env.DB_HOST &&
     process.env.DB_USER &&
