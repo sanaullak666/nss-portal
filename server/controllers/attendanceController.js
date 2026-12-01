@@ -1,0 +1,377 @@
+const QRCode = require('qrcode');
+const db = require('../config/database');
+const EventModel = require('../models/eventModel');
+const VolunteerModel = require('../models/volunteerModel');
+const { generateLiveToken, verifyLiveToken } = require('../utils/qrToken');
+const { exportEventAttendanceToExcel } = require('../utils/excelExporter');
+const { logAudit } = require('../utils/auditLogger');
+
+function assertEventScope(event, req) {
+  if (!event) return { ok: false, status: 404, error: 'Event not found.' };
+  if (req.scopedUnit && event.unit_number !== req.scopedUnit) {
+    return {
+      ok: false,
+      status: 403,
+      error: `Access denied: coordinators can only manage attendance for ${req.scopedUnit}.`
+    };
+  }
+  return { ok: true };
+}
+
+exports.getLiveQrToken = async (req, res) => {
+  try {
+    const event = await EventModel.findById(req.params.id, { includeSecret: true });
+    const scope = assertEventScope(event, req);
+    if (!scope.ok) return res.status(scope.status).json({ success: false, error: scope.error });
+
+    const token = generateLiveToken(event.qr_secret, event.id);
+    const qrDataUrl = await QRCode.toDataURL(token.payload, { width: 280, margin: 2 });
+
+    return res.json({
+      success: true,
+      event: {
+        id: event.id,
+        title: event.title,
+        event_date: event.event_date,
+        start_time: event.start_time,
+        end_time: event.end_time,
+        venue: event.venue,
+        hours_credit: event.hours_credit,
+        unit_number: event.unit_number,
+        status: event.status
+      },
+      code: token.code,
+      qrDataUrl,
+      expiresInSeconds: token.expiresInSeconds
+    });
+  } catch (err) {
+    console.error('Get Live QR Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to generate live QR token.' });
+  }
+};
+
+exports.listEventAttendance = async (req, res) => {
+  try {
+    const event = await EventModel.findById(req.params.id);
+    const scope = assertEventScope(event, req);
+    if (!scope.ok) return res.status(scope.status).json({ success: false, error: scope.error });
+
+    const [rows] = await db.query(
+      `SELECT v.id AS volunteer_id, v.unit_number, v.department, v.total_hours,
+              u.name AS volunteer_name, u.email AS volunteer_email,
+              r.registration_id AS reg_code, r.univ_reg_no,
+              s.id AS signup_id, s.status AS signup_status,
+              a.id AS attendance_id, a.checkin_time, a.method, a.verified, a.verified_by
+       FROM event_signups s
+       JOIN volunteers v ON v.id = s.volunteer_id
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       LEFT JOIN attendance a ON a.event_id = s.event_id AND a.volunteer_id = s.volunteer_id
+       WHERE s.event_id = ? AND s.status = 'approved'
+       ORDER BY u.name ASC`,
+      [event.id]
+    );
+
+    return res.json({ success: true, event, rows });
+  } catch (err) {
+    console.error('List Attendance Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load attendance list.' });
+  }
+};
+
+exports.markManualAttendance = async (req, res) => {
+  const { volunteerId, verifyNow = true } = req.body || {};
+  if (!volunteerId) {
+    return res.status(400).json({ success: false, error: 'volunteerId is required.' });
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows: evRows } = await client.query('SELECT * FROM events WHERE id = $1', [req.params.id]);
+    const event = evRows[0];
+    const scope = assertEventScope(event, req);
+    if (!scope.ok) {
+      await client.query('ROLLBACK');
+      return res.status(scope.status).json({ success: false, error: scope.error });
+    }
+
+    const { rows: signupRows } = await client.query(
+      "SELECT * FROM event_signups WHERE event_id = $1 AND volunteer_id = $2 AND status = 'approved' LIMIT 1",
+      [event.id, volunteerId]
+    );
+    if (signupRows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        error: 'Volunteer does not have an approved sign-up for this event.'
+      });
+    }
+
+    const { rows: existingAtt } = await client.query(
+      'SELECT * FROM attendance WHERE event_id = $1 AND volunteer_id = $2 FOR UPDATE',
+      [event.id, volunteerId]
+    );
+
+    let attId;
+    let shouldCreditHours = false;
+
+    if (existingAtt.length === 0) {
+      const { rows: ins } = await client.query(
+        `INSERT INTO attendance (event_id, volunteer_id, method, verified, verified_by)
+         VALUES ($1, $2, 'manual', $3, $4)
+         RETURNING id`,
+        [event.id, volunteerId, Boolean(verifyNow), verifyNow ? req.user.id : null]
+      );
+      attId = ins[0].id;
+      shouldCreditHours = Boolean(verifyNow);
+    } else {
+      attId = existingAtt[0].id;
+      if (verifyNow && !existingAtt[0].verified) {
+        await client.query(
+          'UPDATE attendance SET verified = TRUE, verified_by = $1 WHERE id = $2',
+          [req.user.id, attId]
+        );
+        shouldCreditHours = true;
+      }
+    }
+
+    if (shouldCreditHours) {
+      await client.query(
+        'UPDATE volunteers SET total_hours = total_hours + $1 WHERE id = $2',
+        [event.hours_credit, volunteerId]
+      );
+    }
+
+    await client.query('COMMIT');
+    await logAudit(
+      'MANUAL_ATTENDANCE',
+      req.user.username || req.user.email,
+      `Marked manual attendance for volunteer #${volunteerId} on event #${event.id} (verified=${Boolean(verifyNow)})`
+    );
+
+    return res.json({ success: true, attendanceId: attId });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Manual Attendance Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to mark manual attendance.' });
+  } finally {
+    client.release();
+  }
+};
+
+exports.verifyAttendance = async (req, res) => {
+  const { verified } = req.body || {};
+  const targetVerified = Boolean(verified);
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows: evRows } = await client.query('SELECT * FROM events WHERE id = $1', [req.params.id]);
+    const event = evRows[0];
+    const scope = assertEventScope(event, req);
+    if (!scope.ok) {
+      await client.query('ROLLBACK');
+      return res.status(scope.status).json({ success: false, error: scope.error });
+    }
+
+    const { rows: attRows } = await client.query(
+      'SELECT * FROM attendance WHERE id = $1 AND event_id = $2 FOR UPDATE',
+      [req.params.attendanceId, event.id]
+    );
+    if (attRows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Attendance record not found.' });
+    }
+
+    const att = attRows[0];
+    if (att.verified === targetVerified) {
+      await client.query('COMMIT');
+      return res.json({ success: true, verified: targetVerified, changed: false });
+    }
+
+    await client.query(
+      'UPDATE attendance SET verified = $1, verified_by = $2 WHERE id = $3',
+      [targetVerified, targetVerified ? req.user.id : null, att.id]
+    );
+
+    if (targetVerified) {
+      await client.query(
+        'UPDATE volunteers SET total_hours = total_hours + $1 WHERE id = $2',
+        [event.hours_credit, att.volunteer_id]
+      );
+    } else {
+      await client.query(
+        'UPDATE volunteers SET total_hours = GREATEST(0, total_hours - $1) WHERE id = $2',
+        [event.hours_credit, att.volunteer_id]
+      );
+    }
+
+    await client.query('COMMIT');
+    await logAudit(
+      'VERIFY_ATTENDANCE',
+      req.user.username || req.user.email,
+      `Set attendance #${att.id} on event #${event.id} verified=${targetVerified}`
+    );
+
+    return res.json({ success: true, verified: targetVerified, changed: true });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Verify Attendance Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update attendance verification.' });
+  } finally {
+    client.release();
+  }
+};
+
+exports.exportEventAttendance = async (req, res) => {
+  try {
+    const event = await EventModel.findById(req.params.id);
+    const scope = assertEventScope(event, req);
+    if (!scope.ok) return res.status(scope.status).json({ success: false, error: scope.error });
+
+    const [rows] = await db.query(
+      `SELECT r.registration_id AS reg_code, r.univ_reg_no, u.name AS volunteer_name,
+              u.email AS volunteer_email, v.unit_number, v.department,
+              a.checkin_time, a.method, a.verified
+       FROM event_signups s
+       JOIN volunteers v ON v.id = s.volunteer_id
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       LEFT JOIN attendance a ON a.event_id = s.event_id AND a.volunteer_id = s.volunteer_id
+       WHERE s.event_id = ? AND s.status = 'approved'
+       ORDER BY u.name ASC`,
+      [event.id]
+    );
+
+    await exportEventAttendanceToExcel(event, rows, res);
+  } catch (err) {
+    console.error('Export Attendance Excel Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to export attendance.' });
+  }
+};
+
+exports.volunteerQrCheckin = async (req, res) => {
+  const { qrPayload, eventId, code } = req.body || {};
+
+  let parsedEventId = eventId ? Number(eventId) : null;
+  let parsedCode = code ? String(code).trim() : null;
+  let parsedSig = null;
+  let parsedWindow = null;
+
+  if (qrPayload) {
+    try {
+      const obj = typeof qrPayload === 'string' ? JSON.parse(qrPayload) : qrPayload;
+      parsedEventId = Number(obj.eventId);
+      parsedCode = obj.code ? String(obj.code) : parsedCode;
+      parsedSig = obj.sig || null;
+      parsedWindow = obj.window !== undefined ? Number(obj.window) : null;
+    } catch (e) {
+      return res.status(400).json({ success: false, error: 'Invalid QR code format.' });
+    }
+  }
+
+  if (!parsedEventId || (!parsedCode && !parsedSig)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please scan a valid event QR code or select the live event and enter the 6-digit code.'
+    });
+  }
+
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer || volunteer.status !== 'active') {
+      return res.status(403).json({ success: false, error: 'Active volunteer profile required.' });
+    }
+
+    const event = await EventModel.findById(parsedEventId, { includeSecret: true });
+    if (!event) {
+      return res.status(404).json({ success: false, error: 'Event not found.' });
+    }
+
+    if (event.status !== 'live') {
+      return res.status(400).json({
+        success: false,
+        error: `Check-in is only allowed while the event is LIVE (current status: ${event.status}).`
+      });
+    }
+
+    const signup = await EventModel.findSignup(event.id, volunteer.id);
+    if (!signup || signup.status !== 'approved') {
+      return res.status(403).json({
+        success: false,
+        error: 'Your sign-up for this event must be approved before checking in.'
+      });
+    }
+
+    const validToken = verifyLiveToken(event.qr_secret, event.id, {
+      code: parsedCode,
+      sig: parsedSig,
+      window: parsedWindow
+    });
+
+    if (!validToken) {
+      return res.status(400).json({
+        success: false,
+        error: 'QR code or 6-digit code is invalid or expired. Please scan the current code.'
+      });
+    }
+
+    const [existing] = await db.query(
+      'SELECT id FROM attendance WHERE event_id = ? AND volunteer_id = ? LIMIT 1',
+      [event.id, volunteer.id]
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({
+        success: false,
+        error: 'You have already checked in for this event.'
+      });
+    }
+
+    const [ins] = await db.query(
+      `INSERT INTO attendance (event_id, volunteer_id, method, verified)
+       VALUES (?, ?, 'qr', FALSE)`,
+      [event.id, volunteer.id]
+    );
+
+    return res.status(201).json({
+      success: true,
+      attendanceId: ins.insertId,
+      eventTitle: event.title,
+      message: 'Checked in! Your attendance is pending coordinator verification to credit hours.'
+    });
+  } catch (err) {
+    console.error('QR Check-in Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to process QR check-in.' });
+  }
+};
+
+exports.listMyAttendance = async (req, res) => {
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer) {
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+
+    const [records] = await db.query(
+      `SELECT a.id, a.event_id, a.checkin_time, a.method, a.verified,
+              e.title, e.event_date, e.start_time, e.end_time, e.venue, e.hours_credit
+       FROM attendance a
+       JOIN events e ON e.id = a.event_id
+       WHERE a.volunteer_id = ?
+       ORDER BY a.checkin_time DESC`,
+      [volunteer.id]
+    );
+
+    return res.json({
+      success: true,
+      totalHours: parseFloat(volunteer.total_hours || 0),
+      records
+    });
+  } catch (err) {
+    console.error('List My Attendance Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load attendance history.' });
+  }
+};

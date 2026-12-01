@@ -18,6 +18,8 @@ import VolunteerDashboardPage from './pages/volunteer/VolunteerDashboardPage';
 import ApplicantsPage from './pages/shared/ApplicantsPage';
 import EventsManagePage from './pages/shared/EventsManagePage';
 import VolunteerEventsPage from './pages/volunteer/VolunteerEventsPage';
+import LiveEventAttendancePage from './pages/shared/LiveEventAttendancePage';
+import VolunteerCheckinPage from './pages/volunteer/VolunteerCheckinPage';
 
 export default function App() {
   return (
@@ -62,6 +64,7 @@ export default function App() {
               <Route path="/admin/coordinators" element={<CoordinatorsPage />} />
               <Route path="/admin/applicants" element={<ApplicantsPage />} />
               <Route path="/admin/events" element={<EventsManagePage />} />
+              <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/admin/announcements" element={<AdminDashboardPage />} />
             </Route>
           </Route>
@@ -73,6 +76,7 @@ export default function App() {
               <Route path="/coordinator/dashboard" element={<CoordinatorDashboardPage />} />
               <Route path="/coordinator/applicants" element={<ApplicantsPage />} />
               <Route path="/coordinator/events" element={<EventsManagePage />} />
+              <Route path="/coordinator/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/coordinator/certificates" element={<CoordinatorDashboardPage />} />
               <Route path="/coordinator/announcements" element={<CoordinatorDashboardPage />} />
             </Route>
@@ -84,7 +88,7 @@ export default function App() {
               <Route path="/volunteer" element={<Navigate to="/volunteer/dashboard" replace />} />
               <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
               <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
-              <Route path="/volunteer/checkin" element={<VolunteerDashboardPage />} />
+              <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
               <Route path="/volunteer/certificates" element={<VolunteerDashboardPage />} />
               <Route path="/volunteer/profile" element={<VolunteerDashboardPage />} />
             </Route>

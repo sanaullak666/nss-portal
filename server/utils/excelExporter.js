@@ -259,10 +259,53 @@ async function exportActiveRegistrationsToExcel(registrations, res, unit = null)
   return exportStatusRegistrationsToExcel(registrations, 'Active', res, unit);
 }
 
+async function exportEventAttendanceToExcel(event, rows, res) {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Event Attendance');
+
+  sheet.columns = [
+    { header: 'S.No', key: 'sno', width: 8 },
+    { header: 'Registration ID', key: 'reg_code', width: 22 },
+    { header: 'Univ Reg No', key: 'univ_reg_no', width: 20 },
+    { header: 'Volunteer Name', key: 'volunteer_name', width: 28 },
+    { header: 'Email', key: 'volunteer_email', width: 28 },
+    { header: 'Unit', key: 'unit_number', width: 12 },
+    { header: 'Department', key: 'department', width: 32 },
+    { header: 'Check-in Time', key: 'checkin_time', width: 22 },
+    { header: 'Method', key: 'method', width: 12 },
+    { header: 'Verified', key: 'verified', width: 12 }
+  ];
+
+  sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFF' } };
+  sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0F2042' } };
+
+  rows.forEach((r, idx) => {
+    sheet.addRow({
+      sno: idx + 1,
+      reg_code: r.reg_code,
+      univ_reg_no: r.univ_reg_no,
+      volunteer_name: r.volunteer_name,
+      volunteer_email: r.volunteer_email,
+      unit_number: r.unit_number,
+      department: r.department,
+      checkin_time: r.checkin_time ? new Date(r.checkin_time).toLocaleString('en-IN') : 'Not Checked In',
+      method: r.method || '-',
+      verified: r.verified ? 'Verified' : r.checkin_time ? 'Pending' : 'Absent'
+    });
+  });
+
+  const safeTitle = String(event.title || 'Event').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="Attendance_${safeTitle}.xlsx"`);
+  await workbook.xlsx.write(res);
+  res.end();
+}
+
 module.exports = { 
   exportRegistrationsToExcel, 
   exportSelectedRegistrationsToExcel,
   exportRejectedRegistrationsToExcel,
   exportActiveRegistrationsToExcel,
-  exportStatusRegistrationsToExcel
+  exportStatusRegistrationsToExcel,
+  exportEventAttendanceToExcel
 };

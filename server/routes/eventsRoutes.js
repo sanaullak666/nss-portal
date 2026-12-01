@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const eventsController = require('../controllers/eventsController');
+const attendanceController = require('../controllers/attendanceController');
 const {
   requireAuth,
   mustChangePasswordGuard,
@@ -20,5 +21,12 @@ router.delete('/:id', csrfProtection, eventsController.deleteEvent);
 router.get('/:id/signups', eventsController.listEventSignups);
 router.patch('/:id/signups/:signupId', csrfProtection, eventsController.updateSignupStatus);
 router.post('/:id/signups/bulk', csrfProtection, eventsController.bulkUpdateSignupStatus);
+
+// Live QR & Attendance Management
+router.get('/:id/live-token', attendanceController.getLiveQrToken);
+router.get('/:id/attendance', attendanceController.listEventAttendance);
+router.get('/:id/attendance/export', attendanceController.exportEventAttendance);
+router.post('/:id/attendance/manual', csrfProtection, attendanceController.markManualAttendance);
+router.patch('/:id/attendance/:attendanceId/verify', csrfProtection, attendanceController.verifyAttendance);
 
 module.exports = router;

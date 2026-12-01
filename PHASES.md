@@ -73,3 +73,19 @@
 - **New React pages**: `/admin/events`, `/coordinator/events`, `/volunteer/events`.
 - **New packages**: None.
 - **How to test**: Run `npm run migrate`, create an open event as coordinator/admin, sign up as volunteer, approve signup as coordinator.
+
+## Phase 5: QR Attendance and Hours
+- **What changed**:
+  - Added Migration `008_attendance_table.sql` creating `attendance` with `unique(event_id, volunteer_id)`, `method` (`qr`/`manual`), `verified`, and `verified_by`.
+  - Added stateless HMAC-SHA256 60-second rotating token & 6-digit code helper (`server/utils/qrToken.js`, accepting current and previous window; zero server timers).
+  - Added `server/controllers/attendanceController.js`, `server/routes/attendanceRoutes.js` (protected with `qrCheckinLimiter`), event attendance routes in `server/routes/eventsRoutes.js`, and `exportEventAttendanceToExcel` in `server/utils/excelExporter.js`.
+  - Verified attendance credits `hours_credit` to `volunteers.total_hours` inside a `FOR UPDATE` transaction (preventing double-counting) and unverifying deducts it.
+  - Built React pages `client/src/pages/shared/LiveEventAttendancePage.jsx` and `client/src/pages/volunteer/VolunteerCheckinPage.jsx` (using `html5-qrcode` camera scanner + 6-digit manual code).
+- **New endpoints**:
+  - `GET /api/events/:id/live-token`, `GET /api/events/:id/attendance`, `GET /api/events/:id/attendance/export`, `POST /api/events/:id/attendance/manual`, `PATCH /api/events/:id/attendance/:attendanceId/verify`
+  - `POST /api/attendance/checkin`, `GET /api/attendance/my`
+- **New React pages**: `/admin/events/:id/live`, `/coordinator/events/:id/live`, `/volunteer/checkin`.
+- **New npm packages**:
+  - Root: `qrcode` (server-side QR image data URL / buffer generation for live attendance & certificates)
+  - `/client`: `html5-qrcode` (in-browser camera QR scanning for volunteer check-in)
+- **How to test**: Run `npm run migrate`, set an event to `live`, open Live Attendance as coordinator, check in as an approved volunteer using the QR or 6-digit code, verify attendance, and confirm `total_hours` increases.
