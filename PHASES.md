@@ -128,3 +128,22 @@
 - **New endpoints**: `GET /api/volunteer/recommendations`.
 - **New packages**: None.
 - **How to test**: Log in as a volunteer with media/leadership interests and view recommended events on `/volunteer/dashboard` and `/volunteer/events`.
+
+## Phase 9: Cleanup and Release
+- **EJS to React Parity Checklist**:
+  - `views/index.ejs` -> `/`, `/register` (`client/src/pages/RegisterPage.jsx`)
+  - `views/success.ejs` -> `/success/:registrationId` (`client/src/pages/SuccessPage.jsx`)
+  - `views/track-registration.ejs` -> `/track-registration` (`client/src/pages/TrackPage.jsx`)
+  - `views/admin/login.ejs` & `verify-login-otp.ejs` -> `/login` (`client/src/pages/LoginPage.jsx`)
+  - `views/admin/forgot-password.ejs` & `verify-otp.ejs` -> `/forgot-password` (`client/src/pages/ForgotPasswordPage.jsx`)
+  - `views/admin/change-password.ejs` -> `/change-password` (`client/src/pages/ChangePasswordPage.jsx`)
+  - `views/admin/dashboard.ejs` -> `/admin/dashboard` (`client/src/pages/admin/AdminDashboardPage.jsx`)
+  - `views/admin/registrations.ejs`, `registration-view.ejs`, `registration-edit.ejs`, `selection.ejs` -> `/admin/applicants` & `/coordinator/applicants` (`client/src/pages/shared/ApplicantsPage.jsx`)
+  - `views/403.ejs` -> `/403` (`client/src/pages/ForbiddenPage.jsx`)
+  - `views/404.ejs` -> `*` (`client/src/pages/NotFoundPage.jsx`)
+- **What changed**:
+  - Removed all EJS `views/`, legacy `public/css/` & `public/js/`, and legacy EJS controllers/routes (`adminController.js`, `authController.js`, `trackingController.js`, `adminRoutes.js`, `authRoutes.js`, `registrationRoutes.js`).
+  - Uninstalled `ejs` and deprecated `csurf`; switched CSRF protection in `server/middleware/csrfMiddleware.js` to `csrf-csrf` (`doubleCsrf`) using `GET /api/csrf-token` and `X-CSRF-Token`.
+  - Enabled production SPA fallback in `server/app.js` serving `client/dist` for all non-`/api` routes, finalized `vercel.json` + `vercel-build`, updated `.env.example`, and wrote `README.md`.
+- **New npm packages**: `csrf-csrf` (replaces deprecated `csurf`). Removed `ejs` and `csurf`.
+- **How to test**: `npm run migrate`, `npm run build`, `npm start`, verify SPA at `http://localhost:3000/` and full volunteer lifecycle.

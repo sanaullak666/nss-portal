@@ -10,7 +10,6 @@ const { validateEnv } = require('./config/env');
 validateEnv({ requireSessionSecret: true, requireAadhaarKey: true });
 
 const db = require('./config/database');
-const { attachSessionLocals } = require('./middleware/authMiddleware');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,16 +17,16 @@ const PORT = process.env.PORT || 3000;
 // Trust Reverse Proxy for Vercel / Production deployment
 app.set('trust proxy', 1);
 
-// Security Headers (Helmet with CSP for Chart.js & Google Fonts)
+// Security Headers (Helmet with CSP for React SPA & Google Fonts)
 app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "cdn.jsdelivr.net"],
-        styleSrc: ["'self'", "'unsafe-inline'", "fonts.googleapis.com"],
-        fontSrc: ["'self'", "fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "blob:"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'fonts.googleapis.com'],
+        fontSrc: ["'self'", 'fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:'],
         connectSrc: ["'self'"]
       }
     }
@@ -69,7 +68,7 @@ app.use(
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
-    rolling: true, // Refreshes session expiration on active requests
+    rolling: true,
     proxy: true,
     cookie: {
       httpOnly: true,
@@ -80,21 +79,26 @@ app.use(
   })
 );
 
-// Inject Session Data Globally to View Templates
-app.use(attachSessionLocals);
-
-// Dynamic Certificate Uploads Route (Served from Postgres BYTEA; requires Admin or Verified Tracking Session)
+// Dynamic Certificate Uploads Route (Served from Postgres BYTEA; requires Staff or Verified Tracking Session)
 app.get('/uploads/:filename', async (req, res) => {
   const filename = path.basename(req.params.filename);
   if (!filename || filename === '.' || filename === '..') {
     return res.status(400).send('Invalid filename request.');
   }
 
-  const isAdmin = req.session && (req.session.admin || (req.session.user && ['admin', 'coordinator'].includes(req.session.user.role)));
-  const isVerifiedStudent = req.session && req.session.verifiedCertificates && req.session.verifiedCertificates.includes(filename);
+  const isStaff =
+    req.session &&
+    req.session.user &&
+    ['admin', 'coordinator'].includes(req.session.user.role);
+  const isVerifiedStudent =
+    req.session &&
+    req.session.verifiedCertificates &&
+    req.session.verifiedCertificates.includes(filename);
 
-  if (!isAdmin && !isVerifiedStudent) {
-    return res.status(403).send('Access Denied: Authentication or verified tracking session required to view certificate.');
+  if (!isStaff && !isVerifiedStudent) {
+    return res
+      .status(403)
+      .send('Access Denied: Authentication or verified tracking session required to view certificate.');
   }
 
   try {
@@ -114,21 +118,14 @@ app.get('/uploads/:filename', async (req, res) => {
   return res.status(404).send('Certificate file not found');
 });
 
-// Static Asset Directories (Public assets only - uploads are protected via dynamic route above)
+// Static Public Assets (logos, favicon) and Built React SPA Assets
 app.use(express.static(path.join(__dirname, '../public')));
 const clientDistPath = path.join(__dirname, '../client/dist');
 if (fs.existsSync(clientDistPath)) {
-  app.use(express.static(clientDistPath, { index: false }));
+  app.use(express.static(clientDistPath));
 }
 
-// View Engine Setup
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, '../views'));
-
-// Import Routes
-const registrationRoutes = require('./routes/registrationRoutes');
-const authRoutes = require('./routes/authRoutes');
-const adminRoutes = require('./routes/adminRoutes');
+// API Routes
 const publicApiRoutes = require('./routes/publicApiRoutes');
 const apiAuthRoutes = require('./routes/apiAuthRoutes');
 const coordinatorAdminRoutes = require('./routes/coordinatorAdminRoutes');
@@ -144,7 +141,6 @@ const exportsRoutes = require('./routes/exportsRoutes');
 const volunteerProfileRoutes = require('./routes/volunteerProfileRoutes');
 const recommendationsRoutes = require('./routes/recommendationsRoutes');
 
-// Mount API Routes
 app.use('/api', publicApiRoutes);
 app.use('/api/auth', apiAuthRoutes);
 app.use('/api/admin/coordinators', coordinatorAdminRoutes);
@@ -159,19 +155,6 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/announcements', announcementsRoutes);
 app.use('/api/exports', exportsRoutes);
 app.use('/api/volunteer/profile', volunteerProfileRoutes);
-
-// Mount Legacy EJS Routes (kept working until Phase 9)
-app.use('/', registrationRoutes);
-app.use('/', authRoutes);
-app.use('/', adminRoutes);
-
-// Direct Redirect from /admin to /admin/dashboard or /admin/login
-app.get('/admin', (req, res) => {
-  if (req.session && req.session.admin) {
-    return res.redirect('/admin/dashboard');
-  }
-  res.redirect('/admin/login');
-});
 
 // Vercel Cron & Supabase Keep-Alive Health Endpoint
 app.get('/api/ping', async (req, res) => {
@@ -193,42 +176,42 @@ app.get('/api/ping', async (req, res) => {
   }
 });
 
-// API 404 Handler (never render HTML for /api/*)
+// API 404 Handler (JSON only)
 app.use('/api', (req, res) => {
   res.status(404).json({ success: false, error: 'API endpoint not found.' });
 });
 
-// 404 Page Not Found Handler
-app.use((req, res) => {
-  if (fs.existsSync(path.join(clientDistPath, 'index.html')) && req.accepts('html') && !req.path.startsWith('/admin')) {
-    return res.sendFile(path.join(clientDistPath, 'index.html'));
+// React SPA Fallback for all non-/api routes
+app.get('*', (req, res) => {
+  const indexHtml = path.join(clientDistPath, 'index.html');
+  if (fs.existsSync(indexHtml)) {
+    return res.sendFile(indexHtml);
   }
-  res.status(404).render('404', { title: '404 - Page Not Found | PU NSS Portal' });
+  return res.status(503).send('Frontend build not found. Run `npm run build` first.');
 });
 
-// 500 & CSRF Server Error Handler
+// Global Error Handler
 app.use((err, req, res, next) => {
   console.error('SERVER ERROR LOG:', err);
-  const isApi = req.path && req.path.startsWith('/api');
   if (err.code === 'EBADCSRFTOKEN') {
-    if (isApi) {
-      return res.status(403).json({ success: false, error: 'Invalid or expired CSRF token. Please refresh and try again.' });
-    }
-    if (req.path && req.path.startsWith('/admin')) {
-      return res.redirect('/admin/login?error=Session+expired.+Please+log+in+again.');
-    }
-    return res.status(403).render('403', { title: '403 - Invalid Token | PU NSS Portal' });
+    return res.status(403).json({
+      success: false,
+      error: 'Invalid or expired CSRF token. Please refresh and try again.'
+    });
   }
-  if (isApi) {
-    return res.status(err.status || 500).json({ success: false, error: err.message || 'Internal server error.' });
+  if (req.path && req.path.startsWith('/api')) {
+    return res.status(err.status || 500).json({
+      success: false,
+      error: err.message || 'Internal server error.'
+    });
   }
-  res.status(500).render('500', { title: '500 - Server Error | PU NSS Portal' });
+  return res.status(err.status || 500).send('Server error');
 });
 
 // Start HTTP Server when running locally
 if (require.main === module || process.env.VERCEL !== '1') {
   app.listen(PORT, () => {
-    console.log(`🚀 PU NSS Volunteer Registration Portal running on http://localhost:${PORT}`);
+    console.log(`🚀 PU NSS Volunteer Management System running on http://localhost:${PORT}`);
   });
 }
 

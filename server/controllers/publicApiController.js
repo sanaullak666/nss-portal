@@ -2,6 +2,7 @@ const constants = require('../config/constants');
 const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const { generateRegistrationPDF } = require('../utils/pdfGenerator');
+const { issueCsrfToken } = require('../middleware/csrfMiddleware');
 const {
   createRegistrationFromRequest,
   mapRegistrationDuplicateError
@@ -19,7 +20,8 @@ function formatDateLocalYYYYMMDD(dateVal) {
 }
 
 exports.getCsrfToken = (req, res) => {
-  return res.json({ csrfToken: req.csrfToken() });
+  const csrfToken = issueCsrfToken(req, res);
+  return res.json({ csrfToken });
 };
 
 exports.getConstants = async (req, res) => {

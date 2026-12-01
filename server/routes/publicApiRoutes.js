@@ -15,7 +15,7 @@ const setNoCache = (req, res, next) => {
 };
 
 // CSRF Token endpoint for SPA
-router.get('/csrf-token', setNoCache, csrfProtection, publicApiController.getCsrfToken);
+router.get('/csrf-token', setNoCache, publicApiController.getCsrfToken);
 
 // Public form constants & portal status
 router.get('/constants', setNoCache, publicApiController.getConstants);

@@ -192,37 +192,6 @@ async function collectRegistrationValidation(req) {
 
 exports.collectRegistrationValidation = collectRegistrationValidation;
 
-exports.validateRegistration = async (req, res, next) => {
-  const result = await collectRegistrationValidation(req);
-  if (result.closed) {
-    return res.render('index', {
-      title: 'Pondicherry University - NSS Volunteer Registration 2026',
-      constants,
-      csrfToken: req.csrfToken ? req.csrfToken() : '',
-      errors: result.errors,
-      error: result.errors[0].msg,
-      success: null,
-      formData: req.body || {},
-      acceptingRegistrations: false
-    });
-  }
-
-  if (result.errors.length > 0) {
-    return res.render('index', {
-      title: 'Pondicherry University - NSS Volunteer Registration 2026',
-      constants,
-      csrfToken: req.csrfToken ? req.csrfToken() : '',
-      errors: result.errors,
-      error: null,
-      success: null,
-      formData: req.body || {},
-      acceptingRegistrations: true
-    });
-  }
-
-  next();
-};
-
 exports.validateRegistrationApi = async (req, res, next) => {
   const result = await collectRegistrationValidation(req);
   if (result.closed) {
