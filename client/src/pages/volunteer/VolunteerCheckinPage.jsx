@@ -369,7 +369,7 @@ export default function VolunteerCheckinPage() {
                         </span>
                       ) : (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                          Pending Verification
+                          Unverified
                         </span>
                       )}
                     </td>

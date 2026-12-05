@@ -280,6 +280,7 @@ exports.volunteerQrCheckin = async (req, res) => {
     });
   }
 
+  let client;
   try {
     const volunteer = await VolunteerModel.findByUserId(req.user.id);
     if (!volunteer || volunteer.status !== 'active') {
@@ -319,32 +320,66 @@ exports.volunteerQrCheckin = async (req, res) => {
       });
     }
 
-    const [existing] = await db.query(
-      'SELECT id FROM attendance WHERE event_id = ? AND volunteer_id = ? LIMIT 1',
+    client = await db.pool.connect();
+    await client.query('BEGIN');
+
+    const { rows: existing } = await client.query(
+      'SELECT id FROM attendance WHERE event_id = $1 AND volunteer_id = $2 FOR UPDATE',
       [event.id, volunteer.id]
     );
     if (existing.length > 0) {
+      await client.query('ROLLBACK');
       return res.status(409).json({
         success: false,
         error: 'You have already checked in for this event.'
       });
     }
 
-    const [ins] = await db.query(
+    // Approved volunteers with a valid live QR/code are verified immediately; staff can still unverify later.
+    const { rows: ins } = await client.query(
       `INSERT INTO attendance (event_id, volunteer_id, method, verified)
-       VALUES (?, ?, 'qr', FALSE)`,
+       VALUES ($1, $2, 'qr', TRUE)
+       RETURNING id`,
       [event.id, volunteer.id]
+    );
+
+    await client.query(
+      'UPDATE volunteers SET total_hours = total_hours + $1 WHERE id = $2',
+      [event.hours_credit, volunteer.id]
+    );
+
+    await client.query('COMMIT');
+
+    await logAudit(
+      'QR_CHECKIN_AUTO_VERIFIED',
+      req.user.username || req.user.email,
+      `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title}); auto-verified +${event.hours_credit}h`
     );
 
     return res.status(201).json({
       success: true,
-      attendanceId: ins.insertId,
+      attendanceId: ins[0].id,
       eventTitle: event.title,
-      message: 'Checked in! Your attendance is pending coordinator verification to credit hours.'
+      verified: true,
+      hoursCredited: event.hours_credit,
+      message: `Checked in & attendance verified! ${event.hours_credit} hours credited.`
     });
   } catch (err) {
+    if (client) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackErr) {}
+    }
+    if (err.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        error: 'You have already checked in for this event.'
+      });
+    }
     console.error('QR Check-in Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to process QR check-in.' });
+  } finally {
+    if (client) client.release();
   }
 };
 

@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, KeyRound, Power, UserPlus, Users } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Edit3,
+  KeyRound,
+  Power,
+  Trash2,
+  UserPlus,
+  Users,
+  X
+} from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 
@@ -10,6 +20,16 @@ export default function CoordinatorsPage() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
   const [submitting, setSubmitting] = useState(false);
+  const [editingCoord, setEditingCoord] = useState(null);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    email: '',
+    username: '',
+    unit_number: 'UNIT 1',
+    status: 'active'
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [modalError, setModalError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -85,6 +105,58 @@ export default function CoordinatorsPage() {
     }
   };
 
+  const openEditModal = (coord) => {
+    setError('');
+    setNotice('');
+    setModalError('');
+    setEditingCoord(coord);
+    setEditForm({
+      name: coord.name || '',
+      email: coord.email || '',
+      username: coord.username || '',
+      unit_number: coord.unit_number || 'UNIT 1',
+      status: coord.status || 'active'
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingCoord) return;
+    setError('');
+    setNotice('');
+    setModalError('');
+    setSavingEdit(true);
+    try {
+      await api.put(`/admin/coordinators/${editingCoord.id}`, editForm);
+      setNotice(`Coordinator "${editForm.name}" updated successfully.`);
+      setEditingCoord(null);
+      await loadCoordinators();
+    } catch (err) {
+      setModalError(err.response?.data?.error || 'Failed to update coordinator.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDelete = async (coord) => {
+    if (
+      !window.confirm(
+        `Delete coordinator "${coord.name}" (${coord.email})? Events, attendance verifications, and announcements they created will remain with no creator link.`
+      )
+    ) {
+      return;
+    }
+    setError('');
+    setNotice('');
+    try {
+      await api.delete(`/admin/coordinators/${coord.id}`);
+      setNotice(`Deleted coordinator "${coord.name}".`);
+      await loadCoordinators();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to delete coordinator.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -92,7 +164,7 @@ export default function CoordinatorsPage() {
           <Users className="w-6 h-6" /> NSS Unit Coordinators
         </h1>
         <p className="text-sm text-slate-600">
-          Create unit-scoped coordinator accounts, deactivate access, or reset temporary passwords.
+          Create, edit, manage status, reset passwords, or delete unit-scoped coordinator accounts.
         </p>
       </div>
 
@@ -237,6 +309,22 @@ export default function CoordinatorsPage() {
                         <Power className="w-3.5 h-3.5" />
                         {c.status === 'active' ? 'Deactivate' : 'Activate'}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(c)}
+                        className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer align-middle"
+                        title="Edit coordinator"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(c)}
+                        className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer align-middle"
+                        title="Delete coordinator"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -245,6 +333,111 @@ export default function CoordinatorsPage() {
           </table>
         </div>
       </div>
+
+      {/* Edit Coordinator Modal */}
+      {editingCoord && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl p-6">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+              <h2 className="text-lg font-extrabold text-[#0F1F5C]">Edit Coordinator</h2>
+              <button
+                type="button"
+                onClick={() => setEditingCoord(null)}
+                className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                aria-label="Close edit modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-3 text-sm">
+              {modalError && (
+                <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3 text-xs text-red-800 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-bold mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  required
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">Email Address *</label>
+                <input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  required
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">Username (Optional)</label>
+                <input
+                  type="text"
+                  value={editForm.username}
+                  onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">NSS Unit *</label>
+                  <select
+                    value={editForm.unit_number}
+                    onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white"
+                  >
+                    {UNITS.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">Status *</label>
+                  <select
+                    value={editForm.status}
+                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white"
+                  >
+                    <option value="active">active</option>
+                    <option value="inactive">inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setEditingCoord(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                >
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -8,7 +8,9 @@ router.use(requireAuth, mustChangePasswordGuard, requireRole('admin'));
 
 router.get('/', coordinatorAdminController.listCoordinators);
 router.post('/', csrfProtection, coordinatorAdminController.createCoordinator);
+router.put('/:id', csrfProtection, coordinatorAdminController.updateCoordinator);
 router.patch('/:id/status', csrfProtection, coordinatorAdminController.updateCoordinatorStatus);
 router.post('/:id/reset-password', csrfProtection, coordinatorAdminController.resetCoordinatorPassword);
+router.delete('/:id', csrfProtection, coordinatorAdminController.deleteCoordinator);
 
 module.exports = router;

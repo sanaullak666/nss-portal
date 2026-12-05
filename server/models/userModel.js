@@ -87,6 +87,31 @@ class UserModel {
     return result.affectedRows > 0;
   }
 
+  static async updateCoordinator(id, { name, email, username = null, unit_number, status }) {
+    const [result] = await db.query(
+      `UPDATE users
+       SET name = ?, email = ?, username = ?, unit_number = ?, status = ?
+       WHERE id = ? AND role = 'coordinator'`,
+      [
+        name.trim(),
+        email.trim().toLowerCase(),
+        username ? username.trim() : null,
+        unit_number,
+        status,
+        id
+      ]
+    );
+    return result.affectedRows > 0;
+  }
+
+  static async deleteCoordinator(id) {
+    const [result] = await db.query(
+      "DELETE FROM users WHERE id = ? AND role = 'coordinator'",
+      [id]
+    );
+    return result.affectedRows > 0;
+  }
+
   static async invalidateOtherSessions(currentSid, userId, username) {
     if (!currentSid) return;
     try {

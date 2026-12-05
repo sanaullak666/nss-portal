@@ -9,6 +9,53 @@ function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
 }
 
+function formatCoordinator(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    username: row.username,
+    role: row.role,
+    unit_number: row.unit_number,
+    status: row.status,
+    must_change_password: row.must_change_password,
+    last_login: row.last_login,
+    created_at: row.created_at
+  };
+}
+
+function validateCoordinatorPayload(body, { validateStatus = false, defaultStatus = 'active' } = {}) {
+  const { name, email, username, unit_number, status } = body || {};
+
+  if (!name || !String(name).trim() || !email || !String(email).trim() || !unit_number) {
+    return { error: 'Name, Email, and NSS Unit are required.' };
+  }
+
+  const cleanEmail = String(email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { error: 'Please enter a valid email address.' };
+  }
+
+  if (!UNITS.includes(unit_number)) {
+    return { error: `Invalid NSS Unit. Must be one of: ${UNITS.join(', ')}.` };
+  }
+
+  const cleanStatus = status || defaultStatus;
+  if (validateStatus && !['active', 'inactive'].includes(cleanStatus)) {
+    return { error: 'Status must be active or inactive.' };
+  }
+
+  const cleanUsername = username && String(username).trim() ? String(username).trim() : null;
+
+  return {
+    cleanName: String(name).trim(),
+    cleanEmail,
+    cleanUsername,
+    unit_number,
+    cleanStatus
+  };
+}
+
 exports.listCoordinators = async (req, res) => {
   try {
     const coordinators = await UserModel.listCoordinators();
@@ -20,28 +67,12 @@ exports.listCoordinators = async (req, res) => {
 };
 
 exports.createCoordinator = async (req, res) => {
-  const { name, email, username, unit_number } = req.body || {};
-
-  if (!name || !email || !unit_number) {
-    return res.status(400).json({
-      success: false,
-      error: 'Name, Email, and NSS Unit are required.'
-    });
+  const validated = validateCoordinatorPayload(req.body);
+  if (validated.error) {
+    return res.status(400).json({ success: false, error: validated.error });
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
-  }
-
-  if (!UNITS.includes(unit_number)) {
-    return res.status(400).json({
-      success: false,
-      error: `Invalid NSS Unit. Must be one of: ${UNITS.join(', ')}.`
-    });
-  }
-
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanUsername = username && username.trim() ? username.trim() : null;
+  const { cleanName, cleanEmail, cleanUsername, unit_number } = validated;
 
   try {
     const existingByEmail = await UserModel.findByEmail(cleanEmail);
@@ -66,7 +97,7 @@ exports.createCoordinator = async (req, res) => {
     const passwordHash = await bcrypt.hash(tempPassword, 10);
 
     const newId = await UserModel.create({
-      name: name.trim(),
+      name: cleanName,
       email: cleanEmail,
       username: cleanUsername,
       password_hash: passwordHash,
@@ -109,21 +140,103 @@ exports.createCoordinator = async (req, res) => {
       emailSent,
       emailError,
       temporaryPassword: emailSent ? undefined : tempPassword,
-      coordinator: {
-        id: coordinator.id,
-        name: coordinator.name,
-        email: coordinator.email,
-        username: coordinator.username,
-        role: coordinator.role,
-        unit_number: coordinator.unit_number,
-        status: coordinator.status,
-        must_change_password: coordinator.must_change_password,
-        created_at: coordinator.created_at
-      }
+      coordinator: formatCoordinator(coordinator)
     });
   } catch (err) {
     console.error('Create Coordinator Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to create coordinator account.' });
+  }
+};
+
+exports.updateCoordinator = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const target = await UserModel.findById(id);
+    if (!target || target.role !== 'coordinator') {
+      return res.status(404).json({ success: false, error: 'Coordinator not found.' });
+    }
+
+    const validated = validateCoordinatorPayload(req.body, {
+      validateStatus: true,
+      defaultStatus: target.status
+    });
+    if (validated.error) {
+      return res.status(400).json({ success: false, error: validated.error });
+    }
+
+    const { cleanName, cleanEmail, cleanUsername, unit_number, cleanStatus } = validated;
+
+    const existingByEmail = await UserModel.findByEmail(cleanEmail);
+    if (existingByEmail && Number(existingByEmail.id) !== Number(target.id)) {
+      return res.status(409).json({
+        success: false,
+        error: 'An account with this email address already exists.'
+      });
+    }
+
+    if (cleanUsername) {
+      const existingByUsername = await UserModel.findByIdentifier(cleanUsername);
+      if (existingByUsername && Number(existingByUsername.id) !== Number(target.id)) {
+        return res.status(409).json({
+          success: false,
+          error: 'An account with this username already exists.'
+        });
+      }
+    }
+
+    await UserModel.updateCoordinator(target.id, {
+      name: cleanName,
+      email: cleanEmail,
+      username: cleanUsername,
+      unit_number,
+      status: cleanStatus
+    });
+
+    const updated = await UserModel.findById(target.id);
+    try {
+      await logAudit(
+        'UPDATE_COORDINATOR',
+        req.user.username || req.user.email,
+        `Updated coordinator #${target.id} (${updated.email}, ${updated.unit_number}, status=${updated.status})`
+      );
+    } catch (e) {}
+
+    return res.json({ success: true, coordinator: formatCoordinator(updated) });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        error: 'An account with this email or username already exists.'
+      });
+    }
+    console.error('Update Coordinator Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update coordinator.' });
+  }
+};
+
+exports.deleteCoordinator = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const target = await UserModel.findById(id);
+    if (!target || target.role !== 'coordinator') {
+      return res.status(404).json({ success: false, error: 'Coordinator not found.' });
+    }
+
+    await UserModel.deleteCoordinator(target.id);
+    try {
+      await logAudit(
+        'DELETE_COORDINATOR',
+        req.user.username || req.user.email,
+        `Deleted coordinator #${target.id} (${target.email}, ${target.unit_number})`
+      );
+    } catch (e) {}
+
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Delete Coordinator Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to delete coordinator.' });
   }
 };
 

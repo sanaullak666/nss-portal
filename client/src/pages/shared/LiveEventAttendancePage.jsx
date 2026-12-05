@@ -293,7 +293,7 @@ export default function LiveEventAttendancePage() {
                         </span>
                       ) : r.attendance_id ? (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                          Pending Verify
+                          Unverified
                         </span>
                       ) : (
                         <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
