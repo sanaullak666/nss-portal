@@ -30,12 +30,12 @@ export default function AnalyticsCharts({ data }) {
     <div className="space-y-6">
       {/* Primary Lead Chart + Selection Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
           <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-sm font-semibold text-[#111827]">
+            <h2 className="text-base font-semibold text-[#0F172A]">
               Service Hours &amp; Volunteers by Unit
             </h2>
-            <span className="text-xs text-[#6B7487]">Cumulative verified totals</span>
+            <span className="text-xs text-[#64748B]">Cumulative verified totals</span>
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -52,12 +52,12 @@ export default function AnalyticsCharts({ data }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5 flex flex-col justify-between">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 flex flex-col justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-[#111827] mb-1">
+            <h2 className="text-base font-semibold text-[#0F172A] mb-1">
               Selection Status Breakdown
             </h2>
-            <p className="text-xs text-[#6B7487] mb-5">
+            <p className="text-xs text-[#64748B] mb-5">
               Distribution across {totalSelection.toLocaleString('en-IN')} applications
             </p>
             <div className="space-y-4">
@@ -89,8 +89,8 @@ export default function AnalyticsCharts({ data }) {
 
       {/* Supporting Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5">
-          <h2 className="text-sm font-semibold text-[#111827] mb-4">Registrations by Unit</h2>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
+          <h2 className="text-base font-semibold text-[#0F172A] mb-4">Registrations by Unit</h2>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={registrationsPerUnit}>
@@ -104,8 +104,8 @@ export default function AnalyticsCharts({ data }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5">
-          <h2 className="text-sm font-semibold text-[#111827] mb-4">Events by Month</h2>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
+          <h2 className="text-base font-semibold text-[#0F172A] mb-4">Events by Month</h2>
           <div className="h-56">
             {eventsPerMonth.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-[#6B7487]">
@@ -127,14 +127,14 @@ export default function AnalyticsCharts({ data }) {
       </div>
 
       {/* Top Volunteers */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
           Top Volunteers by Service Hours
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-2.5 px-4">#</th>
                 <th className="py-2.5 px-4">Volunteer</th>
                 <th className="py-2.5 px-4">Unit &amp; Department</th>

@@ -7,13 +7,13 @@ export default function ForbiddenPage() {
   const backPath = user ? getHomePathForRole(user.role) : '/';
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA] px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-8 text-center">
-        <div className="w-12 h-12 mx-auto rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mb-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F6FA] px-4">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-8 text-center">
+        <div className="w-12 h-12 mx-auto rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mb-4">
           <ShieldAlert className="w-6 h-6" strokeWidth={1.5} />
         </div>
-        <h1 className="text-2xl font-semibold text-[#111827]">403 — Access Denied</h1>
-        <p className="text-sm text-[#4B5565] mt-2 mb-6">
+        <h1 className="text-2xl font-bold text-[#0F172A]">403 &mdash; Access Denied</h1>
+        <p className="text-sm text-[#475569] mt-2 mb-6">
           You do not have permission to access this page with your current role
         </p>
         <Link

@@ -138,14 +138,14 @@ export default function CertificatesManagePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bulk Event Certificates */}
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#111827]">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Bulk Issue Event Certificates
           </h2>
           <select
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
-            className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm bg-white"
+            className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
           >
             {data.events.length === 0 ? (
               <option value="">No events available</option>
@@ -176,8 +176,8 @@ export default function CertificatesManagePage() {
         </div>
 
         {/* Completion Certificates + Admin Hours Setting */}
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#111827] tabular-nums">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#0F172A] tabular-nums">
             Completion Certificates ({data.completionEligibleCount} Eligible)
           </h2>
           <p className="text-xs text-[#4B5565]">
@@ -220,14 +220,14 @@ export default function CertificatesManagePage() {
       </div>
 
       {/* Issued Certificates Table */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm tabular-nums">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
           Issued Certificates ({data.certificates.length})
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-3 px-4">Code</th>
                 <th className="py-3 px-4">Volunteer</th>
                 <th className="py-3 px-4">Type / Event</th>

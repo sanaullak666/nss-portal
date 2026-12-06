@@ -72,9 +72,9 @@ export default function VolunteerEventsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#111827]/10 pb-5">
-        <h1 className="text-2xl font-semibold text-[#111827]">NSS Events &amp; Sign Up</h1>
-        <p className="text-sm text-[#4B5565] mt-1">
+      <div className="border-b border-[#E2E8F0] pb-5">
+        <h1 className="text-2xl font-bold text-[#0F172A]">NSS Events &amp; Sign Up</h1>
+        <p className="text-sm text-[#475569] mt-1">
           Browse events for your unit and university-wide NSS activities
         </p>
       </div>
@@ -105,12 +105,12 @@ export default function VolunteerEventsPage() {
             return (
               <div
                 key={ev.id}
-                className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5 flex flex-col justify-between gap-4"
+                className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap gap-1.5 mb-2">
-                      <span className="px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#0F1F5C] font-mono text-xs font-medium">
+                      <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-medium">
                         {ev.unit_number || 'ALL UNITS'}
                       </span>
                       <span className="px-2 py-0.5 rounded-md bg-[#F5F7FA] border border-[#111827]/10 text-[#4B5565] text-xs font-medium capitalize">

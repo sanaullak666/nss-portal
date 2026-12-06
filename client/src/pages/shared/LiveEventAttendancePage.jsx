@@ -139,21 +139,21 @@ export default function LiveEventAttendancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/10 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-5">
         <div>
           <Link
             to={`${rolePrefix}/events`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F1F5C] hover:underline mb-1.5"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F1F5C] hover:underline mb-1.5"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Events
           </Link>
-          <h1 className="text-2xl font-semibold text-[#111827]">
-            Live Attendance — {event?.title || `Event #${id}`}
+          <h1 className="text-2xl font-bold text-[#0F172A]">
+            Live Attendance &mdash; {event?.title || `Event #${id}`}
           </h1>
           {event && (
-            <p className="text-xs sm:text-sm text-[#4B5565] tabular-nums mt-1">
+            <p className="text-xs sm:text-sm text-[#475569] tabular-nums mt-1">
               {event.event_date} &middot; {event.start_time}-{event.end_time} &middot; {event.venue}{' '}
-              &middot; <strong className="font-medium text-[#111827]">{event.hours_credit} hrs credit</strong>
+              &middot; <strong className="font-semibold text-[#0F172A]">{event.hours_credit} hrs credit</strong>
             </p>
           )}
         </div>
@@ -199,31 +199,31 @@ export default function LiveEventAttendancePage() {
       )}
 
       {/* Live QR & 6-Digit Code Card */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 flex flex-col md:flex-row items-center gap-6">
-        <div className="shrink-0 bg-[#F5F7FA] border border-[#111827]/10 rounded-xl p-3">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 flex flex-col md:flex-row items-center gap-6">
+        <div className="shrink-0 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
           {qrDataUrl ? (
             <img src={qrDataUrl} alt="Live Check-in QR Code" className="w-48 h-48 object-contain" />
           ) : (
-            <div className="w-48 h-48 flex items-center justify-center text-xs text-[#6B7487]">
+            <div className="w-48 h-48 flex items-center justify-center text-xs text-[#64748B]">
               Loading QR
             </div>
           )}
         </div>
 
         <div className="flex-1 text-center md:text-left space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium capitalize bg-[#ECEFF4] text-[#0F1F5C]">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium capitalize bg-[#EEF2FF] text-[#0F1F5C]">
             {isLive && <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />}
             Status: {event?.status || '...'}
           </div>
-          <h2 className="text-lg font-semibold text-[#111827]">
+          <h2 className="text-lg font-semibold text-[#0F172A]">
             Rotating Attendance Code (60s window)
           </h2>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
-            <div className="px-5 py-3 rounded-xl bg-[#0F1F5C] text-white text-3xl font-mono tabular-nums font-semibold tracking-[0.25em]">
+            <div className="px-5 py-3 rounded-xl bg-[#091442] text-white text-3xl font-mono tabular-nums font-semibold tracking-[0.25em]">
               {code || '------'}
             </div>
-            <div className="text-sm text-[#4B5565] tabular-nums">
-              Rotates in <strong className="font-semibold text-[#B91C1C]">{secondsLeft}s</strong>
+            <div className="text-sm text-[#475569] tabular-nums">
+              Rotates in <strong className="font-semibold text-[#C81E2B]">{secondsLeft}s</strong>
             </div>
           </div>
           <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
@@ -242,10 +242,10 @@ export default function LiveEventAttendancePage() {
       </div>
 
       {/* Approved Signups & Attendance Table */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#111827]/10 flex items-center justify-between">
-          <h3 className="font-semibold text-[#111827] text-sm flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Approved Volunteers (
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 className="font-semibold text-[#0F172A] text-sm flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Approved Volunteers (
             <span className="tabular-nums">{rows.length}</span>)
           </h3>
         </div>

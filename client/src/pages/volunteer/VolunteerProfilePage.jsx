@@ -87,16 +87,16 @@ export default function VolunteerProfilePage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/10 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-5">
         <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">My Volunteer Profile</h1>
-          <p className="text-sm text-[#4B5565] mt-1">
+          <h1 className="text-2xl font-bold text-[#0F172A]">My Volunteer Profile</h1>
+          <p className="text-sm text-[#475569] mt-1">
             Review your NSS details and update contact or interest preferences
           </p>
         </div>
         <Link
           to="/change-password"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#111827]/15 bg-white text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] transition-colors duration-150"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
         >
           <KeyRound className="w-4 h-4" strokeWidth={1.5} /> Change Password
         </Link>
@@ -116,7 +116,7 @@ export default function VolunteerProfilePage() {
       )}
 
       {profile && (
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div><span className="text-[#6B7487]">Full Name:</span> <strong className="font-medium text-[#111827]">{profile.name}</strong></div>
           <div><span className="text-[#6B7487]">Registration ID:</span> <span className="font-mono text-xs font-medium text-[#B91C1C]">{profile.reg_code}</span></div>
           <div><span className="text-[#6B7487]">Email:</span> <span className="font-medium text-[#111827]">{profile.email}</span></div>
@@ -130,9 +130,9 @@ export default function VolunteerProfilePage() {
 
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4 text-sm"
+        className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4 text-sm"
       >
-        <h2 className="text-base font-semibold text-[#111827]">Editable Contact &amp; Preferences</h2>
+        <h2 className="text-base font-semibold text-[#0F172A]">Editable Contact &amp; Preferences</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

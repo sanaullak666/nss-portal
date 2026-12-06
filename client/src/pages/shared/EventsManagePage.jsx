@@ -193,10 +193,10 @@ export default function EventsManagePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111827]/10 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
         <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">NSS Events &amp; Sign-ups</h1>
-          <p className="text-sm text-[#4B5565] mt-1">
+          <h1 className="text-2xl font-bold text-[#0F172A]">NSS Events &amp; Sign-ups</h1>
+          <p className="text-sm text-[#475569] mt-1">
             {isAdmin
               ? 'Create and manage unit-specific or university-wide events'
               : `Create and manage events for ${user?.unit_number}`}
@@ -206,7 +206,7 @@ export default function EventsManagePage() {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
         >
           <Plus className="w-4 h-4" strokeWidth={1.5} /> Create Event
         </button>
@@ -229,7 +229,7 @@ export default function EventsManagePage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-[#111827]/15 bg-white px-3.5 py-2 text-sm"
+          className="rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
         >
           <option value="">All statuses</option>
           {STATUSES.map((st) => (
@@ -253,15 +253,15 @@ export default function EventsManagePage() {
           events.map((ev) => (
             <div
               key={ev.id}
-              className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5 flex flex-col justify-between gap-4"
+              className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-block px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-[#ECEFF4] text-[#0F1F5C] mb-1.5">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-medium bg-[#EEF2FF] text-[#0F1F5C] mb-1.5">
                       {ev.unit_number || 'ALL UNITS'}
                     </span>
-                    <h2 className="text-lg font-semibold text-[#111827]">{ev.title}</h2>
+                    <h2 className="text-lg font-semibold text-[#0F172A]">{ev.title}</h2>
                   </div>
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium capitalize ${

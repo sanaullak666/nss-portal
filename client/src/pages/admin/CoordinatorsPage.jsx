@@ -162,9 +162,9 @@ export default function CoordinatorsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#111827]/10 pb-5">
-        <h1 className="text-2xl font-semibold text-[#111827]">NSS Unit Coordinators</h1>
-        <p className="text-sm text-[#4B5565] mt-1">
+      <div className="border-b border-[#E2E8F0] pb-5">
+        <h1 className="text-2xl font-bold text-[#0F172A]">NSS Unit Coordinators</h1>
+        <p className="text-sm text-[#475569] mt-1">
           Create, edit, manage status, reset passwords, or delete unit-scoped coordinator accounts
         </p>
       </div>
@@ -184,9 +184,9 @@ export default function CoordinatorsPage() {
       )}
 
       {/* Create Coordinator Form */}
-      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-6">
-        <h2 className="text-sm font-semibold text-[#111827] mb-4 flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Add New Unit Coordinator
+      <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6">
+        <h2 className="text-base font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
+          <UserPlus className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Add New Unit Coordinator
         </h2>
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <input
@@ -195,7 +195,7 @@ export default function CoordinatorsPage() {
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
-            className="rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
+            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
           />
           <input
             type="email"
@@ -203,20 +203,20 @@ export default function CoordinatorsPage() {
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
-            className="rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
+            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
           />
           <input
             type="text"
             placeholder="Username (Optional)"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
-            className="rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
+            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
           />
           <div className="flex gap-2">
             <select
               value={form.unit_number}
               onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
-              className="flex-1 rounded-lg border border-[#111827]/15 px-3 py-2 text-sm bg-white"
+              className="flex-1 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5 text-sm"
             >
               {UNITS.map((u) => (
                 <option key={u} value={u}>
@@ -236,11 +236,11 @@ export default function CoordinatorsPage() {
       </div>
 
       {/* Coordinators Table */}
-      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-3 px-4">Coordinator</th>
                 <th className="py-3 px-4">Unit</th>
                 <th className="py-3 px-4">Status</th>
@@ -272,7 +272,7 @@ export default function CoordinatorsPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#0F1F5C] font-mono font-medium text-xs">
+                      <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium text-xs">
                         {c.unit_number}
                       </span>
                     </td>

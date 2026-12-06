@@ -58,10 +58,10 @@ export default function DashboardLayout() {
   };
 
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors duration-150 ${
+    `flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium transition-colors duration-150 ${
       isActive
-        ? 'bg-white/12 text-white border-l-2 border-amber-300'
-        : 'text-slate-300 hover:bg-white/8 hover:text-white'
+        ? 'bg-white/[0.14] text-white border-l-2 border-amber-300'
+        : 'text-slate-300 hover:bg-white/[0.08] hover:text-white'
     }`;
 
   const roleLabel =
@@ -130,9 +130,9 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F5F7FA] text-[#111827]">
+    <div className="min-h-screen flex bg-[#F4F6FA] text-[#0F172A]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 bg-[#0F1F5C] text-white shrink-0 border-r border-[#111827]/10">
+      <aside className="hidden lg:block w-64 bg-[#091442] text-white shrink-0 border-r border-white/10">
         <div className="sticky top-0 h-screen">
           <SidebarContent />
         </div>
@@ -142,10 +142,10 @@ export default function DashboardLayout() {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative w-72 max-w-xs bg-[#0F1F5C] text-white h-full z-10 shadow-[0_8px_24px_rgba(17,24,39,0.2)]">
+          <aside className="relative w-72 max-w-xs bg-[#091442] text-white h-full z-10 shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -161,7 +161,7 @@ export default function DashboardLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="lg:hidden sticky top-0 z-30 bg-[#0F1F5C] text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
+        <header className="lg:hidden sticky top-0 z-30 bg-[#091442] text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}

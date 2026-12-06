@@ -64,9 +64,9 @@ export default function VolunteerCertificatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#111827]/10 pb-5">
-        <h1 className="text-2xl font-semibold text-[#111827]">My NSS Certificates</h1>
-        <p className="text-sm text-[#4B5565] mt-1">
+      <div className="border-b border-[#E2E8F0] pb-5">
+        <h1 className="text-2xl font-bold text-[#0F172A]">My NSS Certificates</h1>
+        <p className="text-sm text-[#475569] mt-1">
           Download verified event participation certificates and your NSS completion certificate
         </p>
       </div>
@@ -85,28 +85,28 @@ export default function VolunteerCertificatesPage() {
       )}
 
       {/* Completion Progress */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-medium text-[#6B7487]">Completion Progress</div>
-            <div className="text-xl font-semibold tabular-nums text-[#111827] mt-0.5">
+            <div className="text-xs font-semibold text-[#64748B]">Completion Progress</div>
+            <div className="text-xl font-bold tabular-nums text-[#0F1F5C] mt-0.5">
               {data.totalHours} / {data.requiredHours} Hours{' '}
-              <span className="text-sm font-mono text-[#6B7487]">({progressPct}%)</span>
+              <span className="text-sm font-mono text-[#64748B]">({progressPct}%)</span>
             </div>
           </div>
           {data.completionEligible && (
             <button
               type="button"
               onClick={claimCompletionCert}
-              className="px-4 py-2 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+              className="px-4 py-2 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
             >
               Generate Completion Certificate
             </button>
           )}
         </div>
-        <div className="w-full h-2.5 rounded-sm bg-[#ECEFF4] overflow-hidden">
+        <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
           <div
-            className={`h-full transition-[width] duration-300 ${
+            className={`h-full rounded-full transition-[width] duration-300 ${
               progressPct >= 100 ? 'bg-[#16A34A]' : 'bg-[#0F1F5C]'
             }`}
             style={{ width: `${progressPct}%` }}
@@ -146,8 +146,8 @@ export default function VolunteerCertificatesPage() {
       )}
 
       {/* Issued Certificates */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm tabular-nums">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
           Issued Certificates ({data.certificates?.length || 0})
         </div>
         <div className="divide-y divide-[#111827]/8">

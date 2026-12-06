@@ -58,35 +58,35 @@ export default function SuccessPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
-      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-6 sm:p-8 text-center">
-        <div className="flex items-center justify-center gap-3 mb-5">
-          <img src="/images/pondilogo.png" alt="Pondicherry University" className="h-10 w-auto" />
-          <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-10 w-auto rounded" />
-          <img src="/images/nsslogo.jpg" alt="NSS" className="h-10 w-10 rounded-full" />
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+      <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-6 sm:p-8 text-center">
+        <div className="inline-flex items-center justify-center gap-3 mb-5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          <img src="/images/pondilogo.png" alt="Pondicherry University" className="h-9 w-auto" />
+          <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-9 w-auto rounded" />
+          <img src="/images/nsslogo.jpg" alt="NSS" className="h-9 w-9 rounded-full" />
         </div>
 
-        <div className="w-12 h-12 mx-auto rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mb-4">
+        <div className="w-12 h-12 mx-auto rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mb-4">
           <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
         </div>
 
-        <h1 className="text-2xl font-semibold text-[#111827]">
+        <h1 className="text-2xl font-bold text-[#0F172A]">
           Registration Submitted
         </h1>
-        <p className="text-sm text-[#4B5565] mt-1 mb-6">
+        <p className="text-sm text-[#475569] mt-1 mb-6">
           Pondicherry University National Service Scheme Wing
         </p>
 
-        <div className="bg-[#F5F7FA] border border-[#111827]/15 rounded-xl p-6 mb-6">
-          <div className="text-xs font-medium text-[#6B7487]">
+        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-6 mb-6">
+          <div className="text-xs font-semibold text-[#64748B]">
             Official Registration ID
           </div>
-          <div className="text-2xl sm:text-3xl font-mono font-semibold tabular-nums text-[#B91C1C] mt-1">
+          <div className="text-2xl sm:text-3xl font-mono font-semibold tabular-nums text-[#C81E2B] mt-1">
             {registration.registration_id}
           </div>
-          <div className="mt-3 text-sm text-[#4B5565]">
+          <div className="mt-3 text-sm text-[#475569]">
             Assigned Unit:{' '}
-            <span className="inline-block px-2.5 py-0.5 rounded-md bg-white border border-[#111827]/10 font-mono text-xs font-medium text-[#0F1F5C]">
+            <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF2FF] border border-[#0F1F5C]/15 font-mono text-xs font-semibold text-[#0F1F5C]">
               {registration.unit_number}
             </span>
           </div>

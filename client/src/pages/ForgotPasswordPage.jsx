@@ -51,10 +51,10 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-6">
-        <h1 className="text-xl font-semibold text-[#111827] text-center">Reset Password</h1>
-        <p className="text-xs text-[#6B7487] text-center mt-1 mb-6">
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16">
+      <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-6 sm:p-8">
+        <h1 className="text-xl font-bold text-[#0F172A] text-center">Reset Password</h1>
+        <p className="text-xs text-[#64748B] text-center mt-1 mb-6">
           Receive a 6-digit OTP on your registered email address
         </p>
 

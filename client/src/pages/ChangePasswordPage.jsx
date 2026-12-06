@@ -49,16 +49,16 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4 py-10">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-6 sm:p-8">
+    <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center px-4 py-10">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-6 sm:p-8">
         <div className="text-center mb-6">
-          <div className="w-11 h-11 mx-auto rounded-lg bg-[#ECEFF4] border border-[#111827]/10 text-[#0F1F5C] flex items-center justify-center mb-3">
+          <div className="w-11 h-11 mx-auto rounded-xl bg-[#EEF2FF] border border-[#0F1F5C]/15 text-[#0F1F5C] flex items-center justify-center mb-3">
             <KeyRound className="w-5 h-5" strokeWidth={1.5} />
           </div>
-          <h1 className="text-xl font-semibold text-[#111827]">
+          <h1 className="text-xl font-bold text-[#0F172A]">
             {user?.mustChangePassword ? 'Password Change Required' : 'Change Password'}
           </h1>
-          <p className="text-xs text-[#6B7487] mt-1">
+          <p className="text-xs text-[#64748B] mt-1">
             {user?.mustChangePassword
               ? 'Set a personal password before accessing your dashboard'
               : 'Update your account password'}

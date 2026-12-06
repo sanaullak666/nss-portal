@@ -190,10 +190,10 @@ export default function VolunteerCheckinPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/10 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-5">
         <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">QR Attendance Check-in</h1>
-          <p className="text-sm text-[#4B5565] mt-1">
+          <h1 className="text-2xl font-bold text-[#0F172A]">QR Attendance Check-in</h1>
+          <p className="text-sm text-[#475569] mt-1">
             Scan your coordinator&apos;s live QR code or type the 6-digit rotating code
           </p>
         </div>
@@ -221,9 +221,9 @@ export default function VolunteerCheckinPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Camera Scanner */}
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#111827]">Scan Live Event QR</h2>
-          <div className="relative w-full min-h-[240px] rounded-xl bg-[#F5F7FA] border border-[#111827]/10 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#0F172A]">Scan Live Event QR</h2>
+          <div className="relative w-full min-h-[240px] rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-hidden">
             <div id="qr-reader-region" className="w-full" />
             {!scanning && (
               <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#6B7487]">
@@ -270,18 +270,18 @@ export default function VolunteerCheckinPage() {
         </div>
 
         {/* 6-Digit Manual Code */}
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#111827]">Or Enter 6-Digit Code</h2>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#0F172A]">Or Enter 6-Digit Code</h2>
           <form onSubmit={handleManualCodeSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-[#4B5565] mb-1">
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
                 Live Approved Event
               </label>
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
                 required
-                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
               >
                 {liveEvents.length === 0 ? (
                   <option value="">No live approved events right now</option>

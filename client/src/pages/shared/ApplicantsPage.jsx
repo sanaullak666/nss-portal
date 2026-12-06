@@ -539,12 +539,12 @@ export default function ApplicantsPage() {
   return (
     <div className="space-y-6">
       {/* Header + Portal Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111827]/10 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
         <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">
+          <h1 className="text-2xl font-bold text-[#0F172A]">
             Applicants &amp; Volunteer Selection
           </h1>
-          <p className="text-sm text-[#4B5565] mt-1">
+          <p className="text-sm text-[#475569] mt-1">
             {isAdmin
               ? 'Manage registrations across all NSS units'
               : `Scoped to ${user?.unit_number} applicants`}
@@ -555,7 +555,7 @@ export default function ApplicantsPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
           >
             <Plus className="w-4 h-4" strokeWidth={1.5} /> Add Applicant
           </button>
@@ -563,7 +563,7 @@ export default function ApplicantsPage() {
           <button
             type="button"
             onClick={togglePortalStatus}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors duration-150 ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors duration-150 ${
               acceptingRegistrations
                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
                 : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
@@ -581,21 +581,21 @@ export default function ApplicantsPage() {
 
       {/* Stats Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
-          <div className="text-xs font-medium text-[#6B7487]">Active / Under Review</div>
-          <div className="text-2xl font-semibold tabular-nums text-[#111827] mt-1.5">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="text-xs font-semibold text-[#64748B]">Active / Under Review</div>
+          <div className="text-2xl font-bold tabular-nums text-[#0F172A] mt-2">
             {stats.totalActive}
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
-          <div className="text-xs font-medium text-[#6B7487]">Selected Volunteers</div>
-          <div className="text-2xl font-semibold tabular-nums text-emerald-700 mt-1.5">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="text-xs font-semibold text-[#64748B]">Selected Volunteers</div>
+          <div className="text-2xl font-bold tabular-nums text-emerald-700 mt-2">
             {stats.totalSelected}
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
-          <div className="text-xs font-medium text-[#6B7487]">Rejected</div>
-          <div className="text-2xl font-semibold tabular-nums text-[#B91C1C] mt-1.5">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="text-xs font-semibold text-[#64748B]">Rejected</div>
+          <div className="text-2xl font-bold tabular-nums text-[#C81E2B] mt-2">
             {stats.totalRejected}
           </div>
         </div>
@@ -615,23 +615,23 @@ export default function ApplicantsPage() {
       )}
 
       {/* Filters & Exports */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 p-4 shadow-[0_1px_2px_rgba(17,24,39,0.05)] space-y-4">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#6B7487] absolute left-3 top-2.5" strokeWidth={1.5} />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search name, ID, email"
               value={filters.search}
               onChange={(e) => updateFilter('search', e.target.value)}
-              className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] pl-9 pr-3 py-2 text-sm"
             />
           </div>
 
           <select
             value={filters.statusFilter}
             onChange={(e) => updateFilter('statusFilter', e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
           >
             <option value="">All Statuses</option>
             <option value="Active">Active (Under Review)</option>

@@ -93,9 +93,9 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#111827]/10 pb-5">
-        <h1 className="text-2xl font-semibold text-[#111827]">Announcements</h1>
-        <p className="text-sm text-[#4B5565] mt-1">
+      <div className="border-b border-[#E2E8F0] pb-5">
+        <h1 className="text-2xl font-bold text-[#0F172A]">Announcements</h1>
+        <p className="text-sm text-[#475569] mt-1">
           {isAdmin
             ? 'Send announcements to all volunteers or a specific NSS unit'
             : `Send announcements to ${user?.unit_number} volunteers`}
@@ -115,29 +115,29 @@ export default function AnnouncementsPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6">
-        <h2 className="text-base font-semibold text-[#111827] mb-4">Compose Announcement</h2>
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
+        <h2 className="text-base font-semibold text-[#0F172A] mb-4">Compose Announcement</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#4B5565] mb-1">Title *</label>
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Title *</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
                 placeholder="Orientation session schedule"
-                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
               />
             </div>
 
             {isAdmin && (
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1">Audience</label>
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Audience</label>
                 <select
                   value={targetUnit}
                   onChange={(e) => setTargetUnit(e.target.value)}
-                  className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm bg-white"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
                 >
                   <option value="ALL">All Units</option>
                   {UNITS.map((u) => (
@@ -151,14 +151,14 @@ export default function AnnouncementsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#4B5565] mb-1">Message *</label>
+            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Message *</label>
             <textarea
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               required
               placeholder="Write announcement"
-              className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
             />
           </div>
 
