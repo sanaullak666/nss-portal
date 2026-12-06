@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Megaphone, Send } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Send } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -93,53 +93,51 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
-          <Megaphone className="w-6 h-6" /> Announcements
-        </h1>
-        <p className="text-sm text-slate-600">
+      <div className="border-b border-[#111827]/10 pb-5">
+        <h1 className="text-2xl font-semibold text-[#111827]">Announcements</h1>
+        <p className="text-sm text-[#4B5565] mt-1">
           {isAdmin
-            ? 'Send announcements to all volunteers or a specific NSS unit.'
-            : `Send announcements to ${user?.unit_number} volunteers.`}
+            ? 'Send announcements to all volunteers or a specific NSS unit'
+            : `Send announcements to ${user?.unit_number} volunteers`}
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
       {notice && (
-        <div className="rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
           <span>{notice}</span>
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <h2 className="text-base font-extrabold text-[#0F1F5C] mb-4">Compose Announcement</h2>
+      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6">
+        <h2 className="text-base font-semibold text-[#111827] mb-4">Compose Announcement</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 mb-1">Title *</label>
+              <label className="block text-xs font-medium text-[#4B5565] mb-1">Title *</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                placeholder="e.g. Orientation Session Schedule"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                placeholder="Orientation session schedule"
+                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
               />
             </div>
 
             {isAdmin && (
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Audience</label>
+                <label className="block text-xs font-medium text-[#4B5565] mb-1">Audience</label>
                 <select
                   value={targetUnit}
                   onChange={(e) => setTargetUnit(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
+                  className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm bg-white"
                 >
                   <option value="ALL">All Units</option>
                   {UNITS.map((u) => (
@@ -153,19 +151,19 @@ export default function AnnouncementsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Message *</label>
+            <label className="block text-xs font-medium text-[#4B5565] mb-1">Message *</label>
             <textarea
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               required
-              placeholder="Write your announcement message..."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              placeholder="Write announcement"
+              className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2 text-sm"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#4B5565] cursor-pointer tabular-nums">
               <input
                 type="checkbox"
                 checked={sendEmail}
@@ -177,21 +175,22 @@ export default function AnnouncementsPage() {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4" strokeWidth={1.5} />
               {sending ? 'Sending...' : 'Publish Announcement'}
             </button>
           </div>
 
           {sendEmail && recipientInfo.exceedsDailyWarning && (
-            <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-900 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+            <div className="rounded-lg bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" strokeWidth={1.5} />
               <div>
-                <strong>Gmail Daily Limit Warning:</strong> Sending to{' '}
-                <strong>{recipientInfo.recipientCount}</strong> recipients exceeds the safe ~400/day
-                threshold for standard Gmail SMTP (~500/day limit). Consider targeting individual
-                units or unchecking email delivery to post to volunteer dashboards only.
+                <strong className="font-semibold">Gmail Daily Limit Warning:</strong> Sending to{' '}
+                <strong className="font-semibold tabular-nums">{recipientInfo.recipientCount}</strong>{' '}
+                recipients exceeds the safe ~400/day threshold for standard Gmail SMTP (~500/day
+                limit). Consider targeting individual units or unchecking email delivery to post to
+                volunteer dashboards only.
               </div>
             </div>
           )}
@@ -199,31 +198,31 @@ export default function AnnouncementsPage() {
       </div>
 
       {/* Sent History */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 font-extrabold text-[#0F1F5C]">
+      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm tabular-nums">
           Announcement History ({announcements.length})
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#111827]/8">
           {announcements.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm">No announcements sent yet.</div>
+            <div className="p-8 text-center text-[#6B7487] text-sm">No announcements sent yet</div>
           ) : (
             announcements.map((a) => (
               <div key={a.id} className="p-5 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-bold text-slate-900">{a.title}</div>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0F1F5C] font-bold">
+                  <div className="font-medium text-[#111827]">{a.title}</div>
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
+                    <span className="px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#0F1F5C] font-mono font-medium">
                       {a.unit_number || 'All Units'}
                     </span>
-                    <span className="text-emerald-700 font-semibold">Sent: {a.sent_count}</span>
+                    <span className="text-emerald-700 font-medium">Sent: {a.sent_count}</span>
                     {a.failed_count > 0 && (
-                      <span className="text-red-600 font-semibold">Failed: {a.failed_count}</span>
+                      <span className="text-[#B91C1C] font-medium">Failed: {a.failed_count}</span>
                     )}
                   </div>
                 </div>
-                <p className="text-sm text-slate-600 whitespace-pre-line">{a.body}</p>
-                <div className="text-xs text-slate-400">
-                  By {a.author_name || 'Coordinator'} &bull;{' '}
+                <p className="text-sm text-[#4B5565] whitespace-pre-line">{a.body}</p>
+                <div className="text-xs text-[#6B7487] tabular-nums">
+                  By {a.author_name || 'Coordinator'} &middot;{' '}
                   {new Date(a.created_at).toLocaleString('en-IN')}
                 </div>
               </div>

@@ -52,22 +52,22 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8">
-        <h1 className="text-xl font-extrabold text-[#0F1F5C] text-center">Reset Password</h1>
-        <p className="text-xs text-slate-500 text-center mt-1 mb-6">
+      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-6">
+        <h1 className="text-xl font-semibold text-[#111827] text-center">Reset Password</h1>
+        <p className="text-xs text-[#6B7487] text-center mt-1 mb-6">
           Receive a 6-digit OTP on your registered email address
         </p>
 
         {error && (
-          <div className="mb-4 rounded-xl bg-red-50 border-l-4 border-red-600 p-3 text-sm text-red-800 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+          <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="mb-4 rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3 text-sm text-emerald-800 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+          <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
             <span>{success}</span>
           </div>
         )}
@@ -75,26 +75,26 @@ export default function ForgotPasswordPage() {
         {step === 1 && (
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="resetEmail">
+              <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="resetEmail">
                 Registered Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <Mail className="w-4 h-4 text-[#6B7487] absolute left-3 top-3" strokeWidth={1.5} />
                 <input
                   id="resetEmail"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder="Enter your registered email"
-                  className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm"
+                  placeholder="Registered email"
+                  className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3.5 py-2.5 text-sm"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-[#0F1F5C] text-white text-sm font-bold cursor-pointer"
+              className="w-full py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium cursor-pointer transition-colors duration-150"
             >
               {loading ? 'Sending OTP...' : 'Send Reset OTP'}
             </button>
@@ -104,7 +104,7 @@ export default function ForgotPasswordPage() {
         {step === 2 && (
           <form onSubmit={handleReset} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="otp">
+              <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="otp">
                 6-Digit OTP
               </label>
               <input
@@ -114,11 +114,11 @@ export default function ForgotPasswordPage() {
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                 required
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tracking-widest font-bold"
+                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="newPw">
+              <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="newPw">
                 New Password
               </label>
               <input
@@ -129,11 +129,11 @@ export default function ForgotPasswordPage() {
                 required
                 minLength={8}
                 placeholder="Min 8 chars, upper, lower, number"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="confPw">
+              <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="confPw">
                 Confirm New Password
               </label>
               <input
@@ -143,13 +143,13 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={8}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-[#0F1F5C] text-white text-sm font-bold cursor-pointer"
+              className="w-full py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium cursor-pointer transition-colors duration-150"
             >
               {loading ? 'Resetting...' : 'Verify OTP & Reset Password'}
             </button>
@@ -159,14 +159,14 @@ export default function ForgotPasswordPage() {
         {step === 3 && (
           <Link
             to="/login"
-            className="block text-center w-full py-2.5 rounded-xl bg-[#0F1F5C] text-white text-sm font-bold"
+            className="block text-center w-full py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium transition-colors duration-150"
           >
             Proceed to Login
           </Link>
         )}
 
         <div className="mt-5 text-center text-xs">
-          <Link to="/login" className="text-[#0F1F5C] font-semibold hover:underline">
+          <Link to="/login" className="text-[#0F1F5C] font-medium hover:underline">
             Back to Login
           </Link>
         </div>

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ImageUp,
   KeyRound,
-  QrCode,
   RefreshCw
 } from 'lucide-react';
 import api from '../../api/client';
@@ -191,45 +190,43 @@ export default function VolunteerCheckinPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/10 pb-5">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
-            <QrCode className="w-6 h-6" /> QR Attendance Check-in
-          </h1>
-          <p className="text-sm text-slate-600">
-            Scan your coordinator&apos;s live QR code or type the 6-digit rotating code.
+          <h1 className="text-2xl font-semibold text-[#111827]">QR Attendance Check-in</h1>
+          <p className="text-sm text-[#4B5565] mt-1">
+            Scan your coordinator&apos;s live QR code or type the 6-digit rotating code
           </p>
         </div>
         <button
           type="button"
-          onClick={loadData}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          onClick={() => loadData()}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#111827]/15 bg-white text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
         >
-          <RefreshCw className="w-3.5 h-3.5" /> Refresh Live Events
+          <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Live Events
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
       {success && (
-        <div className="rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
           <span>{success}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Camera Scanner */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <h2 className="text-base font-extrabold text-[#0F1F5C]">Scan Live Event QR</h2>
-          <div className="relative w-full min-h-[240px] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#111827]">Scan Live Event QR</h2>
+          <div className="relative w-full min-h-[240px] rounded-xl bg-[#F5F7FA] border border-[#111827]/10 overflow-hidden">
             <div id="qr-reader-region" className="w-full" />
             {!scanning && (
-              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-500">
+              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#6B7487]">
                 Camera preview appears here when scanning
               </div>
             )}
@@ -248,43 +245,43 @@ export default function VolunteerCheckinPage() {
                 type="button"
                 onClick={startScanner}
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
               >
-                <Camera className="w-4 h-4" /> Start Camera Scanner
+                <Camera className="w-4 h-4" strokeWidth={1.5} /> Start Camera Scanner
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopScanner}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
               >
-                <CameraOff className="w-4 h-4" /> Stop Scanner
+                <CameraOff className="w-4 h-4" strokeWidth={1.5} /> Stop Scanner
               </button>
             )}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-sm font-bold cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-[#111827]/15 bg-white hover:bg-[#ECEFF4] disabled:opacity-50 text-[#111827] text-sm font-medium cursor-pointer transition-colors duration-150"
             >
-              <ImageUp className="w-4 h-4" /> Upload QR Image
+              <ImageUp className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Upload QR Image
             </button>
           </div>
         </div>
 
         {/* 6-Digit Manual Code */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <h2 className="text-base font-extrabold text-[#0F1F5C]">Or Enter 6-Digit Code</h2>
+        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#111827]">Or Enter 6-Digit Code</h2>
           <form onSubmit={handleManualCodeSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[#4B5565] mb-1">
                 Live Approved Event
               </label>
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
+                className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm bg-white"
               >
                 {liveEvents.length === 0 ? (
                   <option value="">No live approved events right now</option>
@@ -297,28 +294,28 @@ export default function VolunteerCheckinPage() {
                 )}
               </select>
               {liveEvents.length === 0 && (
-                <p className="mt-1.5 text-xs text-amber-700">
-                  To check in, your sign-up for the event must be <strong>Approved</strong> and the
-                  coordinator must set the event status to <strong>LIVE</strong>.
+                <p className="mt-1.5 text-xs text-amber-800">
+                  To check in, your sign-up for the event must be Approved and the coordinator must
+                  set the event status to live.
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[#4B5565] mb-1">
                 6-Digit Event Code
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <KeyRound className="w-4 h-4 text-[#6B7487] absolute left-3 top-3" strokeWidth={1.5} />
                 <input
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter 6-digit code"
+                  placeholder="6-digit code"
                   required
-                  className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm tracking-widest font-bold"
+                  className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium"
                 />
               </div>
             </div>
@@ -326,7 +323,7 @@ export default function VolunteerCheckinPage() {
             <button
               type="submit"
               disabled={loading || liveEvents.length === 0}
-              className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-lg bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
             >
               {loading ? 'Checking in...' : 'Submit Check-in'}
             </button>
@@ -335,42 +332,44 @@ export default function VolunteerCheckinPage() {
       </div>
 
       {/* Attendance History */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 font-extrabold text-[#0F1F5C]">
+      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm">
           My Attendance History
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b text-xs uppercase text-slate-500">
+              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
                 <th className="py-3 px-4">Event</th>
                 <th className="py-3 px-4">Date &amp; Venue</th>
                 <th className="py-3 px-4">Hours</th>
                 <th className="py-3 px-4">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#111827]/8">
               {attendanceHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-slate-500">
-                    No attendance records yet.
+                  <td colSpan={4} className="py-8 text-center text-[#6B7487]">
+                    No attendance records yet
                   </td>
                 </tr>
               ) : (
                 attendanceHistory.map((a) => (
-                  <tr key={a.id}>
-                    <td className="py-3 px-4 font-bold text-slate-900">{a.title}</td>
-                    <td className="py-3 px-4 text-xs text-slate-600">
-                      {String(a.event_date).slice(0, 10)} &bull; {a.venue}
+                  <tr key={a.id} className="hover:bg-[#F5F7FA]/60">
+                    <td className="py-3 px-4 font-medium text-[#111827]">{a.title}</td>
+                    <td className="py-3 px-4 text-xs text-[#4B5565] tabular-nums">
+                      {String(a.event_date).slice(0, 10)} &middot; {a.venue}
                     </td>
-                    <td className="py-3 px-4 font-semibold">{a.hours_credit} hrs</td>
+                    <td className="py-3 px-4 font-mono tabular-nums font-medium text-[#111827]">
+                      {a.hours_credit} hrs
+                    </td>
                     <td className="py-3 px-4">
                       {a.verified ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
                           Verified
                         </span>
                       ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
                           Unverified
                         </span>
                       )}

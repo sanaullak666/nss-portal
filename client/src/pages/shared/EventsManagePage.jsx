@@ -193,36 +193,34 @@ export default function EventsManagePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111827]/10 pb-5">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
-            <CalendarDays className="w-6 h-6" /> NSS Events &amp; Sign-ups
-          </h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-[#111827]">NSS Events &amp; Sign-ups</h1>
+          <p className="text-sm text-[#4B5565] mt-1">
             {isAdmin
-              ? 'Create & manage unit-specific or university-wide events'
-              : `Create & manage events for ${user?.unit_number}`}
+              ? 'Create and manage unit-specific or university-wide events'
+              : `Create and manage events for ${user?.unit_number}`}
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-bold shadow cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium cursor-pointer transition-colors duration-150"
         >
-          <Plus className="w-4 h-4" /> Create Event
+          <Plus className="w-4 h-4" strokeWidth={1.5} /> Create Event
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
       {notice && (
-        <div className="rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
           <span>{notice}</span>
         </div>
       )}
@@ -231,12 +229,12 @@ export default function EventsManagePage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+          className="rounded-lg border border-[#111827]/15 bg-white px-3.5 py-2 text-sm"
         >
-          <option value="">All Statuses</option>
+          <option value="">All statuses</option>
           {STATUSES.map((st) => (
             <option key={st} value={st}>
-              {st.toUpperCase()}
+              {st.charAt(0).toUpperCase() + st.slice(1)}
             </option>
           ))}
         </select>
@@ -244,68 +242,74 @@ export default function EventsManagePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {loading ? (
-          <div className="col-span-full py-10 text-center text-slate-500">Loading events...</div>
+          <div className="col-span-full py-10 text-center text-sm text-[#6B7487]">
+            Loading events
+          </div>
         ) : events.length === 0 ? (
-          <div className="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            No events created yet. Click &ldquo;Create Event&rdquo; to schedule one.
+          <div className="col-span-full bg-white rounded-2xl border border-[#111827]/10 p-10 text-center text-sm text-[#6B7487]">
+            No events created yet. Click Create Event to schedule one.
           </div>
         ) : (
           events.map((ev) => (
             <div
               key={ev.id}
-              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4"
+              className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5 flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#0F1F5C] mb-1.5">
+                    <span className="inline-block px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-[#ECEFF4] text-[#0F1F5C] mb-1.5">
                       {ev.unit_number || 'ALL UNITS'}
                     </span>
-                    <h2 className="text-lg font-extrabold text-slate-900">{ev.title}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">{ev.title}</h2>
                   </div>
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-extrabold uppercase ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium capitalize ${
                       ev.status === 'live'
-                        ? 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                         : ev.status === 'open'
-                        ? 'bg-sky-100 text-sky-800'
+                        ? 'bg-[#ECEFF4] text-[#0F1F5C] border border-[#111827]/10'
                         : ev.status === 'cancelled'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-slate-100 text-slate-700'
+                        ? 'bg-red-50 text-red-700 border border-red-200'
+                        : 'bg-[#F5F7FA] text-[#4B5565] border border-[#111827]/10'
                     }`}
                   >
+                    {ev.status === 'live' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                    )}
                     {ev.status}
                   </span>
                 </div>
 
                 {ev.description && (
-                  <p className="text-xs sm:text-sm text-slate-600 mt-2 line-clamp-2">
+                  <p className="text-xs sm:text-sm text-[#4B5565] mt-2 line-clamp-2">
                     {ev.description}
                   </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-slate-600">
+                <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-[#4B5565] tabular-nums">
                   <div className="flex items-center gap-1.5">
-                    <CalendarDays className="w-3.5 h-3.5 text-[#0F1F5C]" />
+                    <CalendarDays className="w-4 h-4 text-[#6B7487]" strokeWidth={1.5} />
                     <span>{ev.event_date}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#0F1F5C]" />
+                    <Clock className="w-4 h-4 text-[#6B7487]" strokeWidth={1.5} />
                     <span>
                       {ev.start_time} - {ev.end_time} ({ev.hours_credit} hrs)
                     </span>
                   </div>
                   <div className="col-span-2 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-red-600" />
+                    <MapPin className="w-4 h-4 text-[#6B7487]" strokeWidth={1.5} />
                     <span>{ev.venue}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-slate-600">
-                  Signups: <strong>{ev.approved_signups}</strong> approved /{' '}
-                  <strong>{ev.pending_signups}</strong> pending
+              <div className="pt-3 border-t border-[#111827]/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-[#4B5565] tabular-nums">
+                  Signups: <strong className="font-medium text-[#111827]">{ev.approved_signups}</strong>{' '}
+                  approved &middot;{' '}
+                  <strong className="font-medium text-[#111827]">{ev.pending_signups}</strong> pending
                 </div>
 
                 {ev.canManage && (
@@ -313,7 +317,7 @@ export default function EventsManagePage() {
                     <select
                       value={ev.status}
                       onChange={(e) => handleStatusChange(ev, e.target.value)}
-                      className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold bg-white"
+                      className="rounded-lg border border-[#111827]/15 px-2 py-1 text-xs font-medium bg-white"
                     >
                       {STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -324,31 +328,31 @@ export default function EventsManagePage() {
                     <button
                       type="button"
                       onClick={() => openSignupsModal(ev)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#ECEFF4] hover:bg-slate-200 text-[#111827] text-xs font-medium cursor-pointer transition-colors duration-150"
                     >
-                      <Users className="w-3.5 h-3.5" /> Signups
+                      <Users className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Signups
                     </button>
                     <Link
                       to={`${rolePrefix}/events/${ev.id}/live`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium transition-colors duration-150"
                     >
-                      <QrCode className="w-3.5 h-3.5" /> Live &amp; Attendance
+                      <QrCode className="w-4 h-4" strokeWidth={1.5} /> Live &amp; Attendance
                     </Link>
                     <button
                       type="button"
                       onClick={() => openEditModal(ev)}
-                      className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer"
+                      className="p-1.5 rounded-lg border border-[#111827]/15 text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
                       title="Edit"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(ev)}
-                      className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                      className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors duration-150"
                       title="Delete"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 )}
@@ -360,18 +364,18 @@ export default function EventsManagePage() {
 
       {/* Create/Edit Event Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-              <h2 className="text-lg font-extrabold text-[#0F1F5C]">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-[0_8px_24px_rgba(17,24,39,0.12)] border border-[#111827]/10 p-6">
+            <div className="flex items-center justify-between border-b border-[#111827]/10 pb-3 mb-4">
+              <h2 className="text-lg font-semibold text-[#111827]">
                 {editingId ? 'Edit Event' : 'Create New NSS Event'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-[#6B7487] hover:bg-[#ECEFF4] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
@@ -510,21 +514,23 @@ export default function EventsManagePage() {
 
       {/* Signups Management Modal */}
       {signupsModalEvent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-[0_8px_24px_rgba(17,24,39,0.12)] border border-[#111827]/10 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#111827]/10 pb-3">
               <div>
-                <h2 className="text-lg font-extrabold text-[#0F1F5C]">
+                <h2 className="text-lg font-semibold text-[#111827]">
                   Signups — {signupsModalEvent.title}
                 </h2>
-                <p className="text-xs text-slate-500">{signups.length} volunteer signups</p>
+                <p className="text-xs text-[#6B7487] tabular-nums">
+                  {signups.length} volunteer signups
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSignupsModalEvent(null)}
-                className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-[#6B7487] hover:bg-[#ECEFF4] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
@@ -551,7 +557,7 @@ export default function EventsManagePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                  <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
                     <th className="py-2 px-3">
                       <input
                         type="checkbox"

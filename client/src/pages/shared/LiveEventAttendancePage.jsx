@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   Play,
-  QrCode,
   RefreshCw,
   Square,
   UserCheck
@@ -140,21 +139,21 @@ export default function LiveEventAttendancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/10 pb-5">
         <div>
           <Link
             to={`${rolePrefix}/events`}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#0F1F5C] hover:underline mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F1F5C] hover:underline mb-1.5"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Events
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Events
           </Link>
-          <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
-            <QrCode className="w-6 h-6" /> Live Attendance — {event?.title || `Event #${id}`}
+          <h1 className="text-2xl font-semibold text-[#111827]">
+            Live Attendance — {event?.title || `Event #${id}`}
           </h1>
           {event && (
-            <p className="text-xs sm:text-sm text-slate-600">
-              {event.event_date} &bull; {event.start_time}-{event.end_time} &bull; {event.venue}{' '}
-              &bull; <strong>{event.hours_credit} hrs credit</strong>
+            <p className="text-xs sm:text-sm text-[#4B5565] tabular-nums mt-1">
+              {event.event_date} &middot; {event.start_time}-{event.end_time} &middot; {event.venue}{' '}
+              &middot; <strong className="font-medium text-[#111827]">{event.hours_credit} hrs credit</strong>
             </p>
           )}
         </div>
@@ -164,66 +163,67 @@ export default function LiveEventAttendancePage() {
             <button
               type="button"
               onClick={() => toggleLiveStatus('live')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
             >
-              <Play className="w-4 h-4" /> Go Live for Check-in
+              <Play className="w-4 h-4" strokeWidth={1.5} /> Go Live for Check-in
             </button>
           ) : (
             <button
               type="button"
               onClick={() => toggleLiveStatus('closed')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
             >
-              <Square className="w-4 h-4" /> Close Event
+              <Square className="w-4 h-4" strokeWidth={1.5} /> Close Event
             </button>
           )}
           <a
             href={`/api/events/${id}/attendance/export`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#111827]/15 bg-white text-[#111827] text-xs font-medium hover:bg-[#ECEFF4] transition-colors duration-150"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-700" /> Export Attendance Excel
+            <FileSpreadsheet className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Export Attendance Excel
           </a>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
       {notice && (
-        <div className="rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
           <span>{notice}</span>
         </div>
       )}
 
       {/* Live QR & 6-Digit Code Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col md:flex-row items-center gap-6">
-        <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 flex flex-col md:flex-row items-center gap-6">
+        <div className="shrink-0 bg-[#F5F7FA] border border-[#111827]/10 rounded-xl p-3">
           {qrDataUrl ? (
-            <img src={qrDataUrl} alt="Live Check-in QR Code" className="w-52 h-52 object-contain" />
+            <img src={qrDataUrl} alt="Live Check-in QR Code" className="w-48 h-48 object-contain" />
           ) : (
-            <div className="w-52 h-52 flex items-center justify-center text-xs text-slate-400">
-              Loading QR...
+            <div className="w-48 h-48 flex items-center justify-center text-xs text-[#6B7487]">
+              Loading QR
             </div>
           )}
         </div>
 
         <div className="flex-1 text-center md:text-left space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-blue-50 text-[#0F1F5C]">
-            Event Status: {event?.status || '...'}
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium capitalize bg-[#ECEFF4] text-[#0F1F5C]">
+            {isLive && <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />}
+            Status: {event?.status || '...'}
           </div>
-          <h2 className="text-lg font-extrabold text-slate-900">
-            Rotating Attendance Code (Refreshes every 60s)
+          <h2 className="text-lg font-semibold text-[#111827]">
+            Rotating Attendance Code (60s window)
           </h2>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
-            <div className="px-6 py-3 rounded-xl bg-[#0F1F5C] text-white text-3xl font-black tracking-[0.35em]">
+            <div className="px-5 py-3 rounded-xl bg-[#0F1F5C] text-white text-3xl font-mono tabular-nums font-semibold tracking-[0.25em]">
               {code || '------'}
             </div>
-            <div className="text-sm text-slate-600">
-              Rotates in <strong className="text-red-700">{secondsLeft}s</strong>
+            <div className="text-sm text-[#4B5565] tabular-nums">
+              Rotates in <strong className="font-semibold text-[#B91C1C]">{secondsLeft}s</strong>
             </div>
           </div>
           <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
@@ -233,81 +233,83 @@ export default function LiveEventAttendancePage() {
                 loadToken();
                 loadAttendance();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#111827]/15 text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Refresh Code &amp; List
+              <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Code &amp; List
             </button>
           </div>
         </div>
       </div>
 
       {/* Approved Signups & Attendance Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="font-extrabold text-[#0F1F5C] flex items-center gap-2">
-            <UserCheck className="w-4 h-4" /> Approved Volunteers ({rows.length})
+      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#111827]/10 flex items-center justify-between">
+          <h3 className="font-semibold text-[#111827] text-sm flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Approved Volunteers (
+            <span className="tabular-nums">{rows.length}</span>)
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b text-xs uppercase text-slate-500">
+              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
                 <th className="py-3 px-4">Volunteer</th>
-                <th className="py-3 px-4">Unit / Dept</th>
+                <th className="py-3 px-4">Unit / Department</th>
                 <th className="py-3 px-4">Check-in</th>
                 <th className="py-3 px-4">Verification</th>
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#111827]/8">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-500">
-                    Loading attendance...
+                  <td colSpan={5} className="py-8 text-center text-[#6B7487]">
+                    Loading attendance
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-500">
-                    No approved volunteer sign-ups for this event yet.
+                  <td colSpan={5} className="py-8 text-center text-[#6B7487]">
+                    No approved volunteer sign-ups for this event yet
                   </td>
                 </tr>
               ) : (
                 rows.map((r) => (
-                  <tr key={r.volunteer_id} className="hover:bg-slate-50/60">
+                  <tr key={r.volunteer_id} className="hover:bg-[#F5F7FA]/60">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{r.volunteer_name}</div>
-                      <div className="text-xs text-slate-500">
-                        {r.reg_code} &bull; Total Hours: <strong>{r.total_hours}</strong>
+                      <div className="font-medium text-[#111827]">{r.volunteer_name}</div>
+                      <div className="text-xs text-[#6B7487] tabular-nums">
+                        <span className="font-mono">{r.reg_code}</span> &middot; Total Hours:{' '}
+                        <strong className="font-medium text-[#111827]">{r.total_hours}</strong>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs">
-                      <span className="font-bold text-[#0F1F5C]">{r.unit_number}</span> &bull;{' '}
-                      {r.department}
+                    <td className="py-3 px-4 text-xs text-[#4B5565]">
+                      <span className="font-mono font-medium text-[#0F1F5C]">{r.unit_number}</span>{' '}
+                      &middot; {r.department}
                     </td>
-                    <td className="py-3 px-4 text-xs">
+                    <td className="py-3 px-4 text-xs tabular-nums">
                       {r.checkin_time ? (
                         <div>
-                          <span className="font-semibold text-emerald-700 uppercase">{r.method}</span>{' '}
-                          <div className="text-slate-500">
+                          <span className="font-medium text-emerald-700 uppercase">{r.method}</span>
+                          <div className="text-[#6B7487]">
                             {new Date(r.checkin_time).toLocaleString('en-IN')}
                           </div>
                         </div>
                       ) : (
-                        <span className="text-slate-400">Not checked in</span>
+                        <span className="text-[#6B7487]">Not checked in</span>
                       )}
                     </td>
                     <td className="py-3 px-4">
                       {r.verified ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium tabular-nums">
                           Verified (+{event?.hours_credit}h)
                         </span>
                       ) : r.attendance_id ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
                           Unverified
                         </span>
                       ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-[#F5F7FA] border border-[#111827]/10 text-[#6B7487] text-xs font-medium">
                           Absent
                         </span>
                       )}
@@ -317,7 +319,7 @@ export default function LiveEventAttendancePage() {
                         <button
                           type="button"
                           onClick={() => handleManualMark(r.volunteer_id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium cursor-pointer transition-colors duration-150"
                         >
                           Mark &amp; Verify
                         </button>
@@ -325,7 +327,7 @@ export default function LiveEventAttendancePage() {
                         <button
                           type="button"
                           onClick={() => handleVerifyToggle(r.attendance_id, false)}
-                          className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-medium cursor-pointer transition-colors duration-150"
                         >
                           Unverify
                         </button>
@@ -333,7 +335,7 @@ export default function LiveEventAttendancePage() {
                         <button
                           type="button"
                           onClick={() => handleVerifyToggle(r.attendance_id, true)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
                         >
                           Verify Hours
                         </button>

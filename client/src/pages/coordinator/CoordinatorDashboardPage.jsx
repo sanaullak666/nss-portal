@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Clock, FileSpreadsheet, ShieldCheck, Users } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -28,8 +28,8 @@ export default function CoordinatorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-slate-500">
-        Loading {user?.unit_number} analytics...
+      <div className="py-16 text-center text-sm text-[#6B7487]">
+        Loading {user?.unit_number} analytics
       </div>
     );
   }
@@ -38,62 +38,61 @@ export default function CoordinatorDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#0F1F5C] to-[#172E7C] text-white rounded-2xl p-6 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111827]/10 pb-5">
         <div>
-          <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-            Unit Coordinator &bull; {user?.unit_number}
-          </div>
-          <h1 className="text-2xl font-extrabold mt-1">Welcome, {user?.name}</h1>
-          <p className="text-xs sm:text-sm text-blue-100 mt-1">
-            Scoped analytics &amp; operations for <strong>{user?.unit_number}</strong>
+          <h1 className="text-2xl font-semibold text-[#111827]">
+            {user?.unit_number} Overview
+          </h1>
+          <p className="text-sm text-[#4B5565] mt-1">
+            Unit Coordinator &middot; {user?.name}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <a
             href="/api/exports/volunteer-hours"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#0F1F5C] text-xs font-bold shadow hover:bg-slate-100"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#111827]/15 text-[#111827] text-xs font-medium hover:bg-[#ECEFF4] transition-colors duration-150"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-700" /> Unit Hours Excel
+            <FileSpreadsheet className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Unit Hours Excel
           </a>
           <a
             href="/api/exports/unit-report"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-[#0F1F5C] text-xs font-bold shadow hover:bg-amber-300"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium transition-colors duration-150"
           >
-            <FileSpreadsheet className="w-4 h-4" /> Unit Report Excel
+            <FileSpreadsheet className="w-4 h-4" strokeWidth={1.5} /> Unit Report Excel
           </a>
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>UNIT REGISTRATIONS</span>
-            <Users className="w-4 h-4 text-[#0F1F5C]" />
+        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
+          <div className="text-xs font-medium text-[#6B7487]">Unit registrations</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#111827] mt-1.5">
+            {stats.totalRegistrations || 0}
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalRegistrations || 0}</div>
+          <div className="text-xs text-[#6B7487] mt-1">Total applications</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>UNIT VOLUNTEERS</span>
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
+          <div className="text-xs font-medium text-[#6B7487]">Unit volunteers</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#111827] mt-1.5">
+            {stats.totalVolunteers || 0}
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalVolunteers || 0}</div>
+          <div className="text-xs text-[#6B7487] mt-1">Active roster</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>UNIT SERVICE HOURS</span>
-            <Clock className="w-4 h-4 text-amber-600" />
+        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
+          <div className="text-xs font-medium text-[#6B7487]">Unit service hours</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#111827] mt-1.5">
+            {stats.totalHours || 0}
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalHours || 0}</div>
+          <div className="text-xs text-[#6B7487] mt-1">Verified hours</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>EVENTS / CERTS</span>
-            <CalendarDays className="w-4 h-4 text-red-600" />
+        <div className="bg-white rounded-xl border border-[#111827]/10 p-5 shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
+          <div className="text-xs font-medium text-[#6B7487]">Events &amp; certificates</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#111827] mt-1.5">
+            {stats.totalEvents || 0}
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-1">
-            {stats.totalEvents || 0} / {stats.totalCertificates || 0}
+          <div className="text-xs text-[#6B7487] tabular-nums mt-1">
+            {stats.totalCertificates || 0} certificates issued
           </div>
         </div>
       </div>

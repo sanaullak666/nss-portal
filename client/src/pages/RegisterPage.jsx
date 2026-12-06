@@ -272,49 +272,49 @@ export default function RegisterPage() {
   const hasDuplicateError = errors.some((e) => e.msg && e.msg.toLowerCase().includes('already exists'));
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-      <div className="bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
-        {/* Brand Header */}
-        <div className="bg-gradient-to-r from-[#0F1F5C] via-[#172E7C] to-[#0F1F5C] px-6 py-8 text-center text-white">
-          <div className="flex items-center justify-center gap-4 mb-4">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 overflow-hidden">
+        {/* Institutional Header */}
+        <div className="bg-[#0F1F5C] px-6 py-7 text-center text-white border-b border-[#111827]/10">
+          <div className="flex items-center justify-center gap-3 mb-4">
             <img
               src="/images/pondilogo.png"
               alt="Pondicherry University Logo"
-              className="h-12 sm:h-14 w-auto object-contain bg-white rounded-lg p-1 shadow"
+              className="h-12 w-auto object-contain bg-white rounded-md p-1"
             />
             <img
               src="/images/40yearslogo.jpg"
               alt="40 Years Celebration Logo"
-              className="h-12 sm:h-14 w-auto object-contain rounded-lg shadow"
+              className="h-12 w-auto object-contain rounded-md"
             />
             <img
               src="/images/nsslogo.jpg"
               alt="NSS Logo"
-              className="h-12 sm:h-14 w-12 sm:w-14 object-contain rounded-full bg-white p-0.5 shadow"
+              className="h-12 w-12 object-contain rounded-full bg-white p-0.5"
             />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            NSS Volunteer Registration Portal 2026
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+            NSS Volunteer Registration 2026
           </h1>
-          <p className="text-blue-100 text-sm mt-1">
-            National Service Scheme &bull; Pondicherry University Wing
+          <p className="text-slate-200 text-sm mt-1">
+            National Service Scheme &middot; Pondicherry University Wing
           </p>
-          <span className="inline-block mt-3 px-4 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold tracking-widest uppercase">
-            &ldquo;Not Me, But You&rdquo;
+          <span className="inline-block mt-3 px-3 py-1 rounded-md bg-white/10 border border-white/15 text-slate-100 text-xs font-medium">
+            Not Me, But You
           </span>
         </div>
 
         <div className="p-6 sm:p-8">
           {generalError && (
-            <div className="mb-6 rounded-xl border-l-4 border-red-600 bg-red-50 p-4 text-red-800 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-600" />
+            <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" strokeWidth={1.5} />
               <div className="text-sm font-medium">{generalError}</div>
             </div>
           )}
 
           {errors.length > 0 && (
-            <div className="mb-6 rounded-xl border-l-4 border-red-600 bg-red-50 p-4 text-red-900">
-              <p className="font-bold text-sm mb-2">Please fix the following validation errors:</p>
+            <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900">
+              <p className="font-semibold text-sm mb-2">Please fix the following validation errors:</p>
               <ul className="list-disc pl-5 text-sm space-y-1">
                 {errors.map((err, idx) => (
                   <li key={`${err.param}-${idx}`}>{err.msg}</li>
@@ -323,32 +323,31 @@ export default function RegisterPage() {
               {hasDuplicateError && (
                 <div className="mt-3 pt-3 border-t border-red-200 text-xs sm:text-sm">
                   Already registered?{' '}
-                  <Link to="/track-registration" className="font-bold underline text-red-800">
+                  <Link to="/track-registration" className="font-semibold underline text-red-800">
                     Check your status on the Track Registration Page
                   </Link>
-                  .
                 </div>
               )}
             </div>
           )}
 
           {!acceptingRegistrations ? (
-            <div className="text-center py-10 px-4 bg-slate-50 rounded-xl border border-slate-200">
-              <div className="w-14 h-14 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4">
-                <Lock className="w-7 h-7" />
+            <div className="text-center py-10 px-4 bg-[#F5F7FA] rounded-xl border border-[#111827]/10">
+              <div className="w-12 h-12 mx-auto rounded-lg bg-red-50 text-red-600 border border-red-200 flex items-center justify-center mb-4">
+                <Lock className="w-5 h-5" strokeWidth={1.5} />
               </div>
-              <h2 className="text-xl font-extrabold text-[#0F1F5C] mb-2">
+              <h2 className="text-xl font-semibold text-[#111827] mb-2">
                 Volunteer Registrations Are Currently Closed
               </h2>
-              <p className="text-slate-600 text-sm max-w-md mx-auto mb-6">
+              <p className="text-[#4B5565] text-sm max-w-md mx-auto mb-6">
                 The NSS Volunteer Registration Portal is currently not accepting new applications.
                 For any queries, please contact your respective NSS Programme Officer.
               </p>
               <Link
                 to="/track-registration"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-semibold hover:bg-[#172E7C] transition"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-medium hover:bg-[#172E7C] transition-colors duration-150"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-4 h-4" strokeWidth={1.5} />
                 Track Existing Application
               </Link>
             </div>
@@ -356,8 +355,8 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit} noValidate className="space-y-8">
               {/* SECTION 1: Personal Information */}
               <section>
-                <h2 className="text-base font-extrabold text-[#0F1F5C] border-b border-slate-200 pb-2 mb-4 flex items-center gap-2">
-                  <UserCheck className="w-4 h-4 text-red-600" />
+                <h2 className="text-base font-semibold text-[#111827] border-b border-[#111827]/10 pb-2 mb-4 flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} />
                   Personal Information
                 </h2>
 
@@ -567,7 +566,7 @@ export default function RegisterPage() {
 
               {/* SECTION 2: Academic Information */}
               <section>
-                <h2 className="text-base font-extrabold text-[#0F1F5C] border-b border-slate-200 pb-2 mb-4">
+                <h2 className="text-base font-semibold text-[#111827] border-b border-[#111827]/10 pb-2 mb-4">
                   Academic Information &amp; Unit Assignment
                 </h2>
 
@@ -657,7 +656,7 @@ export default function RegisterPage() {
 
               {/* SECTION 3: Address Information */}
               <section>
-                <h2 className="text-base font-extrabold text-[#0F1F5C] border-b border-slate-200 pb-2 mb-4">
+                <h2 className="text-base font-semibold text-[#111827] border-b border-[#111827]/10 pb-2 mb-4">
                   Address Information
                 </h2>
 
@@ -712,7 +711,7 @@ export default function RegisterPage() {
 
               {/* SECTION 4: Language Proficiency */}
               <section>
-                <h2 className="text-base font-extrabold text-[#0F1F5C] border-b border-slate-200 pb-2 mb-4">
+                <h2 className="text-base font-semibold text-[#111827] border-b border-[#111827]/10 pb-2 mb-4">
                   Language Proficiency
                 </h2>
                 <label className="block text-xs font-bold text-slate-700 mb-2">
@@ -742,7 +741,7 @@ export default function RegisterPage() {
 
               {/* SECTION 5: NSS Experience, Media Roles & Leadership */}
               <section>
-                <h2 className="text-base font-extrabold text-[#0F1F5C] border-b border-slate-200 pb-2 mb-4">
+                <h2 className="text-base font-semibold text-[#111827] border-b border-[#111827]/10 pb-2 mb-4">
                   NSS History, Media Roles &amp; Leadership Interest
                 </h2>
 
@@ -774,7 +773,7 @@ export default function RegisterPage() {
                         <label className="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-dashed border-[#0F1F5C]/50 bg-blue-50/40 text-xs sm:text-sm text-[#0F1F5C] font-medium cursor-pointer hover:bg-blue-50">
                           <Upload className="w-4 h-4 shrink-0" />
                           <span className="truncate">
-                            {certificateFile ? certificateFile.name : 'Choose PDF / JPG / PNG (<= 150 KB)'}
+                            {certificateFile ? certificateFile.name : 'Choose file (PDF, JPG, PNG · max 150 KB)'}
                           </span>
                           <input
                             id="certificate"
@@ -892,9 +891,9 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white font-bold text-base shadow-md transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-6 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white font-medium text-sm transition-colors duration-150 cursor-pointer"
               >
-                <CheckCircle2 className="w-5 h-5" />
+                <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                 {submitting ? 'Submitting Application...' : 'Submit NSS Volunteer Application'}
               </button>
             </form>

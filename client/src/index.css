@@ -1,11 +1,26 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f5f7fa;
+    color: #111827;
   }
 
   h1, h2, h3, h4 {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  button, a, input, select, textarea {
+    transition-timing-function: var(--ease-standard);
   }
 }

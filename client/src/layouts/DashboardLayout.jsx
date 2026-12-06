@@ -58,24 +58,31 @@ export default function DashboardLayout() {
   };
 
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+    `flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors duration-150 ${
       isActive
-        ? 'bg-amber-400 text-[#0F1F5C] shadow-sm'
-        : 'text-slate-200 hover:bg-white/10 hover:text-white'
+        ? 'bg-white/12 text-white border-l-2 border-amber-300'
+        : 'text-slate-300 hover:bg-white/8 hover:text-white'
     }`;
+
+  const roleLabel =
+    user?.role === 'admin'
+      ? 'Administrator'
+      : user?.role === 'coordinator'
+      ? 'Unit Coordinator'
+      : 'Volunteer';
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-blue-900/60 flex items-center gap-3">
-        <div className="flex items-center gap-1 bg-white p-1 rounded-lg shrink-0">
-          <img src="/images/pondilogo.png" alt="PU" className="h-7 w-auto" />
-          <img src="/images/nsslogo.jpg" alt="NSS" className="h-7 w-7 rounded-full" />
+      <div className="p-4 border-b border-white/10 flex items-center gap-3">
+        <div className="flex items-center gap-1 bg-white p-1 rounded-md shrink-0">
+          <img src="/images/pondilogo.png" alt="PU" className="h-6 w-auto" />
+          <img src="/images/nsslogo.jpg" alt="NSS" className="h-6 w-6 rounded-full" />
         </div>
         <div className="min-w-0">
-          <div className="text-sm font-extrabold text-white truncate">PU NSS Portal</div>
-          <div className="text-[11px] uppercase tracking-wider text-amber-300 font-bold">
-            {user?.role}
-            {user?.unit_number ? ` • ${user.unit_number}` : ''}
+          <div className="text-sm font-semibold text-white truncate">PU NSS Portal</div>
+          <div className="text-xs text-slate-300 truncate">
+            {roleLabel}
+            {user?.unit_number ? ` · ${user.unit_number}` : ''}
           </div>
         </div>
       </div>
@@ -90,16 +97,16 @@ export default function DashboardLayout() {
               className={linkClass}
               onClick={() => setSidebarOpen(false)}
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
+              <Icon className="w-4 h-4 shrink-0 opacity-85" strokeWidth={1.5} />
+              <span className="truncate">{item.label}</span>
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="p-3 border-t border-blue-900/60 space-y-1.5">
-        <div className="px-3 py-2 rounded-lg bg-white/5 text-xs">
-          <div className="font-bold text-white truncate">{user?.name}</div>
+      <div className="p-3 border-t border-white/10 space-y-1">
+        <div className="px-3 py-2 rounded-lg bg-white/5 text-xs mb-1">
+          <div className="font-medium text-white truncate">{user?.name}</div>
           <div className="text-slate-300 truncate">{user?.email}</div>
         </div>
         <NavLink
@@ -107,15 +114,15 @@ export default function DashboardLayout() {
           className={linkClass}
           onClick={() => setSidebarOpen(false)}
         >
-          <KeyRound className="w-4 h-4 shrink-0" />
+          <KeyRound className="w-4 h-4 shrink-0 opacity-85" strokeWidth={1.5} />
           <span>Change Password</span>
         </NavLink>
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-200 hover:bg-red-500/20 hover:text-white transition cursor-pointer"
+          className="w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium text-red-200 hover:bg-red-500/20 hover:text-white transition-colors duration-150 cursor-pointer"
         >
-          <LogOut className="w-4 h-4 shrink-0" />
+          <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <span>Sign Out</span>
         </button>
       </div>
@@ -123,9 +130,9 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-100">
+    <div className="min-h-screen flex bg-[#F5F7FA] text-[#111827]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 bg-[#0F1F5C] text-white shrink-0 shadow-xl">
+      <aside className="hidden lg:block w-64 bg-[#0F1F5C] text-white shrink-0 border-r border-[#111827]/10">
         <div className="sticky top-0 h-screen">
           <SidebarContent />
         </div>
@@ -138,14 +145,14 @@ export default function DashboardLayout() {
             className="fixed inset-0 bg-slate-900/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative w-72 max-w-[80vw] bg-[#0F1F5C] text-white h-full z-10 shadow-2xl">
+          <aside className="relative w-72 max-w-xs bg-[#0F1F5C] text-white h-full z-10 shadow-[0_8px_24px_rgba(17,24,39,0.2)]">
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
               className="absolute top-3 right-3 p-1.5 rounded-lg text-slate-300 hover:bg-white/10"
               aria-label="Close sidebar"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
             <SidebarContent />
           </aside>
@@ -154,18 +161,18 @@ export default function DashboardLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="lg:hidden sticky top-0 z-30 bg-[#0F1F5C] text-white px-4 h-14 flex items-center justify-between shadow">
+        <header className="lg:hidden sticky top-0 z-30 bg-[#0F1F5C] text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             className="p-2 rounded-lg hover:bg-white/10"
             aria-label="Open menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" strokeWidth={1.5} />
           </button>
-          <span className="font-bold text-sm truncate">
-            PU NSS ({user?.role?.toUpperCase()}
-            {user?.unit_number ? ` - ${user.unit_number}` : ''})
+          <span className="font-medium text-sm truncate">
+            PU NSS &middot; {roleLabel}
+            {user?.unit_number ? ` · ${user.unit_number}` : ''}
           </span>
           <button
             type="button"
@@ -173,11 +180,11 @@ export default function DashboardLayout() {
             className="p-2 rounded-lg hover:bg-white/10 text-red-200"
             aria-label="Sign out"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>

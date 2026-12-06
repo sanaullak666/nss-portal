@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Award, CheckCircle2, Download, Mail, Settings } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Mail, Settings } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -114,38 +114,38 @@ export default function CertificatesManagePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#0F1F5C] flex items-center gap-2">
-          <Award className="w-6 h-6" /> Certificates Issuance &amp; Verification
+      <div className="border-b border-[#111827]/10 pb-5">
+        <h1 className="text-2xl font-semibold text-[#111827]">
+          Certificates Issuance &amp; Verification
         </h1>
-        <p className="text-sm text-slate-600">
-          Bulk issue event and completion certificates and email PDFs to volunteers.
+        <p className="text-sm text-[#4B5565] mt-1">
+          Issue event and completion certificates and email PDFs to volunteers
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
       {notice && (
-        <div className="rounded-xl bg-emerald-50 border-l-4 border-emerald-600 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
           <span>{notice}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bulk Event Certificates */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <h2 className="text-base font-extrabold text-[#0F1F5C]">
+        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#111827]">
             Bulk Issue Event Certificates
           </h2>
           <select
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
+            className="w-full rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm bg-white"
           >
             {data.events.length === 0 ? (
               <option value="">No events available</option>
@@ -157,7 +157,7 @@ export default function CertificatesManagePage() {
               ))
             )}
           </select>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#4B5565] cursor-pointer">
             <input
               type="checkbox"
               checked={sendEmail}
@@ -169,26 +169,26 @@ export default function CertificatesManagePage() {
             type="button"
             disabled={issuing || !selectedEventId}
             onClick={handleBulkIssueEvent}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
           >
             {issuing ? 'Processing...' : 'Issue Event Certificates (Verified Attendees)'}
           </button>
         </div>
 
         {/* Completion Certificates + Admin Hours Setting */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <h2 className="text-base font-extrabold text-[#0F1F5C]">
+        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-6 space-y-4">
+          <h2 className="text-base font-semibold text-[#111827] tabular-nums">
             Completion Certificates ({data.completionEligibleCount} Eligible)
           </h2>
-          <p className="text-xs text-slate-600">
-            Volunteers reaching <strong>{data.requiredHours} verified hours</strong> qualify for the
+          <p className="text-xs text-[#4B5565]">
+            Volunteers reaching <strong className="font-medium text-[#111827]">{data.requiredHours} verified hours</strong> qualify for the
             official completion certificate.
           </p>
           <button
             type="button"
             disabled={issuing}
             onClick={handleBulkIssueCompletion}
-            className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
           >
             {issuing ? 'Processing...' : 'Issue Eligible Completion Certificates'}
           </button>
@@ -196,21 +196,21 @@ export default function CertificatesManagePage() {
           {isAdmin && (
             <form
               onSubmit={handleSaveRequiredHours}
-              className="pt-4 border-t border-slate-100 flex items-center gap-2"
+              className="pt-4 border-t border-[#111827]/10 flex items-center gap-2"
             >
-              <Settings className="w-4 h-4 text-slate-500 shrink-0" />
-              <label className="text-xs font-bold text-slate-700 shrink-0">Required Hours:</label>
+              <Settings className="w-4 h-4 text-[#6B7487] shrink-0" strokeWidth={1.5} />
+              <label className="text-xs font-medium text-[#4B5565] shrink-0">Required Hours:</label>
               <input
                 type="number"
                 min="1"
                 max="1000"
                 value={reqHoursInput}
                 onChange={(e) => setReqHoursInput(e.target.value)}
-                className="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                className="w-24 rounded-lg border border-[#111827]/15 px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#111827] hover:bg-slate-800 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
               >
                 Save
               </button>
@@ -220,14 +220,14 @@ export default function CertificatesManagePage() {
       </div>
 
       {/* Issued Certificates Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 font-extrabold text-[#0F1F5C]">
+      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm tabular-nums">
           Issued Certificates ({data.certificates.length})
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b text-xs uppercase text-slate-500">
+              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
                 <th className="py-3 px-4">Code</th>
                 <th className="py-3 px-4">Volunteer</th>
                 <th className="py-3 px-4">Type / Event</th>
@@ -235,51 +235,51 @@ export default function CertificatesManagePage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#111827]/8">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-500">
-                    Loading...
+                  <td colSpan={5} className="py-8 text-center text-[#6B7487]">
+                    Loading certificates
                   </td>
                 </tr>
               ) : data.certificates.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-500">
-                    No certificates issued yet.
+                  <td colSpan={5} className="py-8 text-center text-[#6B7487]">
+                    No certificates issued yet
                   </td>
                 </tr>
               ) : (
                 data.certificates.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-3 px-4 font-mono text-xs font-bold text-[#0F1F5C]">
+                  <tr key={c.id} className="hover:bg-[#F5F7FA]/60">
+                    <td className="py-3 px-4 font-mono text-xs font-medium text-[#0F1F5C] tabular-nums">
                       {c.verification_code}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{c.volunteer_name}</div>
-                      <div className="text-xs text-slate-500">
-                        {c.unit_number} &bull; {c.reg_code}
+                      <div className="font-medium text-[#111827]">{c.volunteer_name}</div>
+                      <div className="text-xs text-[#6B7487] font-mono">
+                        {c.unit_number} &middot; {c.reg_code}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs">
-                      <span className="uppercase font-bold text-emerald-700">{c.type}</span>
+                    <td className="py-3 px-4 text-xs text-[#4B5565]">
+                      <span className="capitalize font-medium text-emerald-700">{c.type}</span>
                       {c.event_title ? ` — ${c.event_title}` : ''}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-500">
+                    <td className="py-3 px-4 text-xs text-[#6B7487] tabular-nums">
                       {String(c.issued_on).slice(0, 10)}
                     </td>
                     <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                       <a
                         href={`/api/certificates/${c.id}/download`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-700 text-white text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#B91C1C] hover:bg-red-800 text-white text-xs font-medium transition-colors duration-150"
                       >
-                        <Download className="w-3.5 h-3.5" /> PDF
+                        <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
                       </a>
                       <button
                         type="button"
                         onClick={() => handleEmailSingle(c.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#111827]/15 text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
                       >
-                        <Mail className="w-3.5 h-3.5" /> Email
+                        <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
                       </button>
                     </td>
                   </tr>
