@@ -92,18 +92,18 @@ export default function TrackPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-6 sm:p-8">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+      <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-6 sm:p-8">
         <div className="text-center mb-6">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <img src="/images/pondilogo.png" alt="Pondicherry University" className="h-10 w-auto" />
-            <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-10 w-auto rounded" />
-            <img src="/images/nsslogo.jpg" alt="NSS" className="h-10 w-10 rounded-full" />
+          <div className="inline-flex items-center justify-center gap-3 mb-4 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <img src="/images/pondilogo.png" alt="Pondicherry University" className="h-9 w-auto" />
+            <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-9 w-auto rounded" />
+            <img src="/images/nsslogo.jpg" alt="NSS" className="h-9 w-9 rounded-full" />
           </div>
-          <h1 className="text-2xl font-semibold text-[#111827]">
+          <h1 className="text-2xl font-bold text-[#0F172A]">
             Track Application Status
           </h1>
-          <p className="text-sm text-[#4B5565] mt-1">
+          <p className="text-sm text-[#475569] mt-1">
             Enter your Registration ID, University Register Number, Email, Mobile, or Aadhaar Number
           </p>
         </div>
@@ -115,12 +115,12 @@ export default function TrackPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Registration ID, reg no, email, or mobile"
             required
-            className="flex-1 rounded-lg border border-[#111827]/15 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/20 focus:border-[#0F1F5C]"
+            className="flex-1 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
           />
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
           >
             <Search className="w-4 h-4" strokeWidth={1.5} />
             {loading ? 'Searching...' : 'Search Application'}

@@ -6,41 +6,42 @@ export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinkClass = ({ isActive }) =>
-    `inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+    `inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
       isActive
-        ? 'bg-white/15 text-white'
-        : 'text-slate-200 hover:bg-white/10 hover:text-white'
+        ? 'bg-[#EEF2FF] text-[#0F1F5C]'
+        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FA] text-[#111827]">
-      <header className="sticky top-0 z-40 bg-[#0F1F5C] text-white border-b border-white/10">
+    <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#0F172A]">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0]">
+        <div className="h-[3px] w-full bg-[#0F1F5C]" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
             <Link to="/" className="flex items-center gap-3 min-w-0">
-              <div className="flex items-center gap-1.5 shrink-0 bg-white px-2 py-1 rounded-md">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <img
                   src="/images/pondilogo.png"
                   alt="Pondicherry University"
-                  className="h-7 w-auto object-contain"
+                  className="h-8 w-auto object-contain rounded-md border border-[#E2E8F0] p-0.5 bg-white"
                 />
                 <img
                   src="/images/nsslogo.jpg"
                   alt="NSS Logo"
-                  className="h-7 w-7 rounded-full object-contain"
+                  className="h-8 w-8 rounded-full object-contain border border-[#E2E8F0] bg-white"
                 />
               </div>
               <div className="truncate">
-                <div className="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">
+                <div className="text-sm sm:text-base font-semibold tracking-tight leading-tight text-[#0F172A]">
                   Pondicherry University NSS
                 </div>
-                <div className="text-xs text-slate-300">
-                  Not Me, But You
+                <div className="text-xs text-[#64748B]">
+                  Volunteer Management System &middot; Not Me, But You
                 </div>
               </div>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-1.5">
               <NavLink to="/" end className={navLinkClass}>
                 <FileText className="w-4 h-4" strokeWidth={1.5} />
                 Register
@@ -49,7 +50,16 @@ export default function PublicLayout() {
                 <Search className="w-4 h-4" strokeWidth={1.5} />
                 Track Status
               </NavLink>
-              <NavLink to="/login" className={navLinkClass}>
+              <NavLink
+                to="/login"
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                    isActive
+                      ? 'bg-[#091442] text-white'
+                      : 'bg-[#0F1F5C] text-white hover:bg-[#172E7C]'
+                  }`
+                }
+              >
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
                 Portal Login
               </NavLink>
@@ -58,7 +68,7 @@ export default function PublicLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="md:hidden p-2 rounded-lg text-slate-200 hover:bg-white/10 transition-colors duration-150"
+              className="md:hidden p-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
               aria-label="Toggle navigation"
             >
               {mobileOpen ? <X className="w-5 h-5" strokeWidth={1.5} /> : <Menu className="w-5 h-5" strokeWidth={1.5} />}
@@ -66,7 +76,7 @@ export default function PublicLayout() {
           </div>
 
           {mobileOpen && (
-            <div className="md:hidden pb-4 pt-2 border-t border-white/10 flex flex-col gap-1">
+            <div className="md:hidden pb-4 pt-2 border-t border-[#E2E8F0] flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 <FileText className="w-4 h-4" strokeWidth={1.5} />
                 Register
@@ -79,7 +89,11 @@ export default function PublicLayout() {
                 <Search className="w-4 h-4" strokeWidth={1.5} />
                 Track Status
               </NavLink>
-              <NavLink to="/login" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              <NavLink
+                to="/login"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium bg-[#0F1F5C] text-white hover:bg-[#172E7C] transition-colors duration-150"
+                onClick={() => setMobileOpen(false)}
+              >
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
                 Portal Login
               </NavLink>
@@ -92,13 +106,13 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="bg-white text-[#4B5565] border-t border-[#111827]/10 py-6 mt-auto">
+      <footer className="bg-white text-[#475565] border-t border-[#E2E8F0] py-6 mt-auto">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
           <div className="text-center sm:text-left">
-            <span className="font-medium text-[#111827]">National Service Scheme (NSS)</span> &middot;
+            <span className="font-medium text-[#0F172A]">National Service Scheme (NSS)</span> &middot;
             Pondicherry University, Kalapet, Puducherry 605014
           </div>
-          <div className="text-[#6B7487]">
+          <div className="text-[#64748B]">
             &copy; {new Date().getFullYear()} Pondicherry University NSS Wing
           </div>
         </div>

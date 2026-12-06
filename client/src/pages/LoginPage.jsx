@@ -77,33 +77,54 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 overflow-hidden">
-        <div className="bg-[#0F1F5C] px-6 py-6 text-center text-white">
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <img src="/images/pondilogo.png" alt="PU" className="h-9 w-auto bg-white rounded-md p-1" />
-            <img src="/images/nsslogo.jpg" alt="NSS" className="h-9 w-9 rounded-full bg-white p-0.5" />
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] overflow-hidden grid grid-cols-1 md:grid-cols-[5fr_6fr]">
+        {/* Left Institutional Brand Side */}
+        <div className="bg-[#091442] p-8 text-white flex flex-col justify-between gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2.5 bg-white px-2.5 py-1.5 rounded-xl">
+              <img src="/images/pondilogo.png" alt="PU" className="h-8 w-auto object-contain" />
+              <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-8 w-auto rounded object-contain" />
+              <img src="/images/nsslogo.jpg" alt="NSS" className="h-8 w-8 rounded-full object-contain" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              {otpStep ? 'Two-Factor Email Verification' : 'Pondicherry University NSS Portal'}
+            </h1>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              {otpStep
+                ? `Verification OTP sent to ${emailHint || 'your email'}`
+                : 'Unified sign-in for Administrators, Unit Programme Officers, and Selected Volunteers.'}
+            </p>
           </div>
-          <h1 className="text-xl font-semibold">
-            {otpStep ? 'Two-Factor Email Verification' : 'PU NSS Portal Login'}
-          </h1>
-          <p className="text-xs text-slate-300 mt-1">
-            {otpStep
-              ? `Verification OTP sent to ${emailHint || 'your email'}`
-              : 'Admin, Unit Coordinator & Volunteer Sign In'}
-          </p>
+
+          <div className="inline-flex items-center gap-2 self-start px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-xs font-medium text-slate-100">
+            <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
+            Protected by Email OTP 2FA
+          </div>
         </div>
 
-        <div className="p-6">
+        {/* Right Sign-In Form Side */}
+        <div className="p-6 sm:p-8 flex flex-col justify-center">
+          <div className="mb-6">
+            <h2 className="text-xl font-bold text-[#0F172A]">
+              {otpStep ? 'Enter Verification Code' : 'Sign in to your account'}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] mt-1">
+              {otpStep
+                ? 'Enter the 6-digit one-time code sent to your email.'
+                : 'Use your registered university email or coordinator username.'}
+            </p>
+          </div>
+
           {error && (
-            <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-start gap-2.5">
+            <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" strokeWidth={1.5} />
               <div>{error}</div>
             </div>
           )}
 
           {info && (
-            <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-800 flex items-start gap-2.5">
+            <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-800 flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" strokeWidth={1.5} />
               <div>{info}</div>
             </div>
@@ -112,11 +133,11 @@ export default function LoginPage() {
           {!otpStep ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="identifier">
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="identifier">
                   Email Address or Username
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#6B7487] absolute left-3 top-3" strokeWidth={1.5} />
+                  <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
                   <input
                     id="identifier"
                     type="text"
@@ -125,17 +146,17 @@ export default function LoginPage() {
                     placeholder="Email or username"
                     required
                     autoFocus
-                    className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/20 focus:border-[#0F1F5C]"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="password">
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="password">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#6B7487] absolute left-3 top-3" strokeWidth={1.5} />
+                  <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
                   <input
                     id="password"
                     type="password"
@@ -143,7 +164,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
                     required
-                    className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/20 focus:border-[#0F1F5C]"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
                   />
                 </div>
               </div>
@@ -151,28 +172,28 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+                className="w-full py-3 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
               >
-                {loading ? 'Signing in...' : 'Sign In'}
+                {loading ? 'Signing in...' : 'Sign In to NSS Portal'}
               </button>
 
               <div className="flex items-center justify-between text-xs pt-2">
-                <Link to="/forgot-password" className="font-medium text-[#0F1F5C] hover:underline">
+                <Link to="/forgot-password" className="font-semibold text-[#0F1F5C] hover:underline">
                   Forgot password?
                 </Link>
-                <Link to="/" className="text-[#6B7487] hover:text-[#111827]">
-                  Public Registration
+                <Link to="/" className="text-[#475569] hover:text-[#0F172A] font-medium">
+                  New volunteer? Register &rarr;
                 </Link>
               </div>
             </form>
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1" htmlFor="otp_code">
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="otp_code">
                   6-Digit Email OTP
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-[#6B7487] absolute left-3 top-3" strokeWidth={1.5} />
+                  <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
                   <input
                     id="otp_code"
                     type="text"
@@ -183,7 +204,7 @@ export default function LoginPage() {
                     placeholder="6-digit OTP"
                     required
                     autoFocus
-                    className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/20 focus:border-[#0F1F5C]"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
                   />
                 </div>
               </div>
@@ -191,7 +212,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+                className="w-full py-3 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
               >
                 {loading ? 'Verifying...' : 'Verify OTP & Sign In'}
               </button>
@@ -201,7 +222,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={loading}
-                  className="inline-flex items-center gap-1 font-medium text-[#0F1F5C] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#0F1F5C] hover:underline cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} /> Resend OTP
                 </button>
@@ -213,7 +234,7 @@ export default function LoginPage() {
                     setError('');
                     setInfo('');
                   }}
-                  className="text-[#6B7487] hover:text-[#111827] cursor-pointer"
+                  className="text-[#475569] hover:text-[#0F172A] cursor-pointer"
                 >
                   Use another account
                 </button>
