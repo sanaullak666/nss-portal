@@ -2,8 +2,9 @@ const ExcelJS = require('exceljs');
 const { maskAadhaar } = require('./crypto');
 
 async function exportRegistrationsToExcel(registrations, res) {
+  const year = new Date().getFullYear();
   const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('NSS Volunteers 2026');
+  const worksheet = workbook.addWorksheet(`NSS Volunteers ${year}`);
 
   worksheet.columns = [
     { header: 'S.No', key: 'sno', width: 8 },
@@ -111,31 +112,41 @@ async function exportRegistrationsToExcel(registrations, res) {
   });
 
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', 'attachment; filename="Pondicherry_University_NSS_Registrations_2026.xlsx"');
+  res.setHeader('Content-Disposition', `attachment; filename="Pondicherry_University_NSS_Registrations_${year}.xlsx"`);
 
   await workbook.xlsx.write(res);
   res.end();
 }
 
 async function exportStatusRegistrationsToExcel(registrations, status, res, unit = null) {
+  const year = new Date().getFullYear();
   const workbook = new ExcelJS.Workbook();
-  let sheetName = 'Volunteers 2026';
-  let headerColor = '0F2042';
-  let filename = 'NSS_Volunteers_2026.xlsx';
-
-  if (status === 'Selected') {
-    sheetName = 'Selected NSS Volunteers 2026';
-    headerColor = '16A34A';
-    filename = unit ? `Selected_NSS_Volunteers_${unit.replace(/[^a-zA-Z0-9_-]/g, '_')}_2026.xlsx` : 'Selected_NSS_Volunteers_2026.xlsx';
-  } else if (status === 'Rejected') {
-    sheetName = 'Rejected NSS Applicants 2026';
-    headerColor = 'DC2626';
-    filename = unit ? `Rejected_NSS_Volunteers_${unit.replace(/[^a-zA-Z0-9_-]/g, '_')}_2026.xlsx` : 'Rejected_NSS_Volunteers_2026.xlsx';
-  } else if (status === 'Active') {
-    sheetName = 'Active Under Review NSS 2026';
-    headerColor = '0284C7';
-    filename = unit ? `Active_Under_Review_NSS_Volunteers_${unit.replace(/[^a-zA-Z0-9_-]/g, '_')}_2026.xlsx` : 'Active_Under_Review_NSS_Volunteers_2026.xlsx';
-  }
+  const statusConfig = {
+    Selected: {
+      sheetName: `Selected NSS Volunteers ${year}`,
+      headerColor: '16A34A',
+      prefix: 'Selected_NSS_Volunteers'
+    },
+    Rejected: {
+      sheetName: `Rejected NSS Applicants ${year}`,
+      headerColor: 'DC2626',
+      prefix: 'Rejected_NSS_Volunteers'
+    },
+    Active: {
+      sheetName: `Active Under Review NSS ${year}`,
+      headerColor: '0284C7',
+      prefix: 'Active_Under_Review_NSS_Volunteers'
+    }
+  };
+  const cfg = statusConfig[status] || {
+    sheetName: `Volunteers ${year}`,
+    headerColor: '0F2042',
+    prefix: 'NSS_Volunteers'
+  };
+  const safeUnit = statusConfig[status] && unit ? `_${unit.replace(/[^a-zA-Z0-9_-]/g, '_')}` : '';
+  const sheetName = cfg.sheetName;
+  const headerColor = cfg.headerColor;
+  const filename = `${cfg.prefix}${safeUnit}_${year}.xlsx`;
 
   const worksheet = workbook.addWorksheet(sheetName);
 

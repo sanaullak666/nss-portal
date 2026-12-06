@@ -71,7 +71,7 @@ async function sendOTPEmail(toEmail, otpCode) {
         <p style="font-size: 0.85rem; color: #666666;">If you did not request this, please ignore this email.</p>
       </div>
       <div style="background-color: #f8f9fa; padding: 15px; text-align: center; font-size: 0.8rem; color: #888888; border-top: 1px solid #e0e0e0;">
-        &copy; 2026 National Service Scheme - Pondicherry University
+        &copy; ${new Date().getFullYear()} National Service Scheme - Pondicherry University
       </div>
     </div>
   `;
@@ -109,6 +109,10 @@ async function sendSelectionApprovalEmail(registration, options = {}) {
     return false;
   }
 
+  const currentYear = new Date().getFullYear();
+  const parsedYear = registration.created_at ? new Date(registration.created_at).getFullYear() : NaN;
+  const batchYear = Number.isFinite(parsedYear) ? parsedYear : currentYear;
+
   const htmlContent = `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
       <div style="background-color: #0F2042; color: #ffffff; padding: 25px 20px; text-align: center;">
@@ -126,7 +130,7 @@ async function sendSelectionApprovalEmail(registration, options = {}) {
         <p style="font-size: 16px; font-weight: 700; color: #0F2042; margin-top: 0;">Dear ${registration.applicant_name},</p>
         
         <p style="font-size: 15px; color: #334155;">
-          We are pleased to inform you that your application for the <strong>National Service Scheme (NSS)</strong> at Pondicherry University has been <strong>APPROVED & SELECTED</strong> for the 2026 Volunteer Batch!
+          We are pleased to inform you that your application for the <strong>National Service Scheme (NSS)</strong> at Pondicherry University has been <strong>APPROVED & SELECTED</strong> for the ${batchYear} Volunteer Batch!
         </p>
 
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; padding: 18px; border-radius: 8px; margin: 20px 0;">
@@ -184,7 +188,7 @@ async function sendSelectionApprovalEmail(registration, options = {}) {
       </div>
 
       <div style="background-color: #f1f5f9; padding: 14px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0;">
-        &copy; 2026 National Service Scheme - Pondicherry University. All rights reserved.
+        &copy; ${currentYear} National Service Scheme - Pondicherry University. All rights reserved.
       </div>
     </div>
   `;
@@ -193,7 +197,7 @@ async function sendSelectionApprovalEmail(registration, options = {}) {
     await transporter.sendMail({
       from: `"PU NSS Wing" <${gmailUser}>`,
       to: registration.email,
-      subject: `[PU NSS Wing] Congratulations! You are Selected as NSS Volunteer 2026 - ${registration.registration_id}`,
+      subject: `[PU NSS Wing] Congratulations! You are Selected as NSS Volunteer ${batchYear} - ${registration.registration_id}`,
       html: htmlContent
     });
 
@@ -284,7 +288,7 @@ async function sendLoginOTPEmail(toEmail, otpCode, username = 'Admin') {
         <p style="font-size: 0.85rem; color: #94a3b8;">If you did not initiate this login request, please secure your account immediately.</p>
       </div>
       <div style="background-color: #f8fafc; padding: 15px; text-align: center; font-size: 0.8rem; color: #94a3b8; border-top: 1px solid #e2e8f0;">
-        &copy; 2026 National Service Scheme - Pondicherry University
+        &copy; ${new Date().getFullYear()} National Service Scheme - Pondicherry University
       </div>
     </div>
   `;
@@ -337,7 +341,7 @@ async function sendLoginNotificationEmail(toEmail, details = {}) {
         <p style="font-size: 0.85rem; color: #64748b;">If this was you, no action is needed. If you did not log in, please change your password immediately.</p>
       </div>
       <div style="background-color: #f8fafc; padding: 12px; text-align: center; font-size: 0.75rem; color: #94a3b8; border-top: 1px solid #e2e8f0;">
-        &copy; 2026 National Service Scheme - Pondicherry University
+        &copy; ${new Date().getFullYear()} National Service Scheme - Pondicherry University
       </div>
     </div>
   `;

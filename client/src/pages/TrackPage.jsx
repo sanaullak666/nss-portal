@@ -279,15 +279,19 @@ export default function TrackPage() {
               </div>
             </div>
 
-            {registration.status === 'Selected' && (
-              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 space-y-1.5">
-                <div className="font-semibold text-emerald-800">Application Selected</div>
-                <p>
-                  You have been selected as an NSS Volunteer for Pondicherry University (Batch 2026).
-                  Check your email for your Volunteer Portal login credentials.
-                </p>
-              </div>
-            )}
+            {registration.status === 'Selected' && (() => {
+              const parsedYear = registration.created_at ? new Date(registration.created_at).getFullYear() : NaN;
+              const batchYear = Number.isFinite(parsedYear) ? parsedYear : new Date().getFullYear();
+              return (
+                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 space-y-1.5">
+                  <div className="font-semibold text-emerald-800">Application Selected</div>
+                  <p>
+                    You have been selected as an NSS Volunteer for Pondicherry University (Batch {batchYear}).
+                    Check your email for your Volunteer Portal login credentials.
+                  </p>
+                </div>
+              );
+            })()}
 
             {registration.status === 'Rejected' && (
               <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-900">

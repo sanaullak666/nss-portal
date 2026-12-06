@@ -294,7 +294,7 @@ export default function RegisterPage() {
             />
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-            NSS Volunteer Registration 2026
+            NSS Volunteer Registration {new Date().getFullYear()}
           </h1>
           <p className="text-slate-200 text-sm mt-1">
             National Service Scheme &middot; Pondicherry University Wing
