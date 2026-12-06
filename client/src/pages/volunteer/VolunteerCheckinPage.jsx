@@ -27,11 +27,11 @@ export default function VolunteerCheckinPage() {
   const scanLockRef = useRef(false);
   const fileInputRef = useRef(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ silent = false } = {}) => {
     try {
       const [evRes, attRes] = await Promise.all([
-        api.get('/volunteer/events'),
-        api.get('/attendance/my')
+        api.get('/volunteer/events', { background: silent }),
+        api.get('/attendance/my', { background: silent })
       ]);
       const approvedLive = (evRes.data?.events || []).filter(
         (e) => e.status === 'live' && e.signup_status === 'approved'
@@ -45,7 +45,9 @@ export default function VolunteerCheckinPage() {
       });
       setAttendanceHistory(attRes.data?.records || []);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load check-in details.');
+      if (!silent) {
+        setError(err.response?.data?.error || 'Failed to load check-in details.');
+      }
     }
   }, []);
 
@@ -53,7 +55,7 @@ export default function VolunteerCheckinPage() {
     loadData();
   }, [loadData]);
 
-  useAutoRefresh(loadData, { enabled: !scanning });
+  useAutoRefresh(() => loadData({ silent: true }), { enabled: !scanning && !loading });
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {

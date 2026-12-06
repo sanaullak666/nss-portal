@@ -15,9 +15,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(async ({ silent = false } = {}) => {
     try {
-      const res = await api.get('/auth/me');
+      const res = await api.get('/auth/me', { background: silent });
       setUser(res.data?.user || null);
       return res.data?.user || null;
     } catch {
@@ -40,7 +40,11 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:invalidated', onInvalidated);
   }, []);
 
-  useAutoRefresh(refreshUser, { enabled: Boolean(user), minIntervalMs: 10000 });
+  useAutoRefresh(() => refreshUser({ silent: true }), {
+    enabled: Boolean(user),
+    minIntervalMs: 10000,
+    pollIntervalMs: 30000
+  });
 
   const login = async (identifier, password) => {
     const res = await api.post('/auth/login', { identifier, password });

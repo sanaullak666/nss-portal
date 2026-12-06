@@ -18,13 +18,13 @@ export default function VolunteerEventsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
+  const loadEvents = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
-      const res = await api.get('/volunteer/events');
+      const res = await api.get('/volunteer/events', { background: silent });
       setEvents(res.data?.events || []);
       try {
-        const recRes = await api.get('/volunteer/recommendations');
+        const recRes = await api.get('/volunteer/recommendations', { background: silent });
         const m = new Map();
         for (const r of recRes.data?.recommendations || []) {
           m.set(r.id, r.reasons || []);
@@ -32,9 +32,11 @@ export default function VolunteerEventsPage() {
         setRecommendedIds(m);
       } catch (e) {}
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load events.');
+      if (!silent) {
+        setError(err.response?.data?.error || 'Failed to load events.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -42,7 +44,7 @@ export default function VolunteerEventsPage() {
     loadEvents();
   }, [loadEvents]);
 
-  useAutoRefresh(loadEvents);
+  useAutoRefresh(() => loadEvents({ silent: true }));
 
   const handleSignup = async (ev) => {
     setError('');

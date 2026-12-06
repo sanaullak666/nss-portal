@@ -10,19 +10,21 @@ export default function AdminDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const loadDashboard = useCallback(() => {
-    api
-      .get('/dashboard/admin')
+  const loadDashboard = useCallback(({ silent = false } = {}) => {
+    return api
+      .get('/dashboard/admin', { background: silent })
       .then((res) => setData(res.data))
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
 
-  useAutoRefresh(loadDashboard);
+  useAutoRefresh(() => loadDashboard({ silent: true }));
 
   if (loading) {
     return (

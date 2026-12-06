@@ -51,25 +51,33 @@ export default function EventsManagePage() {
   const [signups, setSignups] = useState([]);
   const [selectedSignupIds, setSelectedSignupIds] = useState([]);
 
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/events', {
-        params: statusFilter ? { status: statusFilter } : {}
-      });
-      setEvents(res.data?.events || []);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load events.');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+  const loadEvents = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await api.get('/events', {
+          params: statusFilter ? { status: statusFilter } : {},
+          background: silent
+        });
+        setEvents(res.data?.events || []);
+      } catch (err) {
+        if (!silent) {
+          setError(err.response?.data?.error || 'Failed to load events.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [statusFilter]
+  );
 
   useEffect(() => {
     loadEvents();
   }, [loadEvents]);
 
-  useAutoRefresh(loadEvents);
+  useAutoRefresh(() => loadEvents({ silent: true }), {
+    enabled: !showModal && !signupsModalEvent
+  });
 
   const openCreateModal = () => {
     setEditingId(null);

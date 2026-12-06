@@ -22,9 +22,9 @@ export default function VolunteerProfilePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadProfile = useCallback((syncForm = false) => {
-    api
-      .get('/volunteer/profile')
+  const loadProfile = useCallback((syncForm = false, { silent = false } = {}) => {
+    return api
+      .get('/volunteer/profile', { background: silent })
       .then((res) => {
         const p = res.data?.profile;
         setProfile(p);
@@ -42,15 +42,21 @@ export default function VolunteerProfilePage() {
           });
         }
       })
-      .catch((err) => setError(err.response?.data?.error || 'Failed to load profile.'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!silent) {
+          setError(err.response?.data?.error || 'Failed to load profile.');
+        }
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
     loadProfile(true);
   }, [loadProfile]);
 
-  useAutoRefresh(() => loadProfile(false), { enabled: !saving });
+  useAutoRefresh(() => loadProfile(false, { silent: true }), { enabled: !saving });
 
   const handleSave = async (e) => {
     e.preventDefault();

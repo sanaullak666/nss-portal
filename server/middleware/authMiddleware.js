@@ -37,6 +37,7 @@ exports.requireAuth = async (req, res, next) => {
   }
 
   const now = Date.now();
+  const isBackgroundSync = req.get('x-background-sync') === '1';
   const lastActivity = req.session.lastActivity || now;
 
   if (now - lastActivity > IDLE_TIMEOUT_MS) {
@@ -91,7 +92,10 @@ exports.requireAuth = async (req, res, next) => {
     return res.status(500).json({ success: false, error: 'Failed to verify active session.' });
   }
 
-  req.session.lastActivity = now;
+  // Passive background polls verify session validity without resetting the inactivity timer.
+  if (!isBackgroundSync || !req.session.lastActivity) {
+    req.session.lastActivity = now;
+  }
   setNoStoreHeaders(res);
   next();
 };

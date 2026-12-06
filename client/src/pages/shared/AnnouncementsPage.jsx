@@ -23,26 +23,32 @@ export default function AnnouncementsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadList = useCallback(async () => {
+  const loadList = useCallback(async ({ silent = false } = {}) => {
     try {
-      const res = await api.get('/announcements');
+      const res = await api.get('/announcements', { background: silent });
       setAnnouncements(res.data?.announcements || []);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load announcements.');
+      if (!silent) {
+        setError(err.response?.data?.error || 'Failed to load announcements.');
+      }
     }
   }, []);
 
-  const loadRecipientCount = useCallback(async () => {
-    try {
-      const res = await api.get('/announcements/recipients-count', {
-        params: { unit: isAdmin ? targetUnit : user?.unit_number }
-      });
-      setRecipientInfo({
-        recipientCount: res.data?.recipientCount || 0,
-        exceedsDailyWarning: Boolean(res.data?.exceedsDailyWarning)
-      });
-    } catch (e) {}
-  }, [isAdmin, targetUnit, user?.unit_number]);
+  const loadRecipientCount = useCallback(
+    async ({ silent = false } = {}) => {
+      try {
+        const res = await api.get('/announcements/recipients-count', {
+          params: { unit: isAdmin ? targetUnit : user?.unit_number },
+          background: silent
+        });
+        setRecipientInfo({
+          recipientCount: res.data?.recipientCount || 0,
+          exceedsDailyWarning: Boolean(res.data?.exceedsDailyWarning)
+        });
+      } catch (e) {}
+    },
+    [isAdmin, targetUnit, user?.unit_number]
+  );
 
   useEffect(() => {
     loadList();
@@ -52,10 +58,13 @@ export default function AnnouncementsPage() {
     loadRecipientCount();
   }, [loadRecipientCount]);
 
-  useAutoRefresh(() => {
-    loadList();
-    loadRecipientCount();
-  });
+  useAutoRefresh(
+    () => {
+      loadList({ silent: true });
+      return loadRecipientCount({ silent: true });
+    },
+    { enabled: !sending }
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();

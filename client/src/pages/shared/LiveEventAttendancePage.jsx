@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 
 export default function LiveEventAttendancePage() {
   const { id } = useParams();
@@ -29,29 +30,39 @@ export default function LiveEventAttendancePage() {
   const [notice, setNotice] = useState('');
   const lastWindowRef = useRef(Math.floor(Date.now() / 60000));
 
-  const loadToken = useCallback(async () => {
-    try {
-      const res = await api.get(`/events/${id}/live-token`);
-      setEvent(res.data?.event || null);
-      setQrDataUrl(res.data?.qrDataUrl || '');
-      setCode(res.data?.code || '');
-      lastWindowRef.current = Math.floor(Date.now() / 60000);
-      setSecondsLeft(res.data?.expiresInSeconds || 60 - (Math.floor(Date.now() / 1000) % 60));
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load live QR token.');
-    }
-  }, [id]);
+  const loadToken = useCallback(
+    async ({ silent = false } = {}) => {
+      try {
+        const res = await api.get(`/events/${id}/live-token`, { background: silent });
+        setEvent(res.data?.event || null);
+        setQrDataUrl(res.data?.qrDataUrl || '');
+        setCode(res.data?.code || '');
+        lastWindowRef.current = Math.floor(Date.now() / 60000);
+        setSecondsLeft(res.data?.expiresInSeconds || 60 - (Math.floor(Date.now() / 1000) % 60));
+      } catch (err) {
+        if (!silent) {
+          setError(err.response?.data?.error || 'Failed to load live QR token.');
+        }
+      }
+    },
+    [id]
+  );
 
-  const loadAttendance = useCallback(async () => {
-    try {
-      const res = await api.get(`/events/${id}/attendance`);
-      setRows(res.data?.rows || []);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load attendance.');
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const loadAttendance = useCallback(
+    async ({ silent = false } = {}) => {
+      try {
+        const res = await api.get(`/events/${id}/attendance`, { background: silent });
+        setRows(res.data?.rows || []);
+      } catch (err) {
+        if (!silent) {
+          setError(err.response?.data?.error || 'Failed to load attendance.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [id]
+  );
 
   useEffect(() => {
     loadToken();
@@ -59,6 +70,14 @@ export default function LiveEventAttendancePage() {
   }, [loadToken, loadAttendance]);
 
   const isLive = event?.status === 'live';
+
+  useAutoRefresh(
+    () => {
+      loadToken({ silent: true });
+      return loadAttendance({ silent: true });
+    },
+    { enabled: true, minIntervalMs: 3000, pollIntervalMs: isLive ? 5000 : 15000 }
+  );
 
   // Sync countdown to 60s window boundaries & refresh immediately when tab regains focus
   useEffect(() => {
@@ -71,23 +90,15 @@ export default function LiveEventAttendancePage() {
 
       if (currentWindow !== lastWindowRef.current) {
         lastWindowRef.current = currentWindow;
-        loadToken();
-        loadAttendance();
+        loadToken({ silent: true });
+        loadAttendance({ silent: true });
       }
     };
 
     const timer = setInterval(syncClockAndRefresh, 1000);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        loadToken();
-        loadAttendance();
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [isLive, loadToken, loadAttendance]);
 

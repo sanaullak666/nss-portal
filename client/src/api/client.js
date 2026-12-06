@@ -35,9 +35,48 @@ export function clearCsrfTokenCache() {
 }
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+const SYNC_CHANNEL_NAME = 'nss-portal-sync';
+let syncChannel = null;
+
+function getSyncChannel() {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return null;
+  if (!syncChannel) {
+    try {
+      syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    } catch (e) {
+      return null;
+    }
+  }
+  return syncChannel;
+}
+
+export function broadcastDataSync() {
+  const ch = getSyncChannel();
+  if (ch) {
+    try {
+      ch.postMessage({ type: 'sync', ts: Date.now() });
+    } catch (e) {}
+  }
+}
+
+export function subscribeDataSync(handler) {
+  const ch = getSyncChannel();
+  if (!ch) return () => {};
+  const onMessage = (event) => {
+    if (event?.data?.type === 'sync') {
+      handler();
+    }
+  };
+  ch.addEventListener('message', onMessage);
+  return () => ch.removeEventListener('message', onMessage);
+}
 
 api.interceptors.request.use(async (config) => {
   const method = (config.method || 'get').toLowerCase();
+  if (config.background && method === 'get') {
+    config.headers = config.headers || {};
+    config.headers['X-Background-Sync'] = '1';
+  }
   if (MUTATING_METHODS.has(method)) {
     const token = await fetchCsrfToken();
     if (token) {
@@ -49,7 +88,13 @@ api.interceptors.request.use(async (config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = (response.config?.method || 'get').toLowerCase();
+    if (MUTATING_METHODS.has(method)) {
+      broadcastDataSync();
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     if (

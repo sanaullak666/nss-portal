@@ -16,15 +16,17 @@ export default function VolunteerCertificatesPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadCerts = useCallback(async () => {
-    setLoading(true);
+  const loadCerts = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
-      const res = await api.get('/certificates/my');
+      const res = await api.get('/certificates/my', { background: silent });
       setData(res.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load certificates.');
+      if (!silent) {
+        setError(err.response?.data?.error || 'Failed to load certificates.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -32,7 +34,7 @@ export default function VolunteerCertificatesPage() {
     loadCerts();
   }, [loadCerts]);
 
-  useAutoRefresh(loadCerts);
+  useAutoRefresh(() => loadCerts({ silent: true }));
 
   const claimEventCert = async (eventId) => {
     setError('');

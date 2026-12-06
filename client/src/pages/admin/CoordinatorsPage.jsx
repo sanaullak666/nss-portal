@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -33,22 +33,26 @@ export default function CoordinatorsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadCoordinators = async () => {
+  const loadCoordinators = useCallback(async ({ silent = false } = {}) => {
     try {
-      const res = await api.get('/admin/coordinators');
+      const res = await api.get('/admin/coordinators', { background: silent });
       setCoordinators(res.data?.coordinators || []);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load coordinators.');
+      if (!silent) {
+        setError(err.response?.data?.error || 'Failed to load coordinators.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadCoordinators();
-  }, []);
+  }, [loadCoordinators]);
 
-  useAutoRefresh(loadCoordinators);
+  useAutoRefresh(() => loadCoordinators({ silent: true }), {
+    enabled: !editingCoord && !submitting && !savingEdit
+  });
 
   const handleCreate = async (e) => {
     e.preventDefault();

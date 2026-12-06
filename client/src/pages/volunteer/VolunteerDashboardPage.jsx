@@ -9,24 +9,27 @@ export default function VolunteerDashboardPage() {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const loadDashboard = useCallback(() => {
-    api
-      .get('/dashboard/volunteer')
-      .then((res) => setData(res.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-
-    api
-      .get('/volunteer/recommendations')
-      .then((res) => setRecommendations(res.data?.recommendations || []))
-      .catch(() => {});
+  const loadDashboard = useCallback(({ silent = false } = {}) => {
+    return Promise.all([
+      api
+        .get('/dashboard/volunteer', { background: silent })
+        .then((res) => setData(res.data))
+        .catch(() => {})
+        .finally(() => {
+          if (!silent) setLoading(false);
+        }),
+      api
+        .get('/volunteer/recommendations', { background: silent })
+        .then((res) => setRecommendations(res.data?.recommendations || []))
+        .catch(() => {})
+    ]);
   }, []);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
 
-  useAutoRefresh(loadDashboard);
+  useAutoRefresh(() => loadDashboard({ silent: true }));
 
   if (loading) {
     return <div className="py-16 text-center text-slate-500">Loading your NSS dashboard...</div>;

@@ -22,27 +22,34 @@ export default function CertificatesManagePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/certificates/manage');
-      setData(res.data);
-      setReqHoursInput(String(res.data?.requiredHours || 120));
-      if (res.data?.events?.length > 0 && !selectedEventId) {
-        setSelectedEventId(String(res.data.events[0].id));
+  const loadData = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await api.get('/certificates/manage', { background: silent });
+        setData(res.data);
+        if (!silent) {
+          setReqHoursInput(String(res.data?.requiredHours || 120));
+        }
+        if (res.data?.events?.length > 0 && !selectedEventId) {
+          setSelectedEventId(String(res.data.events[0].id));
+        }
+      } catch (err) {
+        if (!silent) {
+          setError(err.response?.data?.error || 'Failed to load certificates.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load certificates.');
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedEventId]);
+    },
+    [selectedEventId]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  useAutoRefresh(loadData);
+  useAutoRefresh(() => loadData({ silent: true }), { enabled: !issuing });
 
   const handleSaveRequiredHours = async (e) => {
     e.preventDefault();

@@ -136,33 +136,45 @@ export default function ApplicantsPage() {
   const [modalError, setModalError] = useState('');
   const [savingForm, setSavingForm] = useState(false);
 
-  const loadMeta = useCallback(async () => {
+  const loadMeta = useCallback(async ({ silent = false } = {}) => {
     try {
-      const [cRes, sRes] = await Promise.all([api.get('/constants'), api.get('/portal-settings')]);
+      const [cRes, sRes] = await Promise.all([
+        api.get('/constants', { background: silent }),
+        api.get('/portal-settings', { background: silent })
+      ]);
       setConstants(cRes.data?.constants || null);
       setAcceptingRegistrations(Boolean(sRes.data?.acceptingRegistrations));
     } catch (e) {}
   }, []);
 
-  const loadApplicants = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const params = {};
-      Object.entries(filters).forEach(([k, v]) => {
-        if (v !== '' && v !== null && v !== undefined) params[k] = v;
-      });
-      const res = await api.get('/applicants', { params });
-      setRegistrations(res.data?.registrations || []);
-      setStats(res.data?.selectionStats || { totalSelected: 0, totalRejected: 0, totalActive: 0 });
-      setPagination(res.data?.pagination || { currentPage: 1, totalPages: 1, totalCount: 0 });
-      setSelectedIds([]);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to load applicants.');
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
+  const loadApplicants = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+      try {
+        const params = {};
+        Object.entries(filters).forEach(([k, v]) => {
+          if (v !== '' && v !== null && v !== undefined) params[k] = v;
+        });
+        const res = await api.get('/applicants', { params, background: silent });
+        setRegistrations(res.data?.registrations || []);
+        setStats(res.data?.selectionStats || { totalSelected: 0, totalRejected: 0, totalActive: 0 });
+        setPagination(res.data?.pagination || { currentPage: 1, totalPages: 1, totalCount: 0 });
+        if (!silent) {
+          setSelectedIds([]);
+        }
+      } catch (err) {
+        if (!silent) {
+          setError(err.response?.data?.error || 'Failed to load applicants.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [filters]
+  );
 
   useEffect(() => {
     loadMeta();
@@ -174,10 +186,10 @@ export default function ApplicantsPage() {
 
   useAutoRefresh(
     () => {
-      loadMeta();
-      loadApplicants();
+      loadMeta({ silent: true });
+      return loadApplicants({ silent: true });
     },
-    { enabled: !formModal }
+    { enabled: !formModal && !viewReg && !actionLoading && selectedIds.length === 0 }
   );
 
   const updateFilter = (key, val) => {
