@@ -4,6 +4,7 @@ import { KeyRound, Save, UserCircle } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ChoiceGroup from '../../components/ui/ChoiceGroup';
 import PageHero from '../../components/ui/PageHero';
 
 export default function VolunteerProfilePage() {
@@ -180,25 +181,25 @@ export default function VolunteerProfilePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Media Team Interest</label>
-            <select
+            <ChoiceGroup
+              id="interested_in_media"
+              name="interested_in_media"
               value={form.interested_in_media}
               onChange={(e) => setForm({ ...form, interested_in_media: e.target.value })}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-            >
-              <option value="No">No</option>
-              <option value="Yes">Yes</option>
-            </select>
+              layout="grid-2"
+              options={['No', 'Yes']}
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Leadership Interest</label>
-            <select
+            <ChoiceGroup
+              id="interested_in_leadership"
+              name="interested_in_leadership"
               value={form.interested_in_leadership}
               onChange={(e) => setForm({ ...form, interested_in_leadership: e.target.value })}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-            >
-              <option value="No">No</option>
-              <option value="Yes">Yes</option>
-            </select>
+              layout="grid-2"
+              options={['No', 'Yes']}
+            />
           </div>
         </div>
 

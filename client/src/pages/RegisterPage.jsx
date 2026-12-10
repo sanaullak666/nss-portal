@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Lock, Search, Upload, UserCheck } from 'lucide-react';
+import { CheckCircle2, Lock, Search, Upload, UserCheck } from 'lucide-react';
 import api from '../api/client';
+import AlertBanner from '../components/ui/AlertBanner';
+import ChoiceGroup from '../components/ui/ChoiceGroup';
+import ModernSelect from '../components/ui/ModernSelect';
+
+function FieldLabel({ htmlFor, children, required = false, hint = null }) {
+  return (
+    <div className="flex items-center justify-between gap-2 mb-1.5">
+      <label htmlFor={htmlFor} className="block text-[13px] font-semibold text-[#0F172A] leading-snug">
+        {children}
+        {required && <span className="text-[#C81E2B] ml-1">*</span>}
+      </label>
+      {hint && <span className="text-[11px] font-medium text-[#64748B] shrink-0">{hint}</span>}
+    </div>
+  );
+}
 
 const INITIAL_FORM = {
   applicant_name: '',
@@ -416,9 +431,8 @@ export default function RegisterPage() {
           )}
 
           {generalError && (
-            <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" strokeWidth={1.5} />
-              <div className="text-sm font-medium">{generalError}</div>
+            <div className="mb-6">
+              <AlertBanner type="error">{generalError}</AlertBanner>
             </div>
           )}
 
@@ -473,9 +487,9 @@ export default function RegisterPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="applicant_name">
-                      Full Name (As given in 10th certificate) <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="applicant_name" required>
+                      Full Name (As per 10th Certificate)
+                    </FieldLabel>
                     <input
                       id="applicant_name"
                       name="applicant_name"
@@ -489,9 +503,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="univ_reg_no">
-                      University Register / Application No. <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="univ_reg_no" required>
+                      University Register / Application No.
+                    </FieldLabel>
                     <input
                       id="univ_reg_no"
                       name="univ_reg_no"
@@ -499,15 +513,15 @@ export default function RegisterPage() {
                       value={form.univ_reg_no}
                       onChange={handleFieldChange}
                       placeholder="e.g. 25MCA00PY0085"
-                      className={`${inputClass('univ_reg_no')} uppercase`}
+                      className={`${inputClass('univ_reg_no')} uppercase font-mono`}
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="email">
-                      Email Address <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="email" required>
+                      Email Address
+                    </FieldLabel>
                     <input
                       id="email"
                       name="email"
@@ -521,9 +535,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="contact_number">
-                      Contact Mobile Number (WhatsApp Enabled) <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="contact_number" required hint="WhatsApp enabled">
+                      Contact Mobile Number
+                    </FieldLabel>
                     <input
                       id="contact_number"
                       name="contact_number"
@@ -539,9 +553,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="alt_contact_number">
+                    <FieldLabel htmlFor="alt_contact_number" hint="Optional">
                       Alternate Contact Number
-                    </label>
+                    </FieldLabel>
                     <input
                       id="alt_contact_number"
                       name="alt_contact_number"
@@ -550,37 +564,47 @@ export default function RegisterPage() {
                       maxLength={10}
                       value={form.alt_contact_number}
                       onChange={handleFieldChange}
-                      placeholder="10-digit mobile number (Optional)"
+                      placeholder="10-digit alternate number"
                       className={inputClass('alt_contact_number')}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="gender">
-                      Gender <span className="text-red-600">*</span>
-                    </label>
-                    <select
-                      id="gender"
-                      name="gender"
-                      value={form.gender}
+                    <FieldLabel htmlFor="native_state" required>
+                      Native State / UT
+                    </FieldLabel>
+                    <ModernSelect
+                      id="native_state"
+                      name="native_state"
+                      value={form.native_state}
                       onChange={handleFieldChange}
-                      className={inputClass('gender')}
-                      required
-                    >
-                      <option value="">-- Select Gender --</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Transgender">Transgender</option>
-                      <option value="Prefer not to say">Prefer not to say</option>
-                    </select>
+                      placeholder="Select native state / UT"
+                      options={constants?.NATIVE_STATES || []}
+                      searchable
+                      error={Boolean(fieldErrors.native_state)}
+                    />
                   </div>
+                </div>
+
+                <div className="mt-4">
+                  <FieldLabel htmlFor="gender" required>
+                    Gender
+                  </FieldLabel>
+                  <ChoiceGroup
+                    id="gender"
+                    name="gender"
+                    value={form.gender}
+                    onChange={handleFieldChange}
+                    options={['Male', 'Female', 'Transgender', 'Prefer not to say']}
+                    error={Boolean(fieldErrors.gender)}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="dob">
-                      Date of Birth <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="dob" required>
+                      Date of Birth
+                    </FieldLabel>
                     <input
                       id="dob"
                       name="dob"
@@ -593,9 +617,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="age">
-                      Age <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="age" required hint="Auto-calculated">
+                      Age
+                    </FieldLabel>
                     <input
                       id="age"
                       name="age"
@@ -605,73 +629,44 @@ export default function RegisterPage() {
                       value={form.age}
                       onChange={handleFieldChange}
                       placeholder="Age"
-                      className={inputClass('age')}
+                      className={`${inputClass('age')} tabular-nums`}
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="blood_group">
-                      Blood Group <span className="text-red-600">*</span>
-                    </label>
-                    <select
+                    <FieldLabel htmlFor="blood_group" required>
+                      Blood Group
+                    </FieldLabel>
+                    <ModernSelect
                       id="blood_group"
                       name="blood_group"
                       value={form.blood_group}
                       onChange={handleFieldChange}
-                      className={inputClass('blood_group')}
-                      required
-                    >
-                      <option value="">-- Select --</option>
-                      {constants?.BLOOD_GROUPS?.map((bg) => (
-                        <option key={bg} value={bg}>
-                          {bg}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select blood group"
+                      options={constants?.BLOOD_GROUPS || []}
+                      error={Boolean(fieldErrors.blood_group)}
+                    />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="aadhaar_number">
-                      Aadhaar Number <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="aadhaar_number"
-                      name="aadhaar_number"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={12}
-                      autoComplete="off"
-                      value={form.aadhaar_number}
-                      onChange={handleFieldChange}
-                      placeholder="12-digit Aadhaar Number"
-                      className={inputClass('aadhaar_number')}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="native_state">
-                      Native State / UT <span className="text-red-600">*</span>
-                    </label>
-                    <select
-                      id="native_state"
-                      name="native_state"
-                      value={form.native_state}
-                      onChange={handleFieldChange}
-                      className={inputClass('native_state')}
-                      required
-                    >
-                      <option value="">-- Select Native State / UT --</option>
-                      {constants?.NATIVE_STATES?.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="mt-4">
+                  <FieldLabel htmlFor="aadhaar_number" required hint="12 digits">
+                    Aadhaar Number
+                  </FieldLabel>
+                  <input
+                    id="aadhaar_number"
+                    name="aadhaar_number"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={12}
+                    autoComplete="off"
+                    value={form.aadhaar_number}
+                    onChange={handleFieldChange}
+                    placeholder="Enter 12-digit Aadhaar number"
+                    className={`${inputClass('aadhaar_number')} font-mono tabular-nums`}
+                    required
+                  />
                 </div>
               </section>
 
@@ -684,84 +679,64 @@ export default function RegisterPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="department">
-                      Department / Centre / School <span className="text-red-600">*</span>
-                    </label>
-                    <select
+                    <FieldLabel htmlFor="department" required>
+                      Department / Centre / School
+                    </FieldLabel>
+                    <ModernSelect
                       id="department"
                       name="department"
                       value={form.department}
                       onChange={handleFieldChange}
-                      className={inputClass('department')}
-                      required
-                    >
-                      <option value="">-- Select Department --</option>
-                      {departmentGroups.map(([unitKey, depts]) => (
-                        <optgroup key={unitKey} label={unitKey}>
-                          {depts.map((dept) => (
-                            <option key={dept} value={dept}>
-                              {dept}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                      placeholder="Search & select department"
+                      groups={departmentGroups}
+                      searchable
+                      error={Boolean(fieldErrors.department)}
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="unit_number_display">
-                      Mapped NSS Unit Number <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="unit_number_display" required hint="Auto-mapped">
+                      Mapped NSS Unit Number
+                    </FieldLabel>
                     <input
                       id="unit_number_display"
                       type="text"
                       readOnly
                       value={form.unit_number}
-                      placeholder="Auto-mapped NSS Unit when department is selected"
+                      placeholder="Auto-assigned from department"
                       className="w-full rounded-lg border border-[#0F1F5C]/30 bg-[#EEF2FF] px-3.5 py-2.5 text-sm font-mono font-semibold text-[#0F1F5C] cursor-not-allowed"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="course">
-                      Course / Programme <span className="text-red-600">*</span>
-                    </label>
-                    <select
+                    <FieldLabel htmlFor="course" required>
+                      Course / Programme
+                    </FieldLabel>
+                    <ModernSelect
                       id="course"
                       name="course"
                       value={form.course}
                       onChange={handleFieldChange}
-                      className={inputClass('course')}
-                      required
-                    >
-                      <option value="">-- Select Course --</option>
-                      {constants?.COURSES?.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select course / programme"
+                      options={constants?.COURSES || []}
+                      searchable
+                      error={Boolean(fieldErrors.course)}
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="year_of_study">
-                      Year of Study <span className="text-red-600">*</span>
-                    </label>
-                    <select
+                    <FieldLabel htmlFor="year_of_study" required>
+                      Year of Study
+                    </FieldLabel>
+                    <ModernSelect
                       id="year_of_study"
                       name="year_of_study"
                       value={form.year_of_study}
                       onChange={handleFieldChange}
-                      className={inputClass('year_of_study')}
-                      required
-                    >
-                      <option value="">-- Select Year --</option>
-                      {constants?.YEAR_OF_STUDY?.map((yr) => (
-                        <option key={yr} value={yr}>
-                          {yr}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select year of study"
+                      options={constants?.YEAR_OF_STUDY || []}
+                      error={Boolean(fieldErrors.year_of_study)}
+                    />
                   </div>
                 </div>
               </section>
@@ -775,9 +750,9 @@ export default function RegisterPage() {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="present_address">
-                      Present Address (Puducherry / Campus Hostel) <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="present_address" required hint="Puducherry / Campus Hostel">
+                      Present Address
+                    </FieldLabel>
                     <textarea
                       id="present_address"
                       name="present_address"
@@ -790,7 +765,7 @@ export default function RegisterPage() {
                     />
                   </div>
 
-                  <label className="inline-flex items-center gap-2 text-sm text-slate-700 font-medium cursor-pointer">
+                  <label className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm text-[#334155] font-medium cursor-pointer hover:bg-white transition-colors">
                     <input
                       type="checkbox"
                       name="is_same_address"
@@ -802,9 +777,9 @@ export default function RegisterPage() {
                   </label>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="permanent_address">
-                      Permanent Address <span className="text-red-600">*</span>
-                    </label>
+                    <FieldLabel htmlFor="permanent_address" required>
+                      Permanent Address
+                    </FieldLabel>
                     <textarea
                       id="permanent_address"
                       name="permanent_address"
@@ -828,17 +803,17 @@ export default function RegisterPage() {
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">04</span>
                   Language Proficiency
                 </h2>
-                <label className="block text-xs font-bold text-slate-700 mb-2">
-                  Select Languages Spoken &amp; Written <span className="text-red-600">*</span>
-                </label>
+                <FieldLabel required hint={`${form.languages_spoken.length} selected`}>
+                  Languages Spoken &amp; Written
+                </FieldLabel>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                   {constants?.INDIAN_LANGUAGES?.map((lang) => (
                     <label
                       key={lang}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs sm:text-sm cursor-pointer transition ${
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors ${
                         form.languages_spoken.includes(lang)
                           ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                          : 'bg-white border-[#CBD5E1] text-slate-700 hover:bg-[#F8FAFC]'
+                          : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
                       }`}
                     >
                       <input
@@ -854,39 +829,35 @@ export default function RegisterPage() {
               </section>
 
               {/* SECTION 5: NSS Experience, Media Roles & Leadership */}
-              <section id="sec-experience" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
+              <section id="sec-experience" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7 space-y-5">
+                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">05</span>
                   NSS History, Media Roles &amp; Leadership Interest
                 </h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="is_previous_volunteer">
-                      Have you been an NSS Volunteer previously? <span className="text-red-600">*</span>
-                    </label>
-                    <select
+                    <FieldLabel htmlFor="is_previous_volunteer" required>
+                      Have you been an NSS Volunteer previously?
+                    </FieldLabel>
+                    <ChoiceGroup
                       id="is_previous_volunteer"
                       name="is_previous_volunteer"
                       value={form.is_previous_volunteer}
                       onChange={handleFieldChange}
-                      className={inputClass('is_previous_volunteer')}
-                      required
-                    >
-                      <option value="No">No</option>
-                      <option value="Yes">Yes</option>
-                    </select>
+                      layout="grid-2"
+                      options={['No', 'Yes']}
+                    />
                   </div>
 
                   {form.is_previous_volunteer === 'Yes' && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="certificate">
-                        Upload NSS Certificate / ID Card (PDF, JPG, PNG - Max 150 KB){' '}
-                        <span className="text-red-600">*</span>
-                      </label>
+                      <FieldLabel htmlFor="certificate" required hint="PDF, JPG, PNG · Max 150 KB">
+                        NSS Certificate / ID Card
+                      </FieldLabel>
                       <div className="flex items-center gap-2">
-                        <label className="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-dashed border-[#0F1F5C]/50 bg-blue-50/40 text-xs sm:text-sm text-[#0F1F5C] font-medium cursor-pointer hover:bg-blue-50">
-                          <Upload className="w-4 h-4 shrink-0" />
+                        <label className="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-dashed border-[#0F1F5C]/50 bg-[#EEF2FF]/50 text-xs sm:text-sm text-[#0F1F5C] font-medium cursor-pointer hover:bg-[#EEF2FF]">
+                          <Upload className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                           <span className="truncate">
                             {certificateFile ? certificateFile.name : 'Choose file (PDF, JPG, PNG · max 150 KB)'}
                           </span>
@@ -899,41 +870,55 @@ export default function RegisterPage() {
                           />
                         </label>
                       </div>
-                      {fileError && <p className="text-xs text-red-600 font-semibold mt-1">{fileError}</p>}
+                      {fileError && <p className="text-xs text-[#C81E2B] font-semibold mt-1">{fileError}</p>}
                     </div>
                   )}
                 </div>
 
-                <div className="mt-4">
-                  <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="interested_in_media">
-                    Interested in Media / PR / Documentation Team? <span className="text-red-600">*</span>
-                  </label>
-                  <select
-                    id="interested_in_media"
-                    name="interested_in_media"
-                    value={form.interested_in_media}
-                    onChange={handleFieldChange}
-                    className={inputClass('interested_in_media')}
-                    required
-                  >
-                    <option value="No">No</option>
-                    <option value="Yes">Yes</option>
-                  </select>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <FieldLabel htmlFor="interested_in_media" required>
+                      Interested in Media / PR / Documentation Team?
+                    </FieldLabel>
+                    <ChoiceGroup
+                      id="interested_in_media"
+                      name="interested_in_media"
+                      value={form.interested_in_media}
+                      onChange={handleFieldChange}
+                      layout="grid-2"
+                      options={['No', 'Yes']}
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel htmlFor="interested_in_leadership" required>
+                      Interested in being a leader in NSS PU?
+                    </FieldLabel>
+                    <ChoiceGroup
+                      id="interested_in_leadership"
+                      name="interested_in_leadership"
+                      value={form.interested_in_leadership}
+                      onChange={handleFieldChange}
+                      layout="grid-2"
+                      options={['No', 'Yes']}
+                      error={Boolean(fieldErrors.interested_in_leadership)}
+                    />
+                  </div>
                 </div>
 
                 {form.interested_in_media === 'Yes' && (
-                  <div className="mt-4">
-                    <label className="block text-xs font-bold text-slate-700 mb-2">
-                      Select Preferred Media / Creative Roles:
-                    </label>
+                  <div>
+                    <FieldLabel hint="Select all that apply">
+                      Preferred Media / Creative Roles
+                    </FieldLabel>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                       {constants?.MEDIA_ROLES?.map((role) => (
                         <label
                           key={role}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs sm:text-sm cursor-pointer transition ${
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors ${
                             form.media_roles.includes(role)
                               ? 'bg-amber-50 border-amber-500 text-amber-900 font-semibold'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
                           }`}
                         >
                           <input
@@ -949,10 +934,10 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                <div className="mt-4">
-                  <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="extra_curricular_skills">
-                    Extra Curricular Skills (Mention if any)
-                  </label>
+                <div>
+                  <FieldLabel htmlFor="extra_curricular_skills" hint="Optional">
+                    Extra Curricular Skills
+                  </FieldLabel>
                   <textarea
                     id="extra_curricular_skills"
                     name="extra_curricular_skills"
@@ -962,24 +947,6 @@ export default function RegisterPage() {
                     placeholder="e.g. Sports, Music, Dance, Public Speaking, Fine Arts, First Aid, Event Management"
                     className={inputClass('extra_curricular_skills')}
                   />
-                </div>
-
-                <div className="mt-4">
-                  <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="interested_in_leadership">
-                    Are you interested in being a leader in NSS PU? <span className="text-red-600">*</span>
-                  </label>
-                  <select
-                    id="interested_in_leadership"
-                    name="interested_in_leadership"
-                    value={form.interested_in_leadership}
-                    onChange={handleFieldChange}
-                    className={inputClass('interested_in_leadership')}
-                    required
-                  >
-                    <option value="">-- Select Option --</option>
-                    <option value="No">No</option>
-                    <option value="Yes">Yes</option>
-                  </select>
                 </div>
               </section>
 
