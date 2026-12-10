@@ -377,7 +377,40 @@ export default function RegisterPage() {
         </aside>
 
         {/* Right Column: Modular Section Cards */}
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-5">
+          {/* Mobile Section Quick-Jump & Track Link */}
+          <div className="lg:hidden space-y-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {[
+                ['01 Personal', '#sec-personal'],
+                ['02 Academic', '#sec-academic'],
+                ['03 Address', '#sec-address'],
+                ['04 Languages', '#sec-languages'],
+                ['05 Experience', '#sec-experience'],
+                ['06 Submit', '#sec-declaration']
+              ].map(([label, href], idx) => (
+                <a
+                  key={label}
+                  href={href}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                    idx === 0
+                      ? 'bg-[#0F1F5C] text-white border-[#0F1F5C]'
+                      : 'bg-white text-[#475569] border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                  }`}
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+            <Link
+              to="/track-registration"
+              className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] text-xs font-semibold text-[#0F1F5C]"
+            >
+              <span>Already registered? Track your application status</span>
+              <span>&rarr;</span>
+            </Link>
+          </div>
+
           {generalError && (
             <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800 flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" strokeWidth={1.5} />
@@ -427,7 +460,7 @@ export default function RegisterPage() {
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               {/* SECTION 1: Personal Information */}
-              <section id="sec-personal" className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-7">
+              <section id="sec-personal" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
                 <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">01</span>
                   <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
@@ -639,7 +672,7 @@ export default function RegisterPage() {
               </section>
 
               {/* SECTION 2: Academic Information */}
-              <section id="sec-academic" className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-7">
+              <section id="sec-academic" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
                 <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">02</span>
                   Academic Information &amp; Unit Assignment
@@ -730,7 +763,7 @@ export default function RegisterPage() {
               </section>
 
               {/* SECTION 3: Address Information */}
-              <section id="sec-address" className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-7">
+              <section id="sec-address" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
                 <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">03</span>
                   Address Information
@@ -786,7 +819,7 @@ export default function RegisterPage() {
               </section>
 
               {/* SECTION 4: Language Proficiency */}
-              <section id="sec-languages" className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-7">
+              <section id="sec-languages" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
                 <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">04</span>
                   Language Proficiency
@@ -817,7 +850,7 @@ export default function RegisterPage() {
               </section>
 
               {/* SECTION 5: NSS Experience, Media Roles & Leadership */}
-              <section id="sec-experience" className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-7">
+              <section id="sec-experience" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
                 <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">05</span>
                   NSS History, Media Roles &amp; Leadership Interest
@@ -947,7 +980,7 @@ export default function RegisterPage() {
               </section>
 
               {/* SECTION 6: Declaration */}
-              <section id="sec-declaration" className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-7 space-y-5">
+              <section id="sec-declaration" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7 space-y-5">
                 <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 flex items-center gap-2.5">
                   <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">06</span>
                   Declaration &amp; Submit

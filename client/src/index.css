@@ -5,10 +5,15 @@
     --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #f5f7fa;
-    color: #111827;
+    background-color: #f4f6fa;
+    color: #0f172a;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {

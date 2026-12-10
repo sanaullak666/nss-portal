@@ -249,10 +249,81 @@ export default function LiveEventAttendancePage() {
             <span className="tabular-nums">{rows.length}</span>)
           </h3>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile Attendance Cards */}
+        <div className="md:hidden divide-y divide-[#E2E8F0]">
+          {loading ? (
+            <div className="py-8 text-center text-sm text-[#64748B]">Loading attendance</div>
+          ) : rows.length === 0 ? (
+            <div className="py-8 text-center text-sm text-[#64748B]">
+              No approved volunteer sign-ups for this event yet
+            </div>
+          ) : (
+            rows.map((r) => (
+              <div key={r.volunteer_id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#0F172A] text-sm">{r.volunteer_name}</div>
+                    <div className="text-xs text-[#64748B] font-mono">
+                      {r.reg_code} &middot; {r.unit_number}
+                    </div>
+                    <div className="text-xs text-[#475569]">{r.department}</div>
+                  </div>
+                  {r.verified ? (
+                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
+                      Verified (+{event?.hours_credit}h)
+                    </span>
+                  ) : r.attendance_id ? (
+                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                      Unverified
+                    </span>
+                  ) : (
+                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
+                      Absent
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#64748B] tabular-nums">
+                    {r.checkin_time
+                      ? `${r.method?.toUpperCase()} · ${new Date(r.checkin_time).toLocaleString('en-IN')}`
+                      : 'Not checked in'}
+                  </span>
+                  {!r.attendance_id ? (
+                    <button
+                      type="button"
+                      onClick={() => handleManualMark(r.volunteer_id)}
+                      className="px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Mark &amp; Verify
+                    </button>
+                  ) : r.verified ? (
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyToggle(r.attendance_id, false)}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold cursor-pointer"
+                    >
+                      Unverify
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyToggle(r.attendance_id, true)}
+                      className="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Verify Hours
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-3 px-4">Volunteer</th>
                 <th className="py-3 px-4">Unit / Department</th>
                 <th className="py-3 px-4">Check-in</th>

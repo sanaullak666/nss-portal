@@ -114,11 +114,11 @@ export default function CertificatesManagePage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#111827]/10 pb-5">
-        <h1 className="text-2xl font-semibold text-[#111827]">
+      <div className="border-b border-[#E2E8F0] pb-5">
+        <h1 className="text-2xl font-bold text-[#0F172A]">
           Certificates Issuance &amp; Verification
         </h1>
-        <p className="text-sm text-[#4B5565] mt-1">
+        <p className="text-sm text-[#475569] mt-1">
           Issue event and completion certificates and email PDFs to volunteers
         </p>
       </div>
@@ -219,12 +219,61 @@ export default function CertificatesManagePage() {
         </div>
       </div>
 
-      {/* Issued Certificates Table */}
+      {/* Issued Certificates Table & Mobile Cards */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
           Issued Certificates ({data.certificates.length})
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Mobile Cards */}
+        <div className="md:hidden divide-y divide-[#E2E8F0]">
+          {loading ? (
+            <div className="py-8 text-center text-sm text-[#64748B]">Loading certificates</div>
+          ) : data.certificates.length === 0 ? (
+            <div className="py-8 text-center text-sm text-[#64748B]">No certificates issued yet</div>
+          ) : (
+            data.certificates.map((c) => (
+              <div key={c.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#0F172A] text-sm">{c.volunteer_name}</div>
+                    <div className="text-xs font-mono text-[#0F1F5C] mt-0.5">{c.verification_code}</div>
+                    <div className="text-xs text-[#64748B] font-mono">
+                      {c.unit_number} &middot; {c.reg_code}
+                    </div>
+                  </div>
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold capitalize">
+                    {c.type}
+                  </span>
+                </div>
+                {c.event_title && <div className="text-xs text-[#475569]">{c.event_title}</div>}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-[#64748B] tabular-nums">
+                    Issued: {String(c.issued_on).slice(0, 10)}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`/api/certificates/${c.id}/download`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#C81E2B] hover:bg-red-800 text-white text-xs font-semibold"
+                    >
+                      <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleEmailSingle(c.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
@@ -277,7 +326,7 @@ export default function CertificatesManagePage() {
                       <button
                         type="button"
                         onClick={() => handleEmailSingle(c.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#111827]/15 text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       >
                         <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
                       </button>

@@ -364,16 +364,16 @@ export default function EventsManagePage() {
 
       {/* Create/Edit Event Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-[0_8px_24px_rgba(17,24,39,0.12)] border border-[#111827]/10 p-6">
-            <div className="flex items-center justify-between border-b border-[#111827]/10 pb-3 mb-4">
-              <h2 className="text-lg font-semibold text-[#111827]">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] border border-[#E2E8F0] p-6">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 mb-4">
+              <h2 className="text-lg font-bold text-[#0F172A]">
                 {editingId ? 'Edit Event' : 'Create New NSS Event'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg text-[#6B7487] hover:bg-[#ECEFF4] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -381,70 +381,70 @@ export default function EventsManagePage() {
 
             <form onSubmit={handleSaveEvent} className="space-y-3 text-sm">
               <div>
-                <label className="block text-xs font-bold mb-1">Event Title *</label>
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Event Title *</label>
                 <input
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   required
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1">Description</label>
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold mb-1">Date *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Date *</label>
                   <input
                     type="date"
                     value={form.event_date}
                     onChange={(e) => setForm({ ...form, event_date: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1">Start Time *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Start Time *</label>
                   <input
                     type="time"
                     value={form.start_time}
                     onChange={(e) => setForm({ ...form, start_time: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1">End Time *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">End Time *</label>
                   <input
                     type="time"
                     value={form.end_time}
                     onChange={(e) => setForm({ ...form, end_time: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold mb-1">Venue *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Venue *</label>
                   <input
                     value={form.venue}
                     onChange={(e) => setForm({ ...form, venue: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1">Hours Credit *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Hours Credit *</label>
                   <input
                     type="number"
                     step="0.5"
@@ -453,7 +453,7 @@ export default function EventsManagePage() {
                     value={form.hours_credit}
                     onChange={(e) => setForm({ ...form, hours_credit: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   />
                 </div>
               </div>
@@ -461,11 +461,11 @@ export default function EventsManagePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {isAdmin && (
                   <div>
-                    <label className="block text-xs font-bold mb-1">Target Unit</label>
+                    <label className="block text-xs font-semibold text-[#0F172A] mb-1">Target Unit</label>
                     <select
                       value={form.unit_number}
                       onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                     >
                       <option value="">All Units</option>
                       {UNITS.map((u) => (
@@ -477,11 +477,11 @@ export default function EventsManagePage() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-bold mb-1">Status</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Status</label>
                   <select
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   >
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -492,17 +492,17 @@ export default function EventsManagePage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0F1F5C] text-white text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer"
                 >
                   {editingId ? 'Save Event' : 'Create Event'}
                 </button>
@@ -514,21 +514,21 @@ export default function EventsManagePage() {
 
       {/* Signups Management Modal */}
       {signupsModalEvent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-[0_8px_24px_rgba(17,24,39,0.12)] border border-[#111827]/10 p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#111827]/10 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] border border-[#E2E8F0] p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
-                <h2 className="text-lg font-semibold text-[#111827]">
-                  Signups — {signupsModalEvent.title}
+                <h2 className="text-lg font-bold text-[#0F172A]">
+                  Signups &mdash; {signupsModalEvent.title}
                 </h2>
-                <p className="text-xs text-[#6B7487] tabular-nums">
+                <p className="text-xs text-[#64748B] tabular-nums">
                   {signups.length} volunteer signups
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSignupsModalEvent(null)}
-                className="p-1.5 rounded-lg text-[#6B7487] hover:bg-[#ECEFF4] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>

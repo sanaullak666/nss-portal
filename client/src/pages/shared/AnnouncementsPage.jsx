@@ -198,30 +198,30 @@ export default function AnnouncementsPage() {
       </div>
 
       {/* Sent History */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm tabular-nums">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
           Announcement History ({announcements.length})
         </div>
-        <div className="divide-y divide-[#111827]/8">
+        <div className="divide-y divide-[#E2E8F0]">
           {announcements.length === 0 ? (
-            <div className="p-8 text-center text-[#6B7487] text-sm">No announcements sent yet</div>
+            <div className="p-8 text-center text-[#64748B] text-sm">No announcements sent yet</div>
           ) : (
             announcements.map((a) => (
-              <div key={a.id} className="p-5 space-y-1.5">
+              <div key={a.id} className="p-5 sm:px-6 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-medium text-[#111827]">{a.title}</div>
+                  <div className="font-semibold text-[#0F172A]">{a.title}</div>
                   <div className="flex items-center gap-2 text-xs tabular-nums">
-                    <span className="px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#0F1F5C] font-mono font-medium">
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium">
                       {a.unit_number || 'All Units'}
                     </span>
-                    <span className="text-emerald-700 font-medium">Sent: {a.sent_count}</span>
+                    <span className="text-emerald-700 font-semibold">Sent: {a.sent_count}</span>
                     {a.failed_count > 0 && (
-                      <span className="text-[#B91C1C] font-medium">Failed: {a.failed_count}</span>
+                      <span className="text-[#C81E2B] font-semibold">Failed: {a.failed_count}</span>
                     )}
                   </div>
                 </div>
-                <p className="text-sm text-[#4B5565] whitespace-pre-line">{a.body}</p>
-                <div className="text-xs text-[#6B7487] tabular-nums">
+                <p className="text-sm text-[#475569] whitespace-pre-line">{a.body}</p>
+                <div className="text-xs text-[#64748B] tabular-nums">
                   By {a.author_name || 'Coordinator'} &middot;{' '}
                   {new Date(a.created_at).toLocaleString('en-IN')}
                 </div>
