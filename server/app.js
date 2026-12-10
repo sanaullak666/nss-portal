@@ -119,10 +119,16 @@ app.get('/uploads/:filename', async (req, res) => {
 });
 
 // Static Public Assets (logos, favicon) and Built React SPA Assets
-app.use(express.static(path.join(__dirname, '../public')));
+app.use(express.static(path.join(__dirname, '../public'), { index: false }));
 const clientDistPath = path.join(__dirname, '../client/dist');
 if (fs.existsSync(clientDistPath)) {
-  app.use(express.static(clientDistPath));
+  app.use(
+    express.static(clientDistPath, {
+      index: false,
+      maxAge: '1y',
+      immutable: true
+    })
+  );
 }
 
 // API Routes
@@ -181,11 +187,26 @@ app.use('/api', (req, res) => {
   res.status(404).json({ success: false, error: 'API endpoint not found.' });
 });
 
-// React SPA Fallback for all non-/api routes
+// Do not serve HTML fallback for missing static assets (prevents strict MIME errors)
 app.get('*', (req, res) => {
+  if (
+    req.path.startsWith('/assets/') ||
+    req.path.startsWith('/images/') ||
+    /\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|json)$/i.test(req.path)
+  ) {
+    return res.status(404).type('text/plain').send('Asset not found.');
+  }
+
   const indexHtml = path.join(clientDistPath, 'index.html');
   if (fs.existsSync(indexHtml)) {
-    return res.sendFile(indexHtml);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    return res.sendFile(indexHtml, {
+      etag: false,
+      lastModified: false,
+      cacheControl: false
+    });
   }
   return res.status(503).send('Frontend build not found. Run `npm run build` first.');
 });
