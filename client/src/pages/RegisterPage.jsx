@@ -331,85 +331,89 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      {/* Main Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-7 items-start">
-        {/* Left Sidebar: Section Guide & Track Card */}
-        <aside className="hidden lg:block sticky top-24 space-y-4">
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
-            <div className="text-sm font-semibold text-[#0F172A]">Application Sections</div>
-            <nav className="space-y-1 text-xs">
-              {[
-                ['01', 'Personal Information', '#sec-personal'],
-                ['02', 'Academic & Unit Mapping', '#sec-academic'],
-                ['03', 'Address Details', '#sec-address'],
-                ['04', 'Language Proficiency', '#sec-languages'],
-                ['05', 'NSS Experience & Roles', '#sec-experience'],
-                ['06', 'Declaration & Submit', '#sec-declaration']
-              ].map(([num, label, href], idx) => (
-                <a
-                  key={num}
-                  href={href}
-                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium transition-colors ${
-                    idx === 0
-                      ? 'bg-[#EEF2FF] text-[#0F1F5C]'
-                      : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
-                  }`}
-                >
-                  <span className="font-mono text-[11px] opacity-80">{num}</span>
-                  <span>{label}</span>
-                </a>
-              ))}
-            </nav>
-          </div>
+      {/* Main Content Layout */}
+      <div className={acceptingRegistrations ? 'grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-7 items-start' : 'max-w-3xl mx-auto'}>
+        {/* Left Sidebar: Section Guide & Track Card (only when registration form is open) */}
+        {acceptingRegistrations && (
+          <aside className="hidden lg:block sticky top-24 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
+              <div className="text-sm font-semibold text-[#0F172A]">Application Sections</div>
+              <nav className="space-y-1 text-xs">
+                {[
+                  ['01', 'Personal Information', '#sec-personal'],
+                  ['02', 'Academic & Unit Mapping', '#sec-academic'],
+                  ['03', 'Address Details', '#sec-address'],
+                  ['04', 'Language Proficiency', '#sec-languages'],
+                  ['05', 'NSS Experience & Roles', '#sec-experience'],
+                  ['06', 'Declaration & Submit', '#sec-declaration']
+                ].map(([num, label, href], idx) => (
+                  <a
+                    key={num}
+                    href={href}
+                    className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium transition-colors ${
+                      idx === 0
+                        ? 'bg-[#EEF2FF] text-[#0F1F5C]'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <span className="font-mono text-[11px] opacity-80">{num}</span>
+                    <span>{label}</span>
+                  </a>
+                ))}
+              </nav>
+            </div>
 
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
-            <div className="text-sm font-semibold text-[#0F172A]">Already Registered?</div>
-            <p className="text-xs text-[#475569] leading-relaxed">
-              Check your selection status or download your registration slip anytime.
-            </p>
-            <Link
-              to="/track-registration"
-              className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-xs font-semibold text-[#0F1F5C] hover:bg-[#EEF2FF] transition-colors"
-            >
-              Track Application Status &rarr;
-            </Link>
-          </div>
-        </aside>
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
+              <div className="text-sm font-semibold text-[#0F172A]">Already Registered?</div>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Check your selection status or download your registration slip anytime.
+              </p>
+              <Link
+                to="/track-registration"
+                className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-xs font-semibold text-[#0F1F5C] hover:bg-[#EEF2FF] transition-colors"
+              >
+                Track Application Status &rarr;
+              </Link>
+            </div>
+          </aside>
+        )}
 
         {/* Right Column: Modular Section Cards */}
         <div className="min-w-0 space-y-5">
-          {/* Mobile Section Quick-Jump & Track Link */}
-          <div className="lg:hidden space-y-3">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {[
-                ['01 Personal', '#sec-personal'],
-                ['02 Academic', '#sec-academic'],
-                ['03 Address', '#sec-address'],
-                ['04 Languages', '#sec-languages'],
-                ['05 Experience', '#sec-experience'],
-                ['06 Submit', '#sec-declaration']
-              ].map(([label, href], idx) => (
-                <a
-                  key={label}
-                  href={href}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                    idx === 0
-                      ? 'bg-[#0F1F5C] text-white border-[#0F1F5C]'
-                      : 'bg-white text-[#475569] border-[#E2E8F0] hover:bg-[#F8FAFC]'
-                  }`}
-                >
-                  {label}
-                </a>
-              ))}
+          {/* Mobile Section Quick-Jump & Track Link (only when registration form is open) */}
+          {acceptingRegistrations && (
+            <div className="lg:hidden space-y-3">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {[
+                  ['01 Personal', '#sec-personal'],
+                  ['02 Academic', '#sec-academic'],
+                  ['03 Address', '#sec-address'],
+                  ['04 Languages', '#sec-languages'],
+                  ['05 Experience', '#sec-experience'],
+                  ['06 Submit', '#sec-declaration']
+                ].map(([label, href], idx) => (
+                  <a
+                    key={label}
+                    href={href}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                      idx === 0
+                        ? 'bg-[#0F1F5C] text-white border-[#0F1F5C]'
+                        : 'bg-white text-[#475569] border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+              <Link
+                to="/track-registration"
+                className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] text-xs font-semibold text-[#0F1F5C]"
+              >
+                <span>Already registered? Track your application status</span>
+                <span>&rarr;</span>
+              </Link>
             </div>
-            <Link
-              to="/track-registration"
-              className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] text-xs font-semibold text-[#0F1F5C]"
-            >
-              <span>Already registered? Track your application status</span>
-              <span>&rarr;</span>
-            </Link>
-          </div>
+          )}
 
           {generalError && (
             <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800 flex items-start gap-2.5">

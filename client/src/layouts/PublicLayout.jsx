@@ -31,11 +31,11 @@ export default function PublicLayout() {
                   className="h-8 w-8 rounded-full object-contain border border-[#E2E8F0] bg-white"
                 />
               </div>
-              <div className="truncate">
-                <div className="text-sm sm:text-base font-semibold tracking-tight leading-tight text-[#0F172A]">
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-semibold tracking-tight leading-tight text-[#0F172A] truncate">
                   Pondicherry University NSS
                 </div>
-                <div className="text-xs text-[#64748B]">
+                <div className="text-xs text-[#64748B] truncate">
                   Volunteer Management System &middot; Not Me, But You
                 </div>
               </div>
