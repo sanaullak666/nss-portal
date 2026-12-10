@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
   BarChart3,
   CalendarDays,
   CheckSquare,
+  ExternalLink,
   KeyRound,
   LogOut,
   Megaphone,
@@ -48,9 +49,11 @@ function getNavItems(role) {
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navItems = getNavItems(user?.role);
+  const activeNav = navItems.find((item) => location.pathname.startsWith(item.to));
 
   const handleLogout = async () => {
     await logout();
@@ -88,6 +91,9 @@ export default function DashboardLayout() {
       </div>
 
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <div className="px-3 pt-1 pb-2 text-[10px] font-semibold tracking-wider uppercase text-slate-400">
+          Navigation
+        </div>
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -161,6 +167,29 @@ export default function DashboardLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
+        {/* Desktop Top Context Bar */}
+        <header className="hidden lg:flex sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0] px-8 items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs text-[#64748B] min-w-0">
+            <span className="font-medium text-[#475569]">Pondicherry University NSS</span>
+            <span>/</span>
+            <span className="font-semibold text-[#0F172A] truncate">
+              {activeNav?.label || `${roleLabel} Portal`}
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="px-2.5 py-1 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold">
+              {roleLabel}
+              {user?.unit_number ? ` · ${user.unit_number}` : ''}
+            </span>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#0F172A] transition-colors"
+            >
+              Public Portal <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" strokeWidth={1.5} />
+            </Link>
+          </div>
+        </header>
+
         <header className="lg:hidden sticky top-0 z-30 bg-[#091442] text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
           <button
             type="button"

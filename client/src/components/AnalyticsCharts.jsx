@@ -43,10 +43,17 @@ export default function AnalyticsCharts({ data }) {
                 <CartesianGrid vertical={false} stroke="#E5E7EB" />
                 <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
-                <Tooltip />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: '12px',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                    fontSize: '12px'
+                  }}
+                />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="hours" name="Service Hours" fill="#0F1F5C" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="volunteers" name="Volunteers" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="hours" name="Service Hours" fill="#0F1F5C" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="volunteers" name="Volunteers" fill="#94A3B8" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -97,8 +104,15 @@ export default function AnalyticsCharts({ data }) {
                 <CartesianGrid vertical={false} stroke="#E5E7EB" />
                 <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
-                <Tooltip />
-                <Bar dataKey="count" name="Registrations" fill="#0F1F5C" radius={[4, 4, 0, 0]} />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: '12px',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                    fontSize: '12px'
+                  }}
+                />
+                <Bar dataKey="count" name="Registrations" fill="#0F1F5C" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -117,8 +131,15 @@ export default function AnalyticsCharts({ data }) {
                   <CartesianGrid vertical={false} stroke="#E5E7EB" />
                   <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Bar dataKey="count" name="Events" fill="#64748B" radius={[4, 4, 0, 0]} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Bar dataKey="count" name="Events" fill="#64748B" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -151,8 +172,10 @@ export default function AnalyticsCharts({ data }) {
               ) : (
                 topVolunteers.map((v, idx) => (
                   <tr key={v.id} className="hover:bg-[#F5F7FA]/60">
-                    <td className="py-2.5 px-4 font-mono tabular-nums text-xs text-[#6B7487]">
-                      {idx + 1}
+                    <td className="py-3 px-4 font-mono tabular-nums text-xs">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-semibold">
+                        {idx + 1}
+                      </span>
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="font-medium text-[#111827]">{v.name}</div>
