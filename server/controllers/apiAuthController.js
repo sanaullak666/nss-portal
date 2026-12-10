@@ -30,9 +30,9 @@ function maskEmail(email) {
   return `${local.slice(0, 2)}***@${domain}`;
 }
 
+// Always route 2FA and password-reset OTPs to the account's registered email.
 function getOtpRecipient(accountEmail) {
-  const override = (process.env.OTP_OVERRIDE_EMAIL || '').trim().toLowerCase();
-  return override || String(accountEmail || '').trim().toLowerCase();
+  return String(accountEmail || '').trim().toLowerCase();
 }
 
 function isStrongPassword(pw) {
