@@ -43,12 +43,12 @@ export default function SuccessPage() {
   if (error || !registration) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center">
-        <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.05)] border border-[#111827]/10 p-8">
-          <h1 className="text-xl font-semibold text-[#111827] mb-2">Registration Not Found</h1>
-          <p className="text-sm text-[#4B5565] mb-6">{error}</p>
+        <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-8">
+          <h1 className="text-xl font-bold text-[#0F172A] mb-2">Registration Not Found</h1>
+          <p className="text-sm text-[#475569] mb-6">{error}</p>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-medium hover:bg-[#172E7C] transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-semibold hover:bg-[#172E7C] transition-colors duration-150"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Registration Form
           </Link>
@@ -92,20 +92,20 @@ export default function SuccessPage() {
           </div>
         </div>
 
-        <div className="text-left bg-[#F5F7FA] border border-[#111827]/10 rounded-xl p-5 mb-6 text-sm text-[#4B5565]">
-          <h2 className="font-semibold text-[#111827] mb-2">Important Notes</h2>
+        <div className="text-left bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 mb-6 text-sm text-[#475569]">
+          <h2 className="font-semibold text-[#0F172A] mb-2">Important Notes</h2>
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong className="font-medium text-[#111827]">Save this Registration ID</strong> for future reference, tracking, and
+              <strong className="font-semibold text-[#0F172A]">Save this Registration ID</strong> for future reference, tracking, and
               certificate verification.
             </li>
             <li>
-              <strong className="font-medium text-[#111827]">Join the WhatsApp group</strong> for selection interview updates:{' '}
+              <strong className="font-semibold text-[#0F172A]">Join the WhatsApp group</strong> for selection interview updates:{' '}
               <a
                 href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#0F1F5C] font-medium underline inline-flex items-center gap-1"
+                className="text-[#0F1F5C] font-semibold underline inline-flex items-center gap-1"
               >
                 Join WhatsApp Group <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
               </a>
@@ -118,7 +118,7 @@ export default function SuccessPage() {
           {canDownloadPdf ? (
             <a
               href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}
-              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#B91C1C] hover:bg-red-800 text-white font-medium text-sm transition-colors duration-150"
+              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white font-semibold text-sm transition-colors duration-150"
             >
               <Download className="w-4 h-4" strokeWidth={1.5} />
               Download / Print Application Form Receipt (PDF)
@@ -126,7 +126,7 @@ export default function SuccessPage() {
           ) : (
             <Link
               to="/track-registration"
-              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#B91C1C] hover:bg-red-800 text-white font-medium text-sm transition-colors duration-150"
+              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white font-semibold text-sm transition-colors duration-150"
             >
               <Search className="w-4 h-4" strokeWidth={1.5} />
               Verify on Track Page to Download PDF Receipt
@@ -137,7 +137,7 @@ export default function SuccessPage() {
             href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white font-medium text-sm transition-colors duration-150"
+            className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white font-semibold text-sm transition-colors duration-150"
           >
             Join Selection WhatsApp Group <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
           </a>
@@ -146,13 +146,13 @@ export default function SuccessPage() {
         <div className="flex items-center justify-center gap-3 flex-wrap">
           <Link
             to="/track-registration"
-            className="px-4 py-2 rounded-lg border border-[#111827]/15 text-sm font-medium text-[#4B5565] hover:bg-[#ECEFF4] transition-colors duration-150"
+            className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-sm font-semibold text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
           >
             Track Status
           </Link>
           <Link
             to="/"
-            className="px-4 py-2 rounded-lg text-sm font-medium text-[#0F1F5C] hover:bg-[#ECEFF4] transition-colors duration-150"
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-[#0F1F5C] hover:bg-[#EEF2FF] transition-colors duration-150"
           >
             Back to Home
           </Link>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Award, CheckCircle2, Home, XCircle } from 'lucide-react';
-import api from '../api/client';
+import StatusBadge from '../components/ui/StatusBadge';
 
 export default function VerifyCertificatePage() {
   const { code } = useParams();
@@ -48,47 +48,47 @@ export default function VerifyCertificatePage() {
               <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
             </div>
             <h1 className="text-2xl font-bold text-[#0F172A]">Verified NSS Certificate</h1>
-            <p className="text-xs font-mono tabular-nums bg-[#EEF2FF] text-[#0F1F5C] font-medium inline-block px-3 py-1 rounded-md">
+            <StatusBadge tone="brand" className="font-mono tabular-nums px-3 py-1">
               {certificate.verification_code}
-            </p>
+            </StatusBadge>
 
-            <div className="text-left bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-sm">
+            <div className="text-left bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2.5 text-sm">
               <div>
-                <span className="text-[#6B7487]">Recipient:</span>{' '}
-                <strong className="font-medium text-[#111827]">{certificate.volunteer_name}</strong>
+                <span className="text-[#64748B]">Recipient:</span>{' '}
+                <strong className="font-semibold text-[#0F172A]">{certificate.volunteer_name}</strong>
               </div>
               <div>
-                <span className="text-[#6B7487]">Certificate Type:</span>{' '}
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#0F1F5C]">
-                  <Award className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} />
+                <span className="text-[#64748B]">Certificate Type:</span>{' '}
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F1F5C]">
+                  <Award className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} />
                   {certificate.type === 'completion'
                     ? 'NSS Volunteer Completion Certificate'
                     : 'NSS Event Participation Certificate'}
                 </span>
               </div>
               <div>
-                <span className="text-[#6B7487]">NSS Unit:</span>{' '}
-                <span className="font-mono text-xs font-medium">{certificate.unit_number}</span>
+                <span className="text-[#64748B]">NSS Unit:</span>{' '}
+                <span className="font-mono text-xs font-semibold text-[#0F1F5C]">{certificate.unit_number}</span>
               </div>
               {certificate.event_title && (
                 <div>
-                  <span className="text-[#6B7487]">Event:</span>{' '}
-                  <span className="font-medium">{certificate.event_title}</span>
+                  <span className="text-[#64748B]">Event:</span>{' '}
+                  <span className="font-medium text-[#0F172A]">{certificate.event_title}</span>
                 </div>
               )}
               <div>
-                <span className="text-[#6B7487]">Issued Date:</span>{' '}
-                <span className="font-medium tabular-nums">{String(certificate.issued_on).slice(0, 10)}</span>
+                <span className="text-[#64748B]">Issued Date:</span>{' '}
+                <span className="font-medium tabular-nums text-[#0F172A]">{String(certificate.issued_on).slice(0, 10)}</span>
               </div>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
               <XCircle className="w-6 h-6" strokeWidth={1.5} />
             </div>
-            <h1 className="text-xl font-semibold text-[#B91C1C]">Invalid Verification Code</h1>
-            <p className="text-sm text-[#4B5565]">{error}</p>
+            <h1 className="text-xl font-bold text-[#C81E2B]">Invalid Verification Code</h1>
+            <p className="text-sm text-[#475569]">{error}</p>
           </div>
         )}
 

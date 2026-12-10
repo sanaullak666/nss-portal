@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
-  AlertCircle,
   Camera,
   CameraOff,
-  CheckCircle2,
   ImageUp,
   KeyRound,
+  QrCode,
   RefreshCw
 } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import EmptyState from '../../components/ui/EmptyState';
 
 export default function VolunteerCheckinPage() {
   const [liveEvents, setLiveEvents] = useState([]);
@@ -190,43 +192,41 @@ export default function VolunteerCheckinPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">QR Attendance Check-in</h1>
-          <p className="text-sm text-[#475569] mt-1">
-            Scan your coordinator&apos;s live QR code or type the 6-digit rotating code
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => loadData()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#111827]/15 bg-white text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
-        >
-          <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Live Events
-        </button>
-      </div>
+      <PageHero
+        badges={[
+          {
+            label: `${liveEvents.length} Live Approved`,
+            tone: liveEvents.length > 0 ? 'success' : 'neutral',
+            dot: liveEvents.length > 0
+          },
+          { label: `${attendanceHistory.length} Recorded Check-ins` }
+        ]}
+        title="QR Attendance Check-in"
+        subtitle="Scan your Programme Officer's rotating live QR code, upload a captured QR photo, or enter the 6-digit event code."
+        actions={
+          <button
+            type="button"
+            onClick={() => loadData()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150"
+          >
+            <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Live Events
+          </button>
+        }
+      />
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-      {success && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{success}</span>
-        </div>
-      )}
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{success}</AlertBanner>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Camera Scanner */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">Scan Live Event QR</h2>
+          <h2 className="text-base font-semibold text-[#0F172A] flex items-center gap-2">
+            <QrCode className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Scan Live Event QR
+          </h2>
           <div className="relative w-full min-h-[240px] rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-hidden">
             <div id="qr-reader-region" className="w-full" />
             {!scanning && (
-              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#6B7487]">
+              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#64748B]">
                 Camera preview appears here when scanning
               </div>
             )}
@@ -245,7 +245,7 @@ export default function VolunteerCheckinPage() {
                 type="button"
                 onClick={startScanner}
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
               >
                 <Camera className="w-4 h-4" strokeWidth={1.5} /> Start Camera Scanner
               </button>
@@ -253,7 +253,7 @@ export default function VolunteerCheckinPage() {
               <button
                 type="button"
                 onClick={stopScanner}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
               >
                 <CameraOff className="w-4 h-4" strokeWidth={1.5} /> Stop Scanner
               </button>
@@ -262,16 +262,18 @@ export default function VolunteerCheckinPage() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-[#111827]/15 bg-white hover:bg-[#ECEFF4] disabled:opacity-50 text-[#111827] text-sm font-medium cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white disabled:opacity-50 text-[#0F172A] text-sm font-semibold cursor-pointer transition-colors duration-150"
             >
-              <ImageUp className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Upload QR Image
+              <ImageUp className="w-4 h-4 text-[#475569]" strokeWidth={1.5} /> Upload QR Image
             </button>
           </div>
         </div>
 
         {/* 6-Digit Manual Code */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">Or Enter 6-Digit Code</h2>
+          <h2 className="text-base font-semibold text-[#0F172A] flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Or Enter 6-Digit Code
+          </h2>
           <form onSubmit={handleManualCodeSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
@@ -302,11 +304,11 @@ export default function VolunteerCheckinPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4B5565] mb-1">
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
                 6-Digit Event Code
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#6B7487] absolute left-3 top-3" strokeWidth={1.5} />
+                <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
                 <input
                   type="text"
                   inputMode="numeric"
@@ -315,7 +317,7 @@ export default function VolunteerCheckinPage() {
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="6-digit code"
                   required
-                  className="w-full rounded-lg border border-[#111827]/15 pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] pl-10 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium"
                 />
               </div>
             </div>
@@ -323,7 +325,7 @@ export default function VolunteerCheckinPage() {
             <button
               type="submit"
               disabled={loading || liveEvents.length === 0}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
             >
               {loading ? 'Checking in...' : 'Submit Check-in'}
             </button>
@@ -332,44 +334,80 @@ export default function VolunteerCheckinPage() {
       </div>
 
       {/* Attendance History */}
-      <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#111827]/10 font-semibold text-[#111827] text-sm">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
           My Attendance History
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="md:hidden divide-y divide-[#E2E8F0]">
+          {attendanceHistory.length === 0 ? (
+            <EmptyState
+              icon={QrCode}
+              title="No Attendance Records Yet"
+              description="Scan an event QR code or enter the rotating check-in code above to log hours."
+            />
+          ) : (
+            attendanceHistory.map((a) => (
+              <div key={a.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-[#0F172A] text-sm truncate">{a.title}</div>
+                  <div className="text-xs text-[#64748B] tabular-nums">
+                    {String(a.event_date).slice(0, 10)} &middot; {a.venue} &middot; {a.hours_credit} hrs
+                  </div>
+                </div>
+                {a.verified ? (
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                    Verified
+                  </span>
+                ) : (
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                    Unverified
+                  </span>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-3 px-4">Event</th>
                 <th className="py-3 px-4">Date &amp; Venue</th>
                 <th className="py-3 px-4">Hours</th>
                 <th className="py-3 px-4">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#111827]/8">
+            <tbody className="divide-y divide-[#E2E8F0]">
               {attendanceHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-[#6B7487]">
-                    No attendance records yet
+                  <td colSpan={4}>
+                    <EmptyState
+                      icon={QrCode}
+                      title="No Attendance Records Yet"
+                      description="Scan an event QR code or enter the rotating check-in code above to log hours."
+                    />
                   </td>
                 </tr>
               ) : (
                 attendanceHistory.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#F5F7FA]/60">
-                    <td className="py-3 px-4 font-medium text-[#111827]">{a.title}</td>
-                    <td className="py-3 px-4 text-xs text-[#4B5565] tabular-nums">
+                  <tr key={a.id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="py-3 px-4 font-semibold text-[#0F172A]">{a.title}</td>
+                    <td className="py-3 px-4 text-xs text-[#475569] tabular-nums">
                       {String(a.event_date).slice(0, 10)} &middot; {a.venue}
                     </td>
-                    <td className="py-3 px-4 font-mono tabular-nums font-medium text-[#111827]">
+                    <td className="py-3 px-4 font-mono tabular-nums font-semibold text-[#0F172A]">
                       {a.hours_credit} hrs
                     </td>
                     <td className="py-3 px-4">
                       {a.verified ? (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                           Verified
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
                           Unverified
                         </span>
                       )}

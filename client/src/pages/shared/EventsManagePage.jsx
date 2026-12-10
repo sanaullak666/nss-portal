@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertCircle,
   CalendarDays,
-  CheckCircle2,
   Clock,
   Edit3,
   MapPin,
@@ -16,6 +14,9 @@ import {
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import EmptyState from '../../components/ui/EmptyState';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 const STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
@@ -193,61 +194,80 @@ export default function EventsManagePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">NSS Events &amp; Sign-ups</h1>
-          <p className="text-sm text-[#475569] mt-1">
-            {isAdmin
-              ? 'Create and manage unit-specific or university-wide events'
-              : `Create and manage events for ${user?.unit_number}`}
-          </p>
-        </div>
+      <PageHero
+        badges={[
+          { label: `${events.length} Events` },
+          {
+            label: `${events.filter((e) => e.status === 'live').length} Live Now`,
+            tone: events.some((e) => e.status === 'live') ? 'success' : 'neutral',
+            dot: events.some((e) => e.status === 'live')
+          }
+        ]}
+        title="NSS Events & Sign-ups"
+        subtitle={
+          isAdmin
+            ? 'Schedule unit-specific or university-wide events, review volunteer sign-ups, and launch live QR attendance.'
+            : `Create, review sign-ups, and run live attendance events for ${user?.unit_number}.`
+        }
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.5} /> Create Event
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
-        >
-          <Plus className="w-4 h-4" strokeWidth={1.5} /> Create Event
-        </button>
-      </div>
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{notice}</AlertBanner>
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-      {notice && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      <div className="flex items-center gap-3">
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
-        >
-          <option value="">All statuses</option>
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              statusFilter === ''
+                ? 'bg-[#0F1F5C] text-white'
+                : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
+            }`}
+          >
+            All Statuses
+          </button>
           {STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st.charAt(0).toUpperCase() + st.slice(1)}
-            </option>
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                statusFilter === st
+                  ? 'bg-[#0F1F5C] text-white'
+                  : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
+              }`}
+            >
+              {st}
+            </button>
           ))}
-        </select>
+        </div>
+        <span className="text-xs font-mono text-[#64748B] tabular-nums">
+          Showing {events.length} event{events.length === 1 ? '' : 's'}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {loading ? (
-          <div className="col-span-full py-10 text-center text-sm text-[#6B7487]">
-            Loading events
+          <div className="col-span-full py-10 text-center text-sm text-[#64748B]">
+            Loading events...
           </div>
         ) : events.length === 0 ? (
-          <div className="col-span-full bg-white rounded-2xl border border-[#111827]/10 p-10 text-center text-sm text-[#6B7487]">
-            No events created yet. Click Create Event to schedule one.
+          <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+            <EmptyState
+              icon={CalendarDays}
+              title="No NSS Events Found"
+              description="No events match the selected filter. Create a new event to open volunteer sign-ups."
+            />
           </div>
         ) : (
           events.map((ev) => (
@@ -258,20 +278,20 @@ export default function EventsManagePage() {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-medium bg-[#EEF2FF] text-[#0F1F5C] mb-1.5">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#EEF2FF] text-[#0F1F5C] mb-1.5">
                       {ev.unit_number || 'ALL UNITS'}
                     </span>
                     <h2 className="text-lg font-semibold text-[#0F172A]">{ev.title}</h2>
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium capitalize ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
                       ev.status === 'live'
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                         : ev.status === 'open'
-                        ? 'bg-[#ECEFF4] text-[#0F1F5C] border border-[#111827]/10'
+                        ? 'bg-[#EEF2FF] text-[#0F1F5C] border-[#0F1F5C]/15'
                         : ev.status === 'cancelled'
-                        ? 'bg-red-50 text-red-700 border border-red-200'
-                        : 'bg-[#F5F7FA] text-[#4B5565] border border-[#111827]/10'
+                        ? 'bg-red-50 text-red-700 border-red-200'
+                        : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
                     }`}
                   >
                     {ev.status === 'live' && (
@@ -282,34 +302,34 @@ export default function EventsManagePage() {
                 </div>
 
                 {ev.description && (
-                  <p className="text-xs sm:text-sm text-[#4B5565] mt-2 line-clamp-2">
+                  <p className="text-xs sm:text-sm text-[#475569] mt-2 line-clamp-2">
                     {ev.description}
                   </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-[#4B5565] tabular-nums">
+                <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-[#475569] tabular-nums">
                   <div className="flex items-center gap-1.5">
-                    <CalendarDays className="w-4 h-4 text-[#6B7487]" strokeWidth={1.5} />
+                    <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                     <span>{ev.event_date}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#6B7487]" strokeWidth={1.5} />
+                    <Clock className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                     <span>
                       {ev.start_time} - {ev.end_time} ({ev.hours_credit} hrs)
                     </span>
                   </div>
                   <div className="col-span-2 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#6B7487]" strokeWidth={1.5} />
+                    <MapPin className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                     <span>{ev.venue}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#111827]/10 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs text-[#4B5565] tabular-nums">
-                  Signups: <strong className="font-medium text-[#111827]">{ev.approved_signups}</strong>{' '}
+              <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-[#475569] tabular-nums">
+                  Signups: <strong className="font-semibold text-[#0F172A]">{ev.approved_signups}</strong>{' '}
                   approved &middot;{' '}
-                  <strong className="font-medium text-[#111827]">{ev.pending_signups}</strong> pending
+                  <strong className="font-semibold text-[#0F172A]">{ev.pending_signups}</strong> pending
                 </div>
 
                 {ev.canManage && (
@@ -317,7 +337,7 @@ export default function EventsManagePage() {
                     <select
                       value={ev.status}
                       onChange={(e) => handleStatusChange(ev, e.target.value)}
-                      className="rounded-lg border border-[#111827]/15 px-2 py-1 text-xs font-medium bg-white"
+                      className="rounded-lg border border-[#CBD5E1] px-2 py-1 text-xs font-semibold bg-white text-[#0F172A]"
                     >
                       {STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -328,20 +348,20 @@ export default function EventsManagePage() {
                     <button
                       type="button"
                       onClick={() => openSignupsModal(ev)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#ECEFF4] hover:bg-slate-200 text-[#111827] text-xs font-medium cursor-pointer transition-colors duration-150"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-[#0F172A] text-xs font-semibold cursor-pointer transition-colors duration-150"
                     >
-                      <Users className="w-4 h-4 text-[#4B5565]" strokeWidth={1.5} /> Signups
+                      <Users className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Signups
                     </button>
                     <Link
                       to={`${rolePrefix}/events/${ev.id}/live`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium transition-colors duration-150"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold transition-colors duration-150"
                     >
                       <QrCode className="w-4 h-4" strokeWidth={1.5} /> Live &amp; Attendance
                     </Link>
                     <button
                       type="button"
                       onClick={() => openEditModal(ev)}
-                      className="p-1.5 rounded-lg border border-[#111827]/15 text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                      className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       title="Edit"
                     >
                       <Edit3 className="w-4 h-4" strokeWidth={1.5} />
@@ -557,7 +577,7 @@ export default function EventsManagePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr className="bg-[#F5F7FA] border-b border-[#111827]/10 text-xs font-medium text-[#6B7487]">
+                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                     <th className="py-2 px-3">
                       <input
                         type="checkbox"

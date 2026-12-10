@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Download, ExternalLink } from 'lucide-react';
+import { Award, Download, ExternalLink } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import EmptyState from '../../components/ui/EmptyState';
 
 export default function VolunteerCertificatesPage() {
   const [data, setData] = useState({
@@ -64,25 +67,17 @@ export default function VolunteerCertificatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2E8F0] pb-5">
-        <h1 className="text-2xl font-bold text-[#0F172A]">My NSS Certificates</h1>
-        <p className="text-sm text-[#475569] mt-1">
-          Download verified event participation certificates and your NSS completion certificate
-        </p>
-      </div>
+      <PageHero
+        badges={[
+          { label: `${data.totalHours} / ${data.requiredHours} Verified Hrs`, tone: progressPct >= 100 ? 'success' : 'neutral' },
+          { label: `${data.certificates?.length || 0} Issued` }
+        ]}
+        title="My NSS Certificates"
+        subtitle="Download verified event participation certificates and generate your Pondicherry University NSS completion certificate."
+      />
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-      {notice && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{notice}</span>
-        </div>
-      )}
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{notice}</AlertBanner>
 
       {/* Completion Progress */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
@@ -116,26 +111,26 @@ export default function VolunteerCertificatesPage() {
 
       {/* Claimable Event Certificates */}
       {data.eligibleEvents?.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#111827]/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-[#111827]">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Ready to Generate (Verified Event Attendance)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {data.eligibleEvents.map((ev) => (
               <div
                 key={ev.id}
-                className="bg-[#F5F7FA] rounded-xl border border-[#111827]/10 p-4 flex items-center justify-between gap-3"
+                className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 flex items-center justify-between gap-3"
               >
                 <div>
-                  <div className="font-medium text-[#111827] text-sm">{ev.title}</div>
-                  <div className="text-xs text-[#6B7487] tabular-nums">
+                  <div className="font-semibold text-[#0F172A] text-sm">{ev.title}</div>
+                  <div className="text-xs text-[#64748B] tabular-nums">
                     {String(ev.event_date).slice(0, 10)} &middot; {ev.hours_credit} hrs
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => claimEventCert(ev.id)}
-                  className="px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium cursor-pointer shrink-0 transition-colors duration-150"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors duration-150"
                 >
                   Generate
                 </button>
@@ -150,32 +145,34 @@ export default function VolunteerCertificatesPage() {
         <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
           Issued Certificates ({data.certificates?.length || 0})
         </div>
-        <div className="divide-y divide-[#111827]/8">
+        <div className="divide-y divide-[#E2E8F0]">
           {loading ? (
-            <div className="p-8 text-center text-sm text-[#6B7487]">Loading certificates</div>
+            <div className="p-8 text-center text-sm text-[#64748B]">Loading certificates...</div>
           ) : data.certificates?.length === 0 ? (
-            <div className="p-8 text-center text-[#6B7487] text-sm">
-              No certificates issued yet. Attend verified events to earn certificates.
-            </div>
+            <EmptyState
+              icon={Award}
+              title="No Certificates Issued Yet"
+              description="Attend verified NSS events to unlock participation and completion certificates."
+            />
           ) : (
             data.certificates.map((cert) => (
               <div
                 key={cert.id}
-                className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3"
+                className="p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#0F1F5C] text-xs font-medium capitalize">
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize">
                       {cert.type}
                     </span>
-                    <span className="font-medium text-[#111827] text-sm">
+                    <span className="font-semibold text-[#0F172A] text-sm">
                       {cert.type === 'completion'
                         ? 'NSS Completion Certificate'
                         : cert.event_title}
                     </span>
                   </div>
-                  <div className="text-xs text-[#6B7487] mt-1 tabular-nums">
-                    Code: <code className="font-mono font-medium text-[#111827]">{cert.verification_code}</code>{' '}
+                  <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+                    Code: <code className="font-mono font-semibold text-[#0F1F5C]">{cert.verification_code}</code>{' '}
                     &middot; Issued: {String(cert.issued_on).slice(0, 10)}
                   </div>
                 </div>
@@ -183,13 +180,13 @@ export default function VolunteerCertificatesPage() {
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/verify/${cert.verification_code}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#111827]/15 text-xs font-medium text-[#4B5565] hover:bg-[#ECEFF4] transition-colors duration-150"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
                   >
                     Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </Link>
                   <a
                     href={`/api/certificates/${cert.id}/download`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#B91C1C] hover:bg-red-800 text-white text-xs font-medium transition-colors duration-150"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#C81E2B] hover:bg-[#991B1B] text-white text-xs font-semibold transition-colors duration-150"
                   >
                     <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Download PDF
                   </a>

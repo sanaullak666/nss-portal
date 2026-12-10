@@ -19,7 +19,7 @@ export default function NotFoundPage() {
           </Link>
           <Link
             to="/track-registration"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#111827]/15 text-[#4B5565] hover:bg-[#ECEFF4] text-sm font-medium transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] text-sm font-semibold transition-colors duration-150"
           >
             <Search className="w-4 h-4" strokeWidth={1.5} /> Track Status
           </Link>

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
   Edit3,
   KeyRound,
   Power,
@@ -11,6 +9,9 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import StatusBadge from '../../components/ui/StatusBadge';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -162,72 +163,78 @@ export default function CoordinatorsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2E8F0] pb-5">
-        <h1 className="text-2xl font-bold text-[#0F172A]">NSS Unit Coordinators</h1>
-        <p className="text-sm text-[#475569] mt-1">
-          Create, edit, manage status, reset passwords, or delete unit-scoped coordinator accounts
-        </p>
-      </div>
+      <PageHero
+        badges={[
+          { label: `${coordinators.length} Unit Accounts` },
+          {
+            label: `${coordinators.filter((c) => c.status === 'active').length} Active`,
+            tone: 'success'
+          }
+        ]}
+        title="NSS Unit Coordinators"
+        subtitle="Create, edit, manage status, reset temporary passwords, or remove unit-scoped Programme Officer accounts."
+      />
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {notice && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{notice}</span>
-        </div>
-      )}
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{notice}</AlertBanner>
 
       {/* Create Coordinator Form */}
       <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6">
         <h2 className="text-base font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Add New Unit Coordinator
+          <UserPlus className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Add New Unit Coordinator
         </h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <input
-            type="text"
-            placeholder="Full Name *"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="email"
-            placeholder="Email Address *"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            required
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="text"
-            placeholder="Username (Optional)"
-            value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })}
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-          />
-          <div className="flex gap-2">
-            <select
-              value={form.unit_number}
-              onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
-              className="flex-1 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5 text-sm"
-            >
-              {UNITS.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <div>
+            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Full Name *</label>
+            <input
+              type="text"
+              placeholder="e.g. Dr. Ramesh Kumar"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Email Address *</label>
+            <input
+              type="email"
+              placeholder="officer@pondiuni.ac.in"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Username (Optional)</label>
+            <input
+              type="text"
+              placeholder="unit1_officer"
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">NSS Unit *</label>
+              <select
+                value={form.unit_number}
+                onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
+                className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5 text-sm"
+              >
+                {UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-medium cursor-pointer shrink-0 transition-colors duration-150"
+              className="px-4 py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors duration-150"
             >
               {submitting ? 'Adding...' : 'Create'}
             </button>
@@ -431,50 +438,47 @@ export default function CoordinatorsPage() {
 
             <form onSubmit={handleSaveEdit} className="space-y-3 text-sm">
               {modalError && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-                  <span>{modalError}</span>
-                </div>
+                <AlertBanner type="error">{modalError}</AlertBanner>
               )}
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1">Full Name *</label>
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Full Name *</label>
                 <input
                   type="text"
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                   required
-                  className="w-full rounded-lg border border-[#111827]/15 px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1">Email Address *</label>
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Email Address *</label>
                 <input
                   type="email"
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                   required
-                  className="w-full rounded-lg border border-[#111827]/15 px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4B5565] mb-1">Username (Optional)</label>
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Username (Optional)</label>
                 <input
                   type="text"
                   value={editForm.username}
                   onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
-                  className="w-full rounded-lg border border-[#111827]/15 px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#4B5565] mb-1">NSS Unit *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">NSS Unit *</label>
                   <select
                     value={editForm.unit_number}
                     onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })}
-                    className="w-full rounded-lg border border-[#111827]/15 px-3 py-2 bg-white"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   >
                     {UNITS.map((u) => (
                       <option key={u} value={u}>
@@ -485,11 +489,11 @@ export default function CoordinatorsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4B5565] mb-1">Status *</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Status *</label>
                   <select
                     value={editForm.status}
                     onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                    className="w-full rounded-lg border border-[#111827]/15 px-3 py-2 bg-white"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
                   >
                     <option value="active">active</option>
                     <option value="inactive">inactive</option>

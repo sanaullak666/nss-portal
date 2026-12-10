@@ -54,6 +54,9 @@ export default function DashboardLayout() {
 
   const navItems = getNavItems(user?.role);
   const activeNav = navItems.find((item) => location.pathname.startsWith(item.to));
+  const contextTitle = location.pathname.includes('/live')
+    ? 'Live Event Attendance'
+    : activeNav?.label || `${user?.role === 'admin' ? 'Administrator' : user?.role === 'coordinator' ? 'Unit Coordinator' : 'Volunteer'} Portal`;
 
   const handleLogout = async () => {
     await logout();
@@ -173,7 +176,7 @@ export default function DashboardLayout() {
             <span className="font-medium text-[#475569]">Pondicherry University NSS</span>
             <span>/</span>
             <span className="font-semibold text-[#0F172A] truncate">
-              {activeNav?.label || `${roleLabel} Portal`}
+              {contextTitle}
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">

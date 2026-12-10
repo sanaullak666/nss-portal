@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Send } from 'lucide-react';
+import { AlertTriangle, Megaphone, Send } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import EmptyState from '../../components/ui/EmptyState';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -93,30 +96,27 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2E8F0] pb-5">
-        <h1 className="text-2xl font-bold text-[#0F172A]">Announcements</h1>
-        <p className="text-sm text-[#475569] mt-1">
-          {isAdmin
-            ? 'Send announcements to all volunteers or a specific NSS unit'
-            : `Send announcements to ${user?.unit_number} volunteers`}
-        </p>
-      </div>
+      <PageHero
+        badges={[
+          { label: isAdmin ? 'Audience: All Units or Targeted' : `Unit Scope: ${user?.unit_number}` },
+          { label: `${recipientInfo.recipientCount} Email Recipients` },
+          { label: `${announcements.length} Broadcasts Sent` }
+        ]}
+        title="Announcements & Broadcasts"
+        subtitle={
+          isAdmin
+            ? 'Send dashboard notices and batch email broadcasts to all active NSS volunteers or a specific unit.'
+            : `Send dashboard notices and email broadcasts to active volunteers in ${user?.unit_number}.`
+        }
+      />
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-      {notice && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{notice}</span>
-        </div>
-      )}
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{notice}</AlertBanner>
 
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-        <h2 className="text-base font-semibold text-[#0F172A] mb-4">Compose Announcement</h2>
+        <h2 className="text-base font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
+          <Megaphone className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Compose Announcement
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
@@ -163,7 +163,7 @@ export default function AnnouncementsPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#4B5565] cursor-pointer tabular-nums">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] cursor-pointer tabular-nums">
               <input
                 type="checkbox"
                 checked={sendEmail}
@@ -204,7 +204,11 @@ export default function AnnouncementsPage() {
         </div>
         <div className="divide-y divide-[#E2E8F0]">
           {announcements.length === 0 ? (
-            <div className="p-8 text-center text-[#64748B] text-sm">No announcements sent yet</div>
+            <EmptyState
+              icon={Megaphone}
+              title="No Announcements Sent Yet"
+              description="Broadcast your first update to active volunteers using the composer above."
+            />
           ) : (
             announcements.map((a) => (
               <div key={a.id} className="p-5 sm:px-6 space-y-1.5">

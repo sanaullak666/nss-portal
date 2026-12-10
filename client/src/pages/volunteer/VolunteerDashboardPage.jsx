@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { Award, CalendarDays, Clock, Compass, Megaphone, QrCode } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
+import EmptyState from '../../components/ui/EmptyState';
 
 export default function VolunteerDashboardPage() {
   const [data, setData] = useState(null);
@@ -33,7 +36,7 @@ export default function VolunteerDashboardPage() {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-sm text-[#6B7487]">Loading your NSS dashboard</div>
+      <div className="py-16 text-center text-sm text-[#64748B]">Loading your NSS dashboard...</div>
     );
   }
 
@@ -44,30 +47,60 @@ export default function VolunteerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">Volunteer Overview</h1>
-          <p className="text-sm text-[#475569] mt-1">
-            {vol.name} &middot; <span className="font-mono text-xs font-medium text-[#0F1F5C]">{vol.unit_number}</span>{' '}
-            &middot; <span className="font-mono text-xs">{vol.reg_code}</span> &middot;{' '}
-            {vol.department} ({vol.year_of_study})
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Link
-            to="/volunteer/checkin"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold transition-colors duration-150"
-          >
-            <QrCode className="w-4 h-4" strokeWidth={1.5} /> QR Check-in
-          </Link>
-          <Link
-            to="/volunteer/certificates"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F8FAFC] text-xs font-semibold transition-colors duration-150 tabular-nums"
-          >
-            <Award className="w-4 h-4 text-[#475569]" strokeWidth={1.5} /> Certificates (
-            {data?.certificates?.length || 0})
-          </Link>
-        </div>
+      <PageHero
+        badges={[
+          ...(vol.unit_number ? [{ label: vol.unit_number }] : []),
+          ...(vol.reg_code ? [{ label: vol.reg_code }] : []),
+          { label: `${totalHours} / ${requiredHours} Hrs`, tone: pct >= 100 ? 'success' : 'neutral' }
+        ]}
+        title={`Welcome, ${vol.name || 'NSS Volunteer'}`}
+        subtitle={
+          vol.department
+            ? `${vol.department}${vol.year_of_study ? ` (${vol.year_of_study})` : ''} · Track verified service hours, live events, and certificates.`
+            : 'Track verified service hours, live events, and certificates.'
+        }
+        actions={
+          <>
+            <Link
+              to="/volunteer/checkin"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold transition-colors duration-150"
+            >
+              <QrCode className="w-4 h-4" strokeWidth={1.5} /> QR Check-in
+            </Link>
+            <Link
+              to="/volunteer/certificates"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition-colors duration-150 tabular-nums"
+            >
+              <Award className="w-4 h-4" strokeWidth={1.5} /> Certificates (
+              {data?.certificates?.length || 0})
+            </Link>
+          </>
+        }
+      />
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Verified Service Hours"
+          value={`${totalHours} hrs`}
+          subtext={`Target: ${requiredHours} hours (${pct}%)`}
+          icon={Clock}
+          tone={pct >= 100 ? 'emerald' : 'navy'}
+        />
+        <StatCard
+          label="Upcoming Unit Events"
+          value={(data?.upcomingEvents || []).length}
+          subtext="Scheduled & live events"
+          icon={CalendarDays}
+          tone="navy"
+        />
+        <StatCard
+          label="Certificates Earned"
+          value={(data?.certificates || []).length}
+          subtext="Event & completion records"
+          icon={Award}
+          tone="emerald"
+        />
       </div>
 
       {/* Hours Progress Card */}
@@ -131,19 +164,19 @@ export default function VolunteerDashboardPage() {
               View All
             </Link>
           </div>
-          <div className="divide-y divide-[#111827]/8">
+          <div className="divide-y divide-[#E2E8F0]">
             {(data?.upcomingEvents || []).length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#6B7487]">No upcoming events</div>
+              <EmptyState icon={CalendarDays} title="No Upcoming Events" description="Check Events & Sign Up later for upcoming activities." />
             ) : (
               data.upcomingEvents.map((ev) => (
-                <div key={ev.id} className="px-5 py-3 flex items-center justify-between gap-2 text-sm">
-                  <div>
-                    <div className="font-medium text-[#111827]">{ev.title}</div>
-                    <div className="text-xs text-[#6B7487] tabular-nums">
+                <div key={ev.id} className="px-6 py-3.5 flex items-center justify-between gap-2 text-sm hover:bg-[#F8FAFC] transition-colors">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#0F172A] truncate">{ev.title}</div>
+                    <div className="text-xs text-[#64748B] tabular-nums">
                       {String(ev.event_date).slice(0, 10)} &middot; {ev.venue} ({ev.hours_credit} hrs)
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#4B5565] text-xs font-medium capitalize">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize shrink-0">
                     {ev.signup_status || ev.status}
                   </span>
                 </div>
@@ -157,20 +190,20 @@ export default function VolunteerDashboardPage() {
           <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Announcements
           </div>
-          <div className="divide-y divide-[#111827]/8">
+          <div className="divide-y divide-[#E2E8F0]">
             {(data?.announcements || []).length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#6B7487]">No announcements yet</div>
+              <EmptyState icon={Megaphone} title="No Announcements Yet" description="Updates from your Programme Officer will appear here." />
             ) : (
               data.announcements.map((a) => (
-                <div key={a.id} className="px-5 py-3.5 space-y-1">
+                <div key={a.id} className="px-6 py-3.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-medium text-[#111827] text-sm">{a.title}</div>
-                    <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-[#ECEFF4] text-[#0F1F5C]">
+                    <div className="font-semibold text-[#0F172A] text-sm">{a.title}</div>
+                    <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
                       {a.unit_number || 'All Units'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#4B5565] whitespace-pre-line">{a.body}</p>
-                  <div className="text-xs text-[#6B7487] tabular-nums">
+                  <p className="text-xs text-[#475569] whitespace-pre-line">{a.body}</p>
+                  <div className="text-xs text-[#64748B] tabular-nums">
                     {new Date(a.created_at).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -185,23 +218,23 @@ export default function VolunteerDashboardPage() {
         <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
           Recent Attendance History
         </div>
-        <div className="divide-y divide-[#111827]/8 text-sm">
+        <div className="divide-y divide-[#E2E8F0] text-sm">
           {(data?.attendanceHistory || []).length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#6B7487]">No attendance history yet</div>
+            <EmptyState icon={QrCode} title="No Attendance History Yet" description="Check in at approved live events to log verified service hours." />
           ) : (
             data.attendanceHistory.map((att) => (
-              <div key={att.id} className="px-5 py-3 flex items-center justify-between gap-2">
+              <div key={att.id} className="px-6 py-3.5 flex items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors">
                 <div>
-                  <div className="font-medium text-[#111827]">{att.title}</div>
-                  <div className="text-xs text-[#6B7487] tabular-nums">
+                  <div className="font-semibold text-[#0F172A]">{att.title}</div>
+                  <div className="text-xs text-[#64748B] tabular-nums">
                     {String(att.event_date).slice(0, 10)} &middot; {att.hours_credit} hrs ({att.method})
                   </div>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded-md text-xs font-medium ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                     att.verified
-                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                      : 'bg-amber-50 border border-amber-200 text-amber-800'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-800'
                   }`}
                 >
                   {att.verified ? 'Verified' : 'Unverified'}

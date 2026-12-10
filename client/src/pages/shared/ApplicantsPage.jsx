@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertCircle,
   CheckCircle2,
+  ClipboardList,
   Download,
   Edit3,
   Eye,
@@ -14,12 +14,16 @@ import {
   Trash2,
   Unlock,
   Upload,
+  UserCheck,
   X,
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
 
 function parseListValue(val) {
   if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
@@ -538,81 +542,77 @@ export default function ApplicantsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header + Portal Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">
-            Applicants &amp; Volunteer Selection
-          </h1>
-          <p className="text-sm text-[#475569] mt-1">
-            {isAdmin
-              ? 'Manage registrations across all NSS units'
-              : `Scoped to ${user?.unit_number} applicants`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
-          >
-            <Plus className="w-4 h-4" strokeWidth={1.5} /> Add Applicant
-          </button>
-
-          <button
-            type="button"
-            onClick={togglePortalStatus}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors duration-150 ${
-              acceptingRegistrations
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
-            }`}
-          >
-            {acceptingRegistrations ? (
-              <Unlock className="w-4 h-4" strokeWidth={1.5} />
-            ) : (
-              <Lock className="w-4 h-4" strokeWidth={1.5} />
-            )}
-            Portal: {acceptingRegistrations ? 'Open' : 'Closed'}
-          </button>
-        </div>
-      </div>
+      <PageHero
+        badges={[
+          {
+            label: acceptingRegistrations ? 'Portal: Open' : 'Portal: Closed',
+            tone: acceptingRegistrations ? 'success' : 'danger',
+            dot: acceptingRegistrations
+          },
+          { label: isAdmin ? 'Scope: All NSS Units' : `Scope: ${user?.unit_number}` }
+        ]}
+        title="Applicants & Volunteer Selection"
+        subtitle={
+          isAdmin
+            ? 'Review applications, verify records, and manage student selection across all Pondicherry University NSS units.'
+            : `Review and manage NSS volunteer applications scoped to ${user?.unit_number}.`
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} /> Add Applicant
+            </button>
+            <button
+              type="button"
+              onClick={togglePortalStatus}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors duration-150 ${
+                acceptingRegistrations
+                  ? 'bg-emerald-500/20 text-emerald-100 border-emerald-400/35 hover:bg-emerald-500/30'
+                  : 'bg-[#C81E2B]/25 text-red-100 border-red-400/35 hover:bg-[#C81E2B]/35'
+              }`}
+            >
+              {acceptingRegistrations ? (
+                <Unlock className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Lock className="w-4 h-4" strokeWidth={1.5} />
+              )}
+              Portal: {acceptingRegistrations ? 'Open' : 'Closed'}
+            </button>
+          </>
+        }
+      />
 
       {/* Stats Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="text-xs font-semibold text-[#64748B]">Active / Under Review</div>
-          <div className="text-2xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalActive}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="text-xs font-semibold text-[#64748B]">Selected Volunteers</div>
-          <div className="text-2xl font-bold tabular-nums text-emerald-700 mt-2">
-            {stats.totalSelected}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="text-xs font-semibold text-[#64748B]">Rejected</div>
-          <div className="text-2xl font-bold tabular-nums text-[#C81E2B] mt-2">
-            {stats.totalRejected}
-          </div>
-        </div>
+        <StatCard
+          label="Active / Under Review"
+          value={stats.totalActive}
+          subtext="Pending selection decision"
+          icon={ClipboardList}
+          tone="navy"
+        />
+        <StatCard
+          label="Selected Volunteers"
+          value={stats.totalSelected}
+          subtext="Approved NSS unit roster"
+          icon={UserCheck}
+          tone="emerald"
+        />
+        <StatCard
+          label="Rejected"
+          value={stats.totalRejected}
+          subtext="Not shortlisted this cycle"
+          icon={XCircle}
+          tone="crimson"
+        />
       </div>
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-      {notice && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{notice}</span>
-        </div>
-      )}
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{notice}</AlertBanner>
 
       {/* Filters & Exports */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-4">
@@ -1013,7 +1013,7 @@ export default function ApplicantsPage() {
                         type="button"
                         onClick={() => setViewReg(reg)}
                         title="View Details"
-                        className="p-1.5 rounded-lg border border-[#111827]/15 text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                        className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       >
                         <Eye className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -1021,7 +1021,7 @@ export default function ApplicantsPage() {
                         type="button"
                         onClick={() => openEditModal(reg)}
                         title="Edit"
-                        className="p-1.5 rounded-lg border border-[#111827]/15 text-[#4B5565] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                        className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       >
                         <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -1436,7 +1436,7 @@ export default function ApplicantsPage() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-bold">Permanent Address *</label>
-                      <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5565] cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] cursor-pointer">
                         <input
                           type="checkbox"
                           name="is_same_address"

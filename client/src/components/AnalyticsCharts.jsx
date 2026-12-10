@@ -41,8 +41,8 @@ export default function AnalyticsCharts({ data }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hoursPerUnit}>
                 <CartesianGrid vertical={false} stroke="#E5E7EB" />
-                <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: '12px',
@@ -71,24 +71,24 @@ export default function AnalyticsCharts({ data }) {
               {selectedVsRejected.map((entry) => {
                 const count = Number(entry.value || 0);
                 const pct = totalSelection > 0 ? Math.round((count / totalSelection) * 100) : 0;
-                const barClass = SELECTION_TONES[entry.name] || 'bg-[#6B7487]';
+                const barClass = SELECTION_TONES[entry.name] || 'bg-[#64748B]';
                 return (
                   <div key={entry.name} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#111827]">{entry.name}</span>
-                      <span className="font-mono tabular-nums text-[#4B5565]">
+                      <span className="font-semibold text-[#0F172A]">{entry.name}</span>
+                      <span className="font-mono tabular-nums text-[#475569]">
                         {count.toLocaleString('en-IN')} ({pct}%)
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-sm bg-[#ECEFF4] overflow-hidden">
-                      <div className={`h-full ${barClass}`} style={{ width: `${pct}%` }} />
+                    <div className="w-full h-2.5 rounded-full bg-[#F1F5F9] overflow-hidden">
+                      <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
               })}
             </div>
           </div>
-          <div className="pt-4 mt-4 border-t border-[#111827]/10 text-xs text-[#6B7487]">
+          <div className="pt-4 mt-4 border-t border-[#E2E8F0] text-xs text-[#64748B]">
             Updated from live registration records
           </div>
         </div>
@@ -102,8 +102,8 @@ export default function AnalyticsCharts({ data }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={registrationsPerUnit}>
                 <CartesianGrid vertical={false} stroke="#E5E7EB" />
-                <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: '12px',
@@ -122,15 +122,15 @@ export default function AnalyticsCharts({ data }) {
           <h2 className="text-base font-semibold text-[#0F172A] mb-4">Events by Month</h2>
           <div className="h-56">
             {eventsPerMonth.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-[#6B7487]">
+              <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
                 No events scheduled yet
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={eventsPerMonth}>
                   <CartesianGrid vertical={false} stroke="#E5E7EB" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#6B7487' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
                       borderRadius: '12px',
@@ -162,26 +162,26 @@ export default function AnalyticsCharts({ data }) {
                 <th className="py-2.5 px-4 text-right">Total Hours</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#111827]/8">
+            <tbody className="divide-y divide-[#E2E8F0]">
               {topVolunteers.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-6 text-center text-[#6B7487] text-xs">
+                  <td colSpan={4} className="py-6 text-center text-[#64748B] text-xs">
                     No active volunteers yet
                   </td>
                 </tr>
               ) : (
                 topVolunteers.map((v, idx) => (
-                  <tr key={v.id} className="hover:bg-[#F5F7FA]/60">
+                  <tr key={v.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="py-3 px-4 font-mono tabular-nums text-xs">
                       <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-semibold">
                         {idx + 1}
                       </span>
                     </td>
                     <td className="py-2.5 px-4">
-                      <div className="font-medium text-[#111827]">{v.name}</div>
-                      <div className="font-mono text-xs text-[#6B7487]">{v.reg_code}</div>
+                      <div className="font-semibold text-[#0F172A]">{v.name}</div>
+                      <div className="font-mono text-xs text-[#64748B]">{v.reg_code}</div>
                     </td>
-                    <td className="py-2.5 px-4 text-xs text-[#4B5565]">
+                    <td className="py-2.5 px-4 text-xs text-[#475569]">
                       <span className="font-mono font-medium text-[#0F1F5C]">{v.unit_number}</span>{' '}
                       &middot; {v.department}
                     </td>

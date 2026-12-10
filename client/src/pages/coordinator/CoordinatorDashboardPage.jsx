@@ -28,7 +28,7 @@ export default function CoordinatorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-sm text-[#6B7487]">
+      <div className="py-16 text-center text-sm text-[#64748B]">
         Loading {user?.unit_number} analytics
       </div>
     );

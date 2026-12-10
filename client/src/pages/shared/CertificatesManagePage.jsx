@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, Mail, Settings } from 'lucide-react';
+import { Award, Download, Mail, Settings } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import AlertBanner from '../../components/ui/AlertBanner';
+import PageHero from '../../components/ui/PageHero';
+import EmptyState from '../../components/ui/EmptyState';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
@@ -114,34 +117,30 @@ export default function CertificatesManagePage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2E8F0] pb-5">
-        <h1 className="text-2xl font-bold text-[#0F172A]">
-          Certificates Issuance &amp; Verification
-        </h1>
-        <p className="text-sm text-[#475569] mt-1">
-          Issue event and completion certificates and email PDFs to volunteers
-        </p>
-      </div>
+      <PageHero
+        badges={[
+          { label: `Target: ${data.requiredHours} Verified Hrs` },
+          { label: `${data.completionEligibleCount} Eligible`, tone: 'success' },
+          { label: `${data.certificates.length} Issued` }
+        ]}
+        title="Certificates Issuance & Verification"
+        subtitle="Bulk issue verified event participation or NSS completion certificates and email PDFs to volunteers."
+      />
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.5} />
-          <span>{error}</span>
-        </div>
-      )}
-      {notice && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.5} />
-          <span>{notice}</span>
-        </div>
-      )}
+      <AlertBanner type="error">{error}</AlertBanner>
+      <AlertBanner type="success">{notice}</AlertBanner>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bulk Event Certificates */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Bulk Issue Event Certificates
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
+              <Award className="w-4 h-4" strokeWidth={1.5} />
+            </div>
+            <h2 className="text-base font-semibold text-[#0F172A]">
+              Bulk Issue Event Certificates
+            </h2>
+          </div>
           <select
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
@@ -157,11 +156,12 @@ export default function CertificatesManagePage() {
               ))
             )}
           </select>
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#4B5565] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] cursor-pointer">
             <input
               type="checkbox"
               checked={sendEmail}
               onChange={(e) => setSendEmail(e.target.checked)}
+              className="rounded border-slate-300 text-[#0F1F5C]"
             />
             Email PDF certificates to volunteers in batches
           </label>
@@ -169,7 +169,7 @@ export default function CertificatesManagePage() {
             type="button"
             disabled={issuing || !selectedEventId}
             onClick={handleBulkIssueEvent}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
           >
             {issuing ? 'Processing...' : 'Issue Event Certificates (Verified Attendees)'}
           </button>
@@ -177,18 +177,25 @@ export default function CertificatesManagePage() {
 
         {/* Completion Certificates + Admin Hours Setting */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A] tabular-nums">
-            Completion Certificates ({data.completionEligibleCount} Eligible)
-          </h2>
-          <p className="text-xs text-[#4B5565]">
-            Volunteers reaching <strong className="font-medium text-[#111827]">{data.requiredHours} verified hours</strong> qualify for the
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4" strokeWidth={1.5} />
+              </div>
+              <h2 className="text-base font-semibold text-[#0F172A] tabular-nums">
+                Completion Certificates ({data.completionEligibleCount} Eligible)
+              </h2>
+            </div>
+          </div>
+          <p className="text-xs sm:text-sm text-[#475569]">
+            Volunteers reaching <strong className="font-semibold text-[#0F172A]">{data.requiredHours} verified hours</strong> qualify for the
             official completion certificate.
           </p>
           <button
             type="button"
             disabled={issuing}
             onClick={handleBulkIssueCompletion}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
           >
             {issuing ? 'Processing...' : 'Issue Eligible Completion Certificates'}
           </button>
@@ -196,21 +203,21 @@ export default function CertificatesManagePage() {
           {isAdmin && (
             <form
               onSubmit={handleSaveRequiredHours}
-              className="pt-4 border-t border-[#111827]/10 flex items-center gap-2"
+              className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center gap-2"
             >
-              <Settings className="w-4 h-4 text-[#6B7487] shrink-0" strokeWidth={1.5} />
-              <label className="text-xs font-medium text-[#4B5565] shrink-0">Required Hours:</label>
+              <Settings className="w-4 h-4 text-[#64748B] shrink-0" strokeWidth={1.5} />
+              <label className="text-xs font-semibold text-[#475569] shrink-0">Required Hours:</label>
               <input
                 type="number"
                 min="1"
                 max="1000"
                 value={reqHoursInput}
                 onChange={(e) => setReqHoursInput(e.target.value)}
-                className="w-24 rounded-lg border border-[#111827]/15 px-2.5 py-1.5 text-sm font-mono tabular-nums"
+                className="w-24 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded-lg bg-[#111827] hover:bg-slate-800 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+                className="px-3.5 py-1.5 rounded-lg bg-[#091442] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
               >
                 Save
               </button>
@@ -284,42 +291,46 @@ export default function CertificatesManagePage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#111827]/8">
+            <tbody className="divide-y divide-[#E2E8F0]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#6B7487]">
-                    Loading certificates
+                  <td colSpan={5} className="py-8 text-center text-[#64748B]">
+                    Loading certificates...
                   </td>
                 </tr>
               ) : data.certificates.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#6B7487]">
-                    No certificates issued yet
+                  <td colSpan={5}>
+                    <EmptyState
+                      icon={Award}
+                      title="No Certificates Issued Yet"
+                      description="Use the bulk event or completion issuance cards above to generate official certificates."
+                    />
                   </td>
                 </tr>
               ) : (
                 data.certificates.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F5F7FA]/60">
-                    <td className="py-3 px-4 font-mono text-xs font-medium text-[#0F1F5C] tabular-nums">
+                  <tr key={c.id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[#0F1F5C] tabular-nums">
                       {c.verification_code}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-medium text-[#111827]">{c.volunteer_name}</div>
-                      <div className="text-xs text-[#6B7487] font-mono">
+                      <div className="font-semibold text-[#0F172A]">{c.volunteer_name}</div>
+                      <div className="text-xs text-[#64748B] font-mono">
                         {c.unit_number} &middot; {c.reg_code}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#4B5565]">
-                      <span className="capitalize font-medium text-emerald-700">{c.type}</span>
+                    <td className="py-3 px-4 text-xs text-[#475569]">
+                      <span className="capitalize font-semibold text-emerald-700">{c.type}</span>
                       {c.event_title ? ` — ${c.event_title}` : ''}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#6B7487] tabular-nums">
+                    <td className="py-3 px-4 text-xs text-[#64748B] tabular-nums">
                       {String(c.issued_on).slice(0, 10)}
                     </td>
                     <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                       <a
                         href={`/api/certificates/${c.id}/download`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#B91C1C] hover:bg-red-800 text-white text-xs font-medium transition-colors duration-150"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#C81E2B] hover:bg-[#991B1B] text-white text-xs font-semibold transition-colors duration-150"
                       >
                         <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
                       </a>
