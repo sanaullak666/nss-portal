@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import api from '../api/client';
 import AlertBanner from '../components/ui/AlertBanner';
+import ChoiceGroup from '../components/ui/ChoiceGroup';
+import FieldLabel from '../components/ui/FieldLabel';
 import PageHero from '../components/ui/PageHero';
 import StatusBadge from '../components/ui/StatusBadge';
 
@@ -156,36 +158,24 @@ export default function TrackPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setVerifyMethod('dob')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-colors duration-150 cursor-pointer ${
-                    verifyMethod === 'dob'
-                      ? 'bg-[#0F1F5C] text-white border-[#0F1F5C]'
-                      : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-[#F8FAFC]'
-                  }`}
-                >
-                  Verify with Date of Birth
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVerifyMethod('email')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-colors duration-150 cursor-pointer ${
-                    verifyMethod === 'email'
-                      ? 'bg-[#0F1F5C] text-white border-[#0F1F5C]'
-                      : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-[#F8FAFC]'
-                  }`}
-                >
-                  Verify with Registered Email
-                </button>
+              <div>
+                <FieldLabel>Verification Method</FieldLabel>
+                <ChoiceGroup
+                  id="verifyMethod"
+                  name="verifyMethod"
+                  value={verifyMethod}
+                  onChange={(e) => setVerifyMethod(e.target.value)}
+                  layout="grid-2"
+                  options={[
+                    { value: 'dob', label: 'Date of Birth' },
+                    { value: 'email', label: 'Registered Email' }
+                  ]}
+                />
               </div>
 
               {verifyMethod === 'dob' ? (
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="verifyDob">
-                    Date of Birth
-                  </label>
+                  <FieldLabel htmlFor="verifyDob" required>Date of Birth</FieldLabel>
                   <input
                     id="verifyDob"
                     type="date"
@@ -197,9 +187,7 @@ export default function TrackPage() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="verifyEmail">
-                    Registered Email Address
-                  </label>
+                  <FieldLabel htmlFor="verifyEmail" required>Registered Email Address</FieldLabel>
                   <input
                     id="verifyEmail"
                     type="email"

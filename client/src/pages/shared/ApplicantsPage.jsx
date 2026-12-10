@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   ClipboardList,
   Download,
@@ -22,6 +23,10 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ChoiceGroup from '../../components/ui/ChoiceGroup';
+import FieldLabel from '../../components/ui/FieldLabel';
+import ModernCheckbox from '../../components/ui/ModernCheckbox';
+import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 
@@ -618,111 +623,105 @@ export default function ApplicantsPage() {
       <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" strokeWidth={1.5} />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search name, ID, email"
               value={filters.search}
               onChange={(e) => updateFilter('search', e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] pl-9 pr-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] pl-9 pr-3 py-2.5 text-sm"
             />
           </div>
 
-          <select
+          <ModernSelect
+            highlightActive
             value={filters.statusFilter}
             onChange={(e) => updateFilter('statusFilter', e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
-          >
-            <option value="">All Statuses</option>
-            <option value="Active">Active (Under Review)</option>
-            <option value="Selected">Selected</option>
-            <option value="Rejected">Rejected</option>
-          </select>
+            options={[
+              { value: '', label: 'All Statuses' },
+              { value: 'Active', label: 'Active (Under Review)' },
+              { value: 'Selected', label: 'Selected' },
+              { value: 'Rejected', label: 'Rejected' }
+            ]}
+          />
 
           {isAdmin && (
-            <select
+            <ModernSelect
+              highlightActive
               value={filters.unit}
               onChange={(e) => updateFilter('unit', e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
-            >
-              <option value="">All NSS Units</option>
-              {constants?.UNITS?.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'All NSS Units' },
+                ...(constants?.UNITS || []).map((u) => ({ value: u, label: u }))
+              ]}
+            />
           )}
 
-          <select
+          <ModernSelect
+            highlightActive
+            searchable
             value={filters.department}
             onChange={(e) => updateFilter('department', e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
-          >
-            <option value="">All Departments</option>
-            {constants?.DEPARTMENTS?.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'All Departments' },
+              ...(constants?.DEPARTMENTS || []).map((d) => ({ value: d, label: d }))
+            ]}
+          />
 
-          <select
+          <ModernSelect
+            highlightActive
+            searchable
             value={filters.course}
             onChange={(e) => updateFilter('course', e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
-          >
-            <option value="">All Courses</option>
-            {constants?.COURSES?.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'All Courses' },
+              ...(constants?.COURSES || []).map((c) => ({ value: c, label: c }))
+            ]}
+          />
 
-          <select
+          <ModernSelect
+            highlightActive
             value={filters.year_of_study}
             onChange={(e) => updateFilter('year_of_study', e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
-          >
-            <option value="">All Years</option>
-            {constants?.YEAR_OF_STUDY?.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'All Years' },
+              ...(constants?.YEAR_OF_STUDY || []).map((y) => ({ value: y, label: y }))
+            ]}
+          />
 
-          <select
+          <ModernSelect
+            highlightActive
             value={filters.gender}
             onChange={(e) => updateFilter('gender', e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2 text-sm"
-          >
-            <option value="">All Genders</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-            <option value="Transgender">Transgender</option>
-          </select>
+            options={[
+              { value: '', label: 'All Genders' },
+              { value: 'Male', label: 'Male' },
+              { value: 'Female', label: 'Female' },
+              { value: 'Transgender', label: 'Transgender' }
+            ]}
+          />
 
-          <div className="flex gap-2">
-            <select
+          <div className="grid grid-cols-2 gap-2">
+            <ModernSelect
+              highlightActive
               value={filters.interested_in_media}
               onChange={(e) => updateFilter('interested_in_media', e.target.value)}
-              className="flex-1 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-2.5 py-2 text-sm"
-            >
-              <option value="">Media: All</option>
-              <option value="Yes">Media: Yes</option>
-              <option value="No">Media: No</option>
-            </select>
-            <select
+              options={[
+                { value: '', label: 'Media: All' },
+                { value: 'Yes', label: 'Media: Yes' },
+                { value: 'No', label: 'Media: No' }
+              ]}
+            />
+            <ModernSelect
+              highlightActive
               value={filters.interested_in_leadership}
               onChange={(e) => updateFilter('interested_in_leadership', e.target.value)}
-              className="flex-1 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-2.5 py-2 text-sm"
-            >
-              <option value="">Leader: All</option>
-              <option value="Yes">Leader: Yes</option>
-              <option value="No">Leader: No</option>
-            </select>
+              options={[
+                { value: '', label: 'Leader: All' },
+                { value: 'Yes', label: 'Leader: Yes' },
+                { value: 'No', label: 'Leader: No' }
+              ]}
+            />
           </div>
         </div>
 
@@ -787,14 +786,12 @@ export default function ApplicantsPage() {
         {/* Mobile Cards (320px - 767px) */}
         <div className="md:hidden divide-y divide-[#E2E8F0]">
           <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-xs font-semibold text-[#64748B]">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={registrations.length > 0 && selectedIds.length === registrations.length}
-                onChange={toggleAllVisible}
-              />
-              <span>Select all on page</span>
-            </label>
+            <ModernCheckbox
+              ariaLabel="Select all applicants on page"
+              checked={registrations.length > 0 && selectedIds.length === registrations.length}
+              onChange={toggleAllVisible}
+              label="Select all on page"
+            />
             <span className="tabular-nums">{registrations.length} shown</span>
           </div>
           {loading ? (
@@ -808,11 +805,11 @@ export default function ApplicantsPage() {
               <div key={reg.id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
+                    <ModernCheckbox
+                      ariaLabel={`Select ${reg.applicant_name}`}
                       checked={selectedIds.includes(reg.id)}
                       onChange={() => toggleOne(reg.id)}
-                      className="mt-1 shrink-0"
+                      className="mt-0.5 shrink-0"
                     />
                     <div className="min-w-0">
                       <div className="font-semibold text-[#0F172A] text-sm truncate">
@@ -908,8 +905,8 @@ export default function ApplicantsPage() {
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-3 px-3">
-                  <input
-                    type="checkbox"
+                  <ModernCheckbox
+                    ariaLabel="Select all rows"
                     checked={registrations.length > 0 && selectedIds.length === registrations.length}
                     onChange={toggleAllVisible}
                   />
@@ -938,8 +935,8 @@ export default function ApplicantsPage() {
                 registrations.map((reg) => (
                   <tr key={reg.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="py-3 px-3">
-                      <input
-                        type="checkbox"
+                      <ModernCheckbox
+                        ariaLabel={`Select ${reg.applicant_name}`}
                         checked={selectedIds.includes(reg.id)}
                         onChange={() => toggleOne(reg.id)}
                       />
@@ -1182,135 +1179,129 @@ export default function ApplicantsPage() {
             </div>
 
             {modalError && (
-              <div className="rounded-xl bg-red-50 border-l-4 border-red-600 p-3 text-xs sm:text-sm text-red-800 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                <span>{modalError}</span>
-              </div>
+              <AlertBanner type="error">{modalError}</AlertBanner>
             )}
 
             <form onSubmit={handleApplicantFormSubmit} className="space-y-6 text-sm">
               {/* Personal & Contact */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-[#111827] border-b border-[#111827]/10 pb-1.5">
+              <div className="space-y-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
                   Personal &amp; Contact Details
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1">Full Name *</label>
+                    <FieldLabel htmlFor="modal_applicant_name" required>Full Name</FieldLabel>
                     <input
+                      id="modal_applicant_name"
                       name="applicant_name"
                       value={applicantForm.applicant_name}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Univ Reg / App No *</label>
+                    <FieldLabel htmlFor="modal_univ_reg_no" required>Univ Reg / App No</FieldLabel>
                     <input
+                      id="modal_univ_reg_no"
                       name="univ_reg_no"
                       value={applicantForm.univ_reg_no}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 uppercase"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 uppercase font-mono"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Email *</label>
+                    <FieldLabel htmlFor="modal_email" required>Email</FieldLabel>
                     <input
+                      id="modal_email"
                       type="email"
                       name="email"
                       value={applicantForm.email}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Mobile Number *</label>
+                    <FieldLabel htmlFor="modal_contact" required>Mobile Number</FieldLabel>
                     <input
+                      id="modal_contact"
                       name="contact_number"
                       maxLength={10}
                       value={applicantForm.contact_number}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 font-mono tabular-nums"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Alternate Mobile</label>
+                    <FieldLabel htmlFor="modal_alt_contact" hint="Optional">Alternate Mobile</FieldLabel>
                     <input
+                      id="modal_alt_contact"
                       name="alt_contact_number"
                       maxLength={10}
                       value={applicantForm.alt_contact_number}
                       onChange={handleApplicantFieldChange}
-                      placeholder="Optional 10 digits"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      placeholder="10 digits"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 font-mono tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Gender *</label>
-                    <select
-                      name="gender"
-                      value={applicantForm.gender}
-                      onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                      required
-                    >
-                      <option value="">-- Select Gender --</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Transgender">Transgender</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Date of Birth *</label>
+                    <FieldLabel htmlFor="modal_dob" required>Date of Birth</FieldLabel>
                     <input
+                      id="modal_dob"
                       type="date"
                       name="dob"
                       value={applicantForm.dob}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Age (Years) *</label>
+                    <FieldLabel htmlFor="modal_age" required hint="Years">Age</FieldLabel>
                     <input
+                      id="modal_age"
                       type="number"
                       name="age"
                       min={15}
                       max={60}
                       value={applicantForm.age}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 tabular-nums"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Blood Group *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_blood_group" required>Blood Group</FieldLabel>
+                    <ModernSelect
+                      id="modal_blood_group"
                       name="blood_group"
                       value={applicantForm.blood_group}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                      required
-                    >
-                      <option value="">-- Select Blood Group --</option>
-                      {constants?.BLOOD_GROUPS?.map((bg) => (
-                        <option key={bg} value={bg}>
-                          {bg}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select blood group"
+                      options={constants?.BLOOD_GROUPS || []}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-2">
+                    <FieldLabel htmlFor="modal_gender" required>Gender</FieldLabel>
+                    <ChoiceGroup
+                      id="modal_gender"
+                      name="gender"
+                      value={applicantForm.gender}
+                      onChange={handleApplicantFieldChange}
+                      options={['Male', 'Female', 'Transgender']}
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">
+                    <FieldLabel htmlFor="modal_aadhaar" required={formModal.mode === 'create'}>
                       {formModal.mode === 'create'
-                        ? 'Aadhaar Number (12 digits) *'
+                        ? 'Aadhaar Number (12 digits)'
                         : `Replace Aadhaar (${formModal.reg.aadhaar_masked})`}
-                    </label>
+                    </FieldLabel>
                     <input
+                      id="modal_aadhaar"
                       name="aadhaar_number"
                       maxLength={12}
                       value={applicantForm.aadhaar_number}
@@ -1321,132 +1312,114 @@ export default function ApplicantsPage() {
                           : 'Leave blank to keep existing'
                       }
                       required={formModal.mode === 'create'}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 font-mono tabular-nums"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Native State / UT *</label>
-                    <select
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <FieldLabel htmlFor="modal_native_state" required>Native State / UT</FieldLabel>
+                    <ModernSelect
+                      id="modal_native_state"
                       name="native_state"
                       value={applicantForm.native_state}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                      required
-                    >
-                      <option value="">-- Select State / UT --</option>
-                      {constants?.NATIVE_STATES?.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select native state / UT"
+                      options={constants?.NATIVE_STATES || []}
+                      searchable
+                    />
                   </div>
                 </div>
               </div>
 
               {/* Academic & Unit */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-[#111827] border-b border-[#111827]/10 pb-1.5">
+              <div className="space-y-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
                   Academic &amp; Unit Details
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1">Department / Centre *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_dept" required>Department / Centre</FieldLabel>
+                    <ModernSelect
+                      id="modal_dept"
                       name="department"
                       value={applicantForm.department}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                      required
-                    >
-                      <option value="">-- Select Department --</option>
-                      {(isAdmin
-                        ? constants?.DEPARTMENTS
-                        : constants?.DEPARTMENT_UNIT_MAP?.[user?.unit_number] || []
-                      )?.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Mapped NSS Unit *</label>
-                    <input
-                      readOnly
-                      value={applicantForm.unit_number}
-                      placeholder="Auto-mapped from department"
-                      className="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 font-bold text-[#0F1F5C] cursor-not-allowed"
+                      placeholder="Search & select department"
+                      groups={isAdmin ? Object.entries(constants?.DEPARTMENT_UNIT_MAP || {}) : null}
+                      options={
+                        isAdmin ? [] : constants?.DEPARTMENT_UNIT_MAP?.[user?.unit_number] || []
+                      }
+                      searchable
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Course / Programme *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_unit" required hint="Auto-mapped">Mapped NSS Unit</FieldLabel>
+                    <input
+                      id="modal_unit"
+                      readOnly
+                      value={applicantForm.unit_number}
+                      placeholder="Auto-mapped from department"
+                      className="w-full rounded-lg border border-[#0F1F5C]/30 bg-[#EEF2FF] px-3.5 py-2.5 font-mono font-semibold text-[#0F1F5C] cursor-not-allowed"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="modal_course" required>Course / Programme</FieldLabel>
+                    <ModernSelect
+                      id="modal_course"
                       name="course"
                       value={applicantForm.course}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                      required
-                    >
-                      <option value="">-- Select Course --</option>
-                      {constants?.COURSES?.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select course"
+                      options={constants?.COURSES || []}
+                      searchable
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Year of Study *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_year" required>Year of Study</FieldLabel>
+                    <ModernSelect
+                      id="modal_year"
                       name="year_of_study"
                       value={applicantForm.year_of_study}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                      required
-                    >
-                      <option value="">-- Select Year --</option>
-                      {constants?.YEAR_OF_STUDY?.map((y) => (
-                        <option key={y} value={y}>
-                          {y}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select year"
+                      options={constants?.YEAR_OF_STUDY || []}
+                    />
                   </div>
                 </div>
               </div>
 
               {/* Addresses */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-[#111827] border-b border-[#111827]/10 pb-1.5">
+              <div className="space-y-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
                   Address Information
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1">Present Address *</label>
+                    <FieldLabel htmlFor="modal_present_addr" required>Present Address</FieldLabel>
                     <textarea
+                      id="modal_present_addr"
                       name="present_address"
                       rows={2}
                       value={applicantForm.present_address}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                       required
                     />
                   </div>
                   <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold">Permanent Address *</label>
-                      <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          name="is_same_address"
-                          checked={applicantForm.is_same_address}
-                          onChange={handleApplicantFieldChange}
-                        />
-                        Same as Present
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label htmlFor="modal_perm_addr" className="block text-[13px] font-semibold text-[#0F172A] leading-snug">
+                        Permanent Address <span className="text-[#C81E2B]">*</span>
                       </label>
+                      <ModernCheckbox
+                        name="is_same_address"
+                        variant="switch"
+                        checked={applicantForm.is_same_address}
+                        onChange={handleApplicantFieldChange}
+                        label="Same as Present"
+                      />
                     </div>
                     <textarea
+                      id="modal_perm_addr"
                       name="permanent_address"
                       rows={2}
                       disabled={applicantForm.is_same_address}
@@ -1456,7 +1429,7 @@ export default function ApplicantsPage() {
                           : applicantForm.permanent_address
                       }
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 disabled:bg-slate-100"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 disabled:bg-slate-100 disabled:cursor-not-allowed"
                       required
                     />
                   </div>
@@ -1464,135 +1437,143 @@ export default function ApplicantsPage() {
               </div>
 
               {/* Languages Spoken */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-[#111827] border-b border-[#111827]/10 pb-1.5">
-                  Languages Spoken * ({applicantForm.languages_spoken.length} selected)
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-40 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+              <div className="space-y-2.5">
+                <FieldLabel required hint={`${applicantForm.languages_spoken.length} selected`}>
+                  Languages Spoken
+                </FieldLabel>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-44 overflow-y-auto border border-[#E2E8F0] rounded-xl p-3 bg-[#F8FAFC]">
                   {constants?.INDIAN_LANGUAGES?.map((lang) => {
                     const checked = applicantForm.languages_spoken.includes(lang);
                     return (
-                      <label
+                      <button
                         key={lang}
-                        className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border cursor-pointer ${
+                        type="button"
+                        onClick={() => toggleFormArrayItem('languages_spoken', lang)}
+                        className={`flex items-center gap-2 text-xs px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
                           checked
-                            ? 'bg-blue-50 border-[#0F1F5C] text-[#0F1F5C] font-bold'
-                            : 'bg-white border-slate-200 text-slate-700'
+                            ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
+                            : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#94A3B8]'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleFormArrayItem('languages_spoken', lang)}
-                        />
-                        <span>{lang}</span>
-                      </label>
+                        <span
+                          className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center shrink-0 ${
+                            checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                          }`}
+                        >
+                          {checked && <Check className="w-2.5 h-2.5" strokeWidth={2.5} />}
+                        </span>
+                        <span className="truncate">{lang}</span>
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
               {/* NSS Experience, Media, Leadership & Skills */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-[#111827] border-b border-[#111827]/10 pb-1.5">
+              <div className="space-y-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
                   NSS Background, Media &amp; Skills
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1">Previous NSS Volunteer? *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_prev_vol" required>Previous NSS Volunteer?</FieldLabel>
+                    <ChoiceGroup
+                      id="modal_prev_vol"
                       name="is_previous_volunteer"
                       value={applicantForm.is_previous_volunteer}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                    >
-                      <option value="No">No</option>
-                      <option value="Yes">Yes</option>
-                    </select>
+                      layout="grid-2"
+                      options={['No', 'Yes']}
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Interested in Media? *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_media" required>Interested in Media?</FieldLabel>
+                    <ChoiceGroup
+                      id="modal_media"
                       name="interested_in_media"
                       value={applicantForm.interested_in_media}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                    >
-                      <option value="No">No</option>
-                      <option value="Yes">Yes</option>
-                    </select>
+                      layout="grid-2"
+                      options={['No', 'Yes']}
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Interested in Leadership? *</label>
-                    <select
+                    <FieldLabel htmlFor="modal_leader" required>Interested in Leadership?</FieldLabel>
+                    <ChoiceGroup
+                      id="modal_leader"
                       name="interested_in_leadership"
                       value={applicantForm.interested_in_leadership}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                    >
-                      <option value="No">No</option>
-                      <option value="Yes">Yes</option>
-                    </select>
+                      layout="grid-2"
+                      options={['No', 'Yes']}
+                    />
                   </div>
                 </div>
 
                 {applicantForm.is_previous_volunteer === 'Yes' && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <Upload className="w-3.5 h-3.5" />
+                      <span className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5 text-[#0F1F5C]" strokeWidth={1.5} />
                         {formModal.mode === 'create'
                           ? 'Upload Previous NSS Certificate * (PDF/JPG/PNG, <= 150 KB)'
                           : 'Upload Replacement Certificate (Optional, <= 150 KB)'}
-                      </label>
+                      </span>
                       {formModal.mode === 'edit' && formModal.reg.has_certificate && (
                         <a
                           href={`/api/applicants/${formModal.reg.id}/certificate`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs font-bold text-[#0F1F5C] hover:underline"
+                          className="text-xs font-semibold text-[#0F1F5C] hover:underline"
                         >
                           View Current Certificate
                         </a>
                       )}
                     </div>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={handleCertFileChange}
-                      className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#0F1F5C] file:text-white file:font-bold"
-                    />
-                    {certFileError && <p className="text-xs text-red-600 font-semibold">{certFileError}</p>}
-                    {certificateFile && (
-                      <p className="text-xs text-emerald-700 font-semibold">
-                        Selected: {certificateFile.name} ({(certificateFile.size / 1024).toFixed(1)} KB)
-                      </p>
-                    )}
+                    <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-dashed border-[#0F1F5C]/45 bg-white text-xs text-[#0F1F5C] font-medium cursor-pointer hover:bg-[#EEF2FF]/40">
+                      <Upload className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                      <span className="truncate">
+                        {certificateFile
+                          ? `${certificateFile.name} (${(certificateFile.size / 1024).toFixed(1)} KB)`
+                          : 'Choose certificate file (PDF, JPG, PNG · max 150 KB)'}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={handleCertFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {certFileError && <p className="text-xs text-[#C81E2B] font-semibold">{certFileError}</p>}
                   </div>
                 )}
 
                 {applicantForm.interested_in_media === 'Yes' && (
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700">Media Roles</label>
+                    <FieldLabel>Media Roles</FieldLabel>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {constants?.MEDIA_ROLES?.map((role) => {
                         const checked = applicantForm.media_roles.includes(role);
                         return (
-                          <label
+                          <button
                             key={role}
-                            className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer ${
+                            type="button"
+                            onClick={() => toggleFormArrayItem('media_roles', role)}
+                            className={`flex items-center gap-2 text-xs px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
                               checked
-                                ? 'bg-blue-50 border-[#0F1F5C] text-[#0F1F5C] font-bold'
-                                : 'bg-white border-slate-200 text-slate-700'
+                                ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
+                                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
                             }`}
                           >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleFormArrayItem('media_roles', role)}
-                            />
-                            <span>{role}</span>
-                          </label>
+                            <span
+                              className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center shrink-0 ${
+                                checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                              }`}
+                            >
+                              {checked && <Check className="w-2.5 h-2.5" strokeWidth={2.5} />}
+                            </span>
+                            <span className="truncate">{role}</span>
+                          </button>
                         );
                       })}
                     </div>
@@ -1600,30 +1581,31 @@ export default function ApplicantsPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-bold mb-1">Extra Curricular Skills / Hobbies</label>
+                  <FieldLabel htmlFor="modal_skills" hint="Optional">Extra Curricular Skills / Hobbies</FieldLabel>
                   <textarea
+                    id="modal_skills"
                     name="extra_curricular_skills"
                     rows={2}
                     value={applicantForm.extra_curricular_skills}
                     onChange={handleApplicantFieldChange}
                     placeholder="Optional"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setFormModal(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingForm || Boolean(certFileError)}
-                  className="px-5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                 >
                   {savingForm
                     ? 'Saving...'

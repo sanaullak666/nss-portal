@@ -4,8 +4,11 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
-import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import FieldLabel from '../../components/ui/FieldLabel';
+import ModernCheckbox from '../../components/ui/ModernCheckbox';
+import ModernSelect from '../../components/ui/ModernSelect';
+import PageHero from '../../components/ui/PageHero';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -120,8 +123,9 @@ export default function AnnouncementsPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Title *</label>
+              <FieldLabel htmlFor="ann_title" required>Title</FieldLabel>
               <input
+                id="ann_title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -133,26 +137,25 @@ export default function AnnouncementsPage() {
 
             {isAdmin && (
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Audience</label>
-                <select
+                <FieldLabel htmlFor="ann_audience">Audience</FieldLabel>
+                <ModernSelect
+                  id="ann_audience"
+                  name="targetUnit"
                   value={targetUnit}
                   onChange={(e) => setTargetUnit(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-                >
-                  <option value="ALL">All Units</option>
-                  {UNITS.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: 'ALL', label: 'All Units' },
+                    ...UNITS.map((u) => ({ value: u, label: u }))
+                  ]}
+                />
               </div>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Message *</label>
+            <FieldLabel htmlFor="ann_body" required>Message</FieldLabel>
             <textarea
+              id="ann_body"
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -163,19 +166,19 @@ export default function AnnouncementsPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] cursor-pointer tabular-nums">
-              <input
-                type="checkbox"
-                checked={sendEmail}
-                onChange={(e) => setSendEmail(e.target.checked)}
-              />
-              Also email active volunteers ({recipientInfo.recipientCount} recipients)
-            </label>
+            <ModernCheckbox
+              id="ann_send_email"
+              name="sendEmail"
+              variant="switch"
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
+              label={`Also email active volunteers (${recipientInfo.recipientCount} recipients)`}
+            />
 
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-medium cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
             >
               <Send className="w-4 h-4" strokeWidth={1.5} />
               {sending ? 'Sending...' : 'Publish Announcement'}

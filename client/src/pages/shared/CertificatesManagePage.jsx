@@ -4,8 +4,11 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
-import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import FieldLabel from '../../components/ui/FieldLabel';
+import ModernCheckbox from '../../components/ui/ModernCheckbox';
+import ModernSelect from '../../components/ui/ModernSelect';
+import PageHero from '../../components/ui/PageHero';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
@@ -141,30 +144,30 @@ export default function CertificatesManagePage() {
               Bulk Issue Event Certificates
             </h2>
           </div>
-          <select
-            value={selectedEventId}
-            onChange={(e) => setSelectedEventId(e.target.value)}
-            className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-          >
-            {data.events.length === 0 ? (
-              <option value="">No events available</option>
-            ) : (
-              data.events.map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.title} ({ev.event_date})
-                </option>
-              ))
-            )}
-          </select>
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={sendEmail}
-              onChange={(e) => setSendEmail(e.target.checked)}
-              className="rounded border-slate-300 text-[#0F1F5C]"
+          <div>
+            <FieldLabel htmlFor="cert_event">Select Verified Event</FieldLabel>
+            <ModernSelect
+              id="cert_event"
+              name="selectedEventId"
+              value={selectedEventId}
+              onChange={(e) => setSelectedEventId(e.target.value)}
+              placeholder={data.events.length === 0 ? 'No events available' : 'Search & select an event'}
+              searchable
+              disabled={data.events.length === 0}
+              options={data.events.map((ev) => ({
+                value: String(ev.id),
+                label: `${ev.title} (${ev.event_date})`
+              }))}
             />
-            Email PDF certificates to volunteers in batches
-          </label>
+          </div>
+          <ModernCheckbox
+            id="cert_send_email"
+            name="sendEmail"
+            variant="switch"
+            checked={sendEmail}
+            onChange={(e) => setSendEmail(e.target.checked)}
+            label="Email PDF certificates to volunteers in batches"
+          />
           <button
             type="button"
             disabled={issuing || !selectedEventId}

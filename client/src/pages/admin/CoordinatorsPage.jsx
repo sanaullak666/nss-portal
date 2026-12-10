@@ -10,6 +10,9 @@ import {
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ChoiceGroup from '../../components/ui/ChoiceGroup';
+import FieldLabel from '../../components/ui/FieldLabel';
+import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatusBadge from '../../components/ui/StatusBadge';
 
@@ -185,8 +188,9 @@ export default function CoordinatorsPage() {
         </h2>
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Full Name *</label>
+            <FieldLabel htmlFor="coord_name" required>Full Name</FieldLabel>
             <input
+              id="coord_name"
               type="text"
               placeholder="e.g. Dr. Ramesh Kumar"
               value={form.name}
@@ -196,8 +200,9 @@ export default function CoordinatorsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Email Address *</label>
+            <FieldLabel htmlFor="coord_email" required>Email Address</FieldLabel>
             <input
+              id="coord_email"
               type="email"
               placeholder="officer@pondiuni.ac.in"
               value={form.email}
@@ -207,8 +212,9 @@ export default function CoordinatorsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Username (Optional)</label>
+            <FieldLabel htmlFor="coord_username" hint="Optional">Username</FieldLabel>
             <input
+              id="coord_username"
               type="text"
               placeholder="unit1_officer"
               value={form.username}
@@ -218,18 +224,14 @@ export default function CoordinatorsPage() {
           </div>
           <div className="flex gap-2 items-end">
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">NSS Unit *</label>
-              <select
+              <FieldLabel htmlFor="coord_unit" required>NSS Unit</FieldLabel>
+              <ModernSelect
+                id="coord_unit"
+                name="unit_number"
                 value={form.unit_number}
                 onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5 text-sm"
-              >
-                {UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
+                options={UNITS}
+              />
             </div>
             <button
               type="submit"
@@ -441,63 +443,65 @@ export default function CoordinatorsPage() {
                 <AlertBanner type="error">{modalError}</AlertBanner>
               )}
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Full Name *</label>
+                <FieldLabel htmlFor="edit_coord_name" required>Full Name</FieldLabel>
                 <input
+                  id="edit_coord_name"
                   type="text"
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                   required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Email Address *</label>
+                <FieldLabel htmlFor="edit_coord_email" required>Email Address</FieldLabel>
                 <input
+                  id="edit_coord_email"
                   type="email"
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                   required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Username (Optional)</label>
+                <FieldLabel htmlFor="edit_coord_username" hint="Optional">Username</FieldLabel>
                 <input
+                  id="edit_coord_username"
                   type="text"
                   value={editForm.username}
                   onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">NSS Unit *</label>
-                  <select
+                  <FieldLabel htmlFor="edit_coord_unit" required>NSS Unit</FieldLabel>
+                  <ModernSelect
+                    id="edit_coord_unit"
+                    name="unit_number"
                     value={editForm.unit_number}
                     onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })}
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
-                  >
-                    {UNITS.map((u) => (
-                      <option key={u} value={u}>
-                        {u}
-                      </option>
-                    ))}
-                  </select>
+                    options={UNITS}
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Status *</label>
-                  <select
+                  <FieldLabel htmlFor="edit_coord_status" required>Account Status</FieldLabel>
+                  <ChoiceGroup
+                    id="edit_coord_status"
+                    name="status"
                     value={editForm.status}
                     onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
-                  >
-                    <option value="active">active</option>
-                    <option value="inactive">inactive</option>
-                  </select>
+                    layout="grid-2"
+                    options={[
+                      { value: 'active', label: 'Active' },
+                      { value: 'inactive', label: 'Inactive' }
+                    ]}
+                  />
                 </div>
               </div>
 

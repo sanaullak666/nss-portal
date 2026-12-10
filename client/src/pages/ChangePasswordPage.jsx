@@ -4,6 +4,7 @@ import { KeyRound, LogOut } from 'lucide-react';
 import api from '../api/client';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/ui/AlertBanner';
+import FieldLabel from '../components/ui/FieldLabel';
 
 const INPUT_CLS =
   'w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]';
@@ -81,9 +82,9 @@ export default function ChangePasswordPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="curPw">
+              <FieldLabel htmlFor="curPw" required>
                 Current / Temporary Password
-              </label>
+              </FieldLabel>
               <input
                 id="curPw"
                 type="password"
@@ -95,9 +96,9 @@ export default function ChangePasswordPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="newPw">
-                New Password (min 8 chars, upper, lower, digit)
-              </label>
+              <FieldLabel htmlFor="newPw" required hint="Min 8 chars · upper, lower, digit">
+                New Password
+              </FieldLabel>
               <input
                 id="newPw"
                 type="password"
@@ -110,9 +111,9 @@ export default function ChangePasswordPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="confPw">
+              <FieldLabel htmlFor="confPw" required>
                 Confirm New Password
-              </label>
+              </FieldLabel>
               <input
                 id="confPw"
                 type="password"

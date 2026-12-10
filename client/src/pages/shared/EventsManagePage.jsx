@@ -15,8 +15,11 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
-import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import FieldLabel from '../../components/ui/FieldLabel';
+import ModernCheckbox from '../../components/ui/ModernCheckbox';
+import ModernSelect from '../../components/ui/ModernSelect';
+import PageHero from '../../components/ui/PageHero';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 const STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
@@ -334,17 +337,19 @@ export default function EventsManagePage() {
 
                 {ev.canManage && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <select
-                      value={ev.status}
-                      onChange={(e) => handleStatusChange(ev, e.target.value)}
-                      className="rounded-lg border border-[#CBD5E1] px-2 py-1 text-xs font-semibold bg-white text-[#0F172A]"
-                    >
-                      {STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-[106px]">
+                      <ModernSelect
+                        size="sm"
+                        align="right"
+                        popoverMinWidth
+                        value={ev.status}
+                        onChange={(e) => handleStatusChange(ev, e.target.value)}
+                        options={STATUSES.map((st) => ({
+                          value: st,
+                          label: st.charAt(0).toUpperCase() + st.slice(1)
+                        }))}
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => openSignupsModal(ev)}
@@ -399,73 +404,80 @@ export default function EventsManagePage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEvent} className="space-y-3 text-sm">
+            <form onSubmit={handleSaveEvent} className="space-y-4 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Event Title *</label>
+                <FieldLabel htmlFor="ev_title" required>Event Title</FieldLabel>
                 <input
+                  id="ev_title"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">Description</label>
+                <FieldLabel htmlFor="ev_desc" hint="Optional">Description</FieldLabel>
                 <textarea
+                  id="ev_desc"
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Date *</label>
+                  <FieldLabel htmlFor="ev_date" required>Date</FieldLabel>
                   <input
+                    id="ev_date"
                     type="date"
                     value={form.event_date}
                     onChange={(e) => setForm({ ...form, event_date: e.target.value })}
                     required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Start Time *</label>
+                  <FieldLabel htmlFor="ev_start" required>Start Time</FieldLabel>
                   <input
+                    id="ev_start"
                     type="time"
                     value={form.start_time}
                     onChange={(e) => setForm({ ...form, start_time: e.target.value })}
                     required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">End Time *</label>
+                  <FieldLabel htmlFor="ev_end" required>End Time</FieldLabel>
                   <input
+                    id="ev_end"
                     type="time"
                     value={form.end_time}
                     onChange={(e) => setForm({ ...form, end_time: e.target.value })}
                     required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Venue *</label>
+                  <FieldLabel htmlFor="ev_venue" required>Venue</FieldLabel>
                   <input
+                    id="ev_venue"
                     value={form.venue}
                     onChange={(e) => setForm({ ...form, venue: e.target.value })}
                     required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Hours Credit *</label>
+                  <FieldLabel htmlFor="ev_hours" required>Hours Credit</FieldLabel>
                   <input
+                    id="ev_hours"
                     type="number"
                     step="0.5"
                     min="0.5"
@@ -473,7 +485,7 @@ export default function EventsManagePage() {
                     value={form.hours_credit}
                     onChange={(e) => setForm({ ...form, hours_credit: e.target.value })}
                     required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 tabular-nums"
                   />
                 </div>
               </div>
@@ -481,34 +493,31 @@ export default function EventsManagePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {isAdmin && (
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F172A] mb-1">Target Unit</label>
-                    <select
+                    <FieldLabel htmlFor="ev_unit">Target Unit</FieldLabel>
+                    <ModernSelect
+                      id="ev_unit"
+                      name="unit_number"
                       value={form.unit_number}
                       onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
-                    >
-                      <option value="">All Units</option>
-                      {UNITS.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', label: 'All Units' },
+                        ...UNITS.map((u) => ({ value: u, label: u }))
+                      ]}
+                    />
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Status</label>
-                  <select
+                  <FieldLabel htmlFor="ev_status">Status</FieldLabel>
+                  <ModernSelect
+                    id="ev_status"
+                    name="status"
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2"
-                  >
-                    {STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    options={STATUSES.map((s) => ({
+                      value: s,
+                      label: s.charAt(0).toUpperCase() + s.slice(1)
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -579,8 +588,8 @@ export default function EventsManagePage() {
                 <thead>
                   <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                     <th className="py-2 px-3">
-                      <input
-                        type="checkbox"
+                      <ModernCheckbox
+                        ariaLabel="Select all signups"
                         checked={signups.length > 0 && selectedSignupIds.length === signups.length}
                         onChange={() =>
                           setSelectedSignupIds(
@@ -608,8 +617,8 @@ export default function EventsManagePage() {
                     signups.map((s) => (
                       <tr key={s.id}>
                         <td className="py-2.5 px-3">
-                          <input
-                            type="checkbox"
+                          <ModernCheckbox
+                            ariaLabel={`Select ${s.volunteer_name}`}
                             checked={selectedSignupIds.includes(s.id)}
                             onChange={() =>
                               setSelectedSignupIds((prev) =>

@@ -1,22 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Lock, Search, Upload, UserCheck } from 'lucide-react';
+import { Check, CheckCircle2, Lock, Search, Upload, UserCheck } from 'lucide-react';
 import api from '../api/client';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
+import FieldLabel from '../components/ui/FieldLabel';
+import ModernCheckbox from '../components/ui/ModernCheckbox';
 import ModernSelect from '../components/ui/ModernSelect';
-
-function FieldLabel({ htmlFor, children, required = false, hint = null }) {
-  return (
-    <div className="flex items-center justify-between gap-2 mb-1.5">
-      <label htmlFor={htmlFor} className="block text-[13px] font-semibold text-[#0F172A] leading-snug">
-        {children}
-        {required && <span className="text-[#C81E2B] ml-1">*</span>}
-      </label>
-      {hint && <span className="text-[11px] font-medium text-[#64748B] shrink-0">{hint}</span>}
-    </div>
-  );
-}
 
 const INITIAL_FORM = {
   applicant_name: '',
@@ -765,16 +755,14 @@ export default function RegisterPage() {
                     />
                   </div>
 
-                  <label className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm text-[#334155] font-medium cursor-pointer hover:bg-white transition-colors">
-                    <input
-                      type="checkbox"
-                      name="is_same_address"
-                      checked={form.is_same_address}
-                      onChange={handleFieldChange}
-                      className="rounded border-slate-300 text-[#0F1F5C] focus:ring-[#0F1F5C]"
-                    />
-                    Permanent Address is same as Present Address
-                  </label>
+                  <ModernCheckbox
+                    id="is_same_address"
+                    name="is_same_address"
+                    variant="switch"
+                    checked={form.is_same_address}
+                    onChange={handleFieldChange}
+                    label="Permanent Address is same as Present Address"
+                  />
 
                   <div>
                     <FieldLabel htmlFor="permanent_address" required>
@@ -807,24 +795,30 @@ export default function RegisterPage() {
                   Languages Spoken &amp; Written
                 </FieldLabel>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                  {constants?.INDIAN_LANGUAGES?.map((lang) => (
-                    <label
-                      key={lang}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors ${
-                        form.languages_spoken.includes(lang)
-                          ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                          : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={form.languages_spoken.includes(lang)}
-                        onChange={() => toggleArrayItem('languages_spoken', lang)}
-                        className="rounded border-slate-300 text-[#0F1F5C]"
-                      />
-                      <span>{lang}</span>
-                    </label>
-                  ))}
+                  {constants?.INDIAN_LANGUAGES?.map((lang) => {
+                    const checked = form.languages_spoken.includes(lang);
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => toggleArrayItem('languages_spoken', lang)}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors text-left ${
+                          checked
+                            ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
+                            : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
+                            checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                          }`}
+                        >
+                          {checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                        </span>
+                        <span>{lang}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -912,24 +906,30 @@ export default function RegisterPage() {
                       Preferred Media / Creative Roles
                     </FieldLabel>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                      {constants?.MEDIA_ROLES?.map((role) => (
-                        <label
-                          key={role}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors ${
-                            form.media_roles.includes(role)
-                              ? 'bg-amber-50 border-amber-500 text-amber-900 font-semibold'
-                              : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={form.media_roles.includes(role)}
-                            onChange={() => toggleArrayItem('media_roles', role)}
-                            className="rounded border-slate-300 text-amber-600"
-                          />
-                          <span>{role}</span>
-                        </label>
-                      ))}
+                      {constants?.MEDIA_ROLES?.map((role) => {
+                        const checked = form.media_roles.includes(role);
+                        return (
+                          <button
+                            key={role}
+                            type="button"
+                            onClick={() => toggleArrayItem('media_roles', role)}
+                            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors text-left ${
+                              checked
+                                ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
+                                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
+                            }`}
+                          >
+                            <span
+                              className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
+                                checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                              }`}
+                            >
+                              {checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                            </span>
+                            <span>{role}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -957,22 +957,33 @@ export default function RegisterPage() {
                   Declaration &amp; Submit
                 </h2>
                 <div className="rounded-xl bg-[#FEF2F2] border border-[#C81E2B]/30 p-4">
-                  <label className="flex items-start gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
+                  <div className="flex items-start gap-3">
+                    <ModernCheckbox
+                      id="declaration_accepted"
                       name="declaration_accepted"
                       checked={form.declaration_accepted}
                       onChange={handleFieldChange}
-                      className="mt-1 rounded border-slate-300 text-[#C81E2B] focus:ring-[#C81E2B]"
-                      required
+                      ariaLabel="Accept student declaration"
+                      className="mt-0.5 shrink-0"
                     />
-                    <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                      <strong className="text-slate-900">Student Declaration:</strong> I hereby declare
+                    <span
+                      onClick={() =>
+                        handleFieldChange({
+                          target: {
+                            name: 'declaration_accepted',
+                            checked: !form.declaration_accepted,
+                            type: 'checkbox'
+                          }
+                        })
+                      }
+                      className="text-xs sm:text-sm text-[#334155] leading-relaxed cursor-pointer select-none"
+                    >
+                      <strong className="text-[#0F172A]">Student Declaration:</strong> I hereby declare
                       that all the information provided in this volunteer application form is authentic,
                       accurate, and complete. If selected, I agree to abide by the rules, discipline, and
                       community service code of the National Service Scheme (NSS), Pondicherry University.
                     </span>
-                  </label>
+                  </div>
                 </div>
 
                 <button

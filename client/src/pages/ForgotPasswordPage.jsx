@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
 import AlertBanner from '../components/ui/AlertBanner';
+import FieldLabel from '../components/ui/FieldLabel';
 
 const INPUT_CLS =
   'w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]';
@@ -80,9 +81,9 @@ export default function ForgotPasswordPage() {
           {step === 1 && (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="resetEmail">
+                <FieldLabel htmlFor="resetEmail" required>
                   Registered Email Address
-                </label>
+                </FieldLabel>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
                   <input
@@ -109,9 +110,9 @@ export default function ForgotPasswordPage() {
           {step === 2 && (
             <form onSubmit={handleReset} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="otp">
-                  6-Digit OTP
-                </label>
+                <FieldLabel htmlFor="otp" required hint="6 digits">
+                  Verification OTP
+                </FieldLabel>
                 <input
                   id="otp"
                   type="text"
@@ -124,9 +125,9 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="newPw">
+                <FieldLabel htmlFor="newPw" required hint="Min 8 chars">
                   New Password
-                </label>
+                </FieldLabel>
                 <input
                   id="newPw"
                   type="password"
@@ -139,9 +140,9 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="confPw">
+                <FieldLabel htmlFor="confPw" required>
                   Confirm New Password
-                </label>
+                </FieldLabel>
                 <input
                   id="confPw"
                   type="password"

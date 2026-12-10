@@ -11,8 +11,10 @@ import {
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
-import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import FieldLabel from '../../components/ui/FieldLabel';
+import ModernSelect from '../../components/ui/ModernSelect';
+import PageHero from '../../components/ui/PageHero';
 
 export default function VolunteerCheckinPage() {
   const [liveEvents, setLiveEvents] = useState([]);
@@ -276,25 +278,21 @@ export default function VolunteerCheckinPage() {
           </h2>
           <form onSubmit={handleManualCodeSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <FieldLabel htmlFor="checkin_event" required>
                 Live Approved Event
-              </label>
-              <select
+              </FieldLabel>
+              <ModernSelect
+                id="checkin_event"
+                name="selectedEventId"
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
-                required
-                className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-              >
-                {liveEvents.length === 0 ? (
-                  <option value="">No live approved events right now</option>
-                ) : (
-                  liveEvents.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.title} ({ev.event_date})
-                    </option>
-                  ))
-                )}
-              </select>
+                placeholder={liveEvents.length === 0 ? 'No live approved events right now' : 'Select live event'}
+                disabled={liveEvents.length === 0}
+                options={liveEvents.map((ev) => ({
+                  value: String(ev.id),
+                  label: `${ev.title} (${ev.event_date})`
+                }))}
+              />
               {liveEvents.length === 0 && (
                 <p className="mt-1.5 text-xs text-amber-800">
                   To check in, your sign-up for the event must be Approved and the coordinator must
@@ -304,12 +302,13 @@ export default function VolunteerCheckinPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <FieldLabel htmlFor="checkin_code" required>
                 6-Digit Event Code
-              </label>
+              </FieldLabel>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
                 <input
+                  id="checkin_code"
                   type="text"
                   inputMode="numeric"
                   maxLength={6}

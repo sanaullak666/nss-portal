@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, KeyRound, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import AlertBanner from '../components/ui/AlertBanner';
+import FieldLabel from '../components/ui/FieldLabel';
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp } = useAuth();
@@ -9,6 +11,7 @@ export default function LoginPage() {
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpStep, setOtpStep] = useState(false);
   const [emailHint, setEmailHint] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -116,26 +119,15 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {error && (
-            <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-800 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" strokeWidth={1.5} />
-              <div>{error}</div>
-            </div>
-          )}
-
-          {info && (
-            <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-800 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" strokeWidth={1.5} />
-              <div>{info}</div>
-            </div>
-          )}
+          {error && <div className="mb-4"><AlertBanner type="error">{error}</AlertBanner></div>}
+          {info && <div className="mb-4"><AlertBanner type="success">{info}</AlertBanner></div>}
 
           {!otpStep ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="identifier">
+                <FieldLabel htmlFor="identifier" required>
                   Email Address or Username
-                </label>
+                </FieldLabel>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
                   <input
@@ -152,20 +144,28 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="password">
+                <FieldLabel htmlFor="password" required>
                   Password
-                </label>
+                </FieldLabel>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
                   <input
                     id="password"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
                     required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-2.5 p-1 rounded-md text-[#64748B] hover:text-[#0F172A] hover:bg-slate-200/50 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
+                  </button>
                 </div>
               </div>
 
@@ -189,9 +189,9 @@ export default function LoginPage() {
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5" htmlFor="otp_code">
-                  6-Digit Email OTP
-                </label>
+                <FieldLabel htmlFor="otp_code" required hint="6 digits">
+                  Email OTP
+                </FieldLabel>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
                   <input

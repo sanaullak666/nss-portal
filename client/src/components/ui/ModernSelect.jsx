@@ -10,6 +10,10 @@ export default function ModernSelect({
   options = [],
   groups = null,
   searchable = false,
+  size = 'md',
+  align = 'left',
+  popoverMinWidth = false,
+  highlightActive = false,
   error = false,
   disabled = false
 }) {
@@ -48,20 +52,21 @@ export default function ModernSelect({
     );
   }, [options]);
 
-  const selectedLabel = useMemo(() => {
-    if (!value) return '';
+  const matchedOption = useMemo(() => {
     if (groups) {
       for (const [, items] of groups) {
         for (const item of items) {
           const val = typeof item === 'string' ? item : item.value;
           const lbl = typeof item === 'string' ? item : item.label;
-          if (val === value) return lbl;
+          if (val === value) return { value: val, label: lbl };
         }
       }
     }
-    const found = normalizedOptions.find((o) => o.value === value);
-    return found ? found.label : value;
+    return normalizedOptions.find((o) => o.value === value) || null;
   }, [value, groups, normalizedOptions]);
+
+  const selectedLabel = matchedOption ? matchedOption.label : value ? String(value) : '';
+  const hasNonEmptySelection = Boolean(value !== '' && value !== null && value !== undefined);
 
   const filteredGroups = useMemo(() => {
     if (!groups) return null;
@@ -96,11 +101,26 @@ export default function ModernSelect({
     setOpen(false);
   };
 
+  const sizeClass = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2.5 text-sm';
+
   const borderClass = error
-    ? 'border-red-500 ring-2 ring-red-100'
+    ? 'border-red-500 ring-2 ring-red-100 bg-white'
     : open
     ? 'border-[#0F1F5C] ring-2 ring-[#0F1F5C]/15 bg-white'
+    : highlightActive && hasNonEmptySelection
+    ? 'border-[#0F1F5C]/40 bg-[#EEF2FF]/60 hover:bg-[#EEF2FF]'
     : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#94A3B8] hover:bg-white';
+
+  const labelTone = !selectedLabel
+    ? 'text-[#94A3B8]'
+    : highlightActive && hasNonEmptySelection
+    ? 'text-[#0F1F5C] font-semibold'
+    : hasNonEmptySelection
+    ? 'text-[#0F172A] font-medium'
+    : 'text-[#475569] font-medium';
+
+  const alignClass =
+    align === 'right' ? 'right-0 left-auto' : 'left-0 right-0';
 
   return (
     <div ref={containerRef} className="relative">
@@ -111,15 +131,15 @@ export default function ModernSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors duration-150 focus:outline-none ${borderClass} ${
+        className={`w-full rounded-lg border ${sizeClass} text-left flex items-center justify-between gap-2 transition-colors duration-150 focus:outline-none ${borderClass} ${
           disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
         }`}
       >
-        <span className={`truncate ${selectedLabel ? 'text-[#0F172A] font-medium' : 'text-[#94A3B8]'}`}>
+        <span className={`truncate ${labelTone}`}>
           {selectedLabel || placeholder}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-[#64748B] shrink-0 transition-transform duration-150 ${
+          className={`${size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-[#64748B] shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180 text-[#0F1F5C]' : ''
           }`}
           strokeWidth={1.75}
@@ -130,7 +150,9 @@ export default function ModernSelect({
         <div
           role="listbox"
           aria-labelledby={id}
-          className="absolute left-0 right-0 z-50 mt-1.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_14px_34px_-4px_rgba(15,23,42,0.16)] overflow-hidden"
+          className={`absolute ${alignClass} ${
+            popoverMinWidth ? 'min-w-[170px]' : ''
+          } z-50 mt-1.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_14px_34px_-4px_rgba(15,23,42,0.16)] overflow-hidden`}
         >
           {searchable && (
             <div className="p-2 border-b border-[#E2E8F0] bg-[#F8FAFC]">
@@ -192,7 +214,7 @@ export default function ModernSelect({
                 const active = opt.value === value;
                 return (
                   <button
-                    key={opt.value}
+                    key={String(opt.value)}
                     type="button"
                     role="option"
                     aria-selected={active}

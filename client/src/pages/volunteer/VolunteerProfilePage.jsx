@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { KeyRound, Save, UserCircle } from 'lucide-react';
+import { Check, KeyRound, Save, UserCircle } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
+import FieldLabel from '../../components/ui/FieldLabel';
 import PageHero from '../../components/ui/PageHero';
 
 export default function VolunteerProfilePage() {
@@ -136,29 +137,32 @@ export default function VolunteerProfilePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Contact Mobile *</label>
+            <FieldLabel htmlFor="vol_contact" required>Contact Mobile</FieldLabel>
             <input
+              id="vol_contact"
               value={form.contact_number}
               maxLength={10}
               onChange={(e) => setForm({ ...form, contact_number: e.target.value })}
               required
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm font-mono tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Alternate Contact</label>
+            <FieldLabel htmlFor="vol_alt_contact" hint="Optional">Alternate Contact</FieldLabel>
             <input
+              id="vol_alt_contact"
               value={form.alt_contact_number}
               maxLength={10}
               onChange={(e) => setForm({ ...form, alt_contact_number: e.target.value })}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
+              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm font-mono tabular-nums"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Present Address *</label>
+          <FieldLabel htmlFor="vol_present_addr" required>Present Address</FieldLabel>
           <textarea
+            id="vol_present_addr"
             rows={2}
             value={form.present_address}
             onChange={(e) => setForm({ ...form, present_address: e.target.value })}
@@ -168,8 +172,9 @@ export default function VolunteerProfilePage() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Permanent Address *</label>
+          <FieldLabel htmlFor="vol_perm_addr" required>Permanent Address</FieldLabel>
           <textarea
+            id="vol_perm_addr"
             rows={2}
             value={form.permanent_address}
             onChange={(e) => setForm({ ...form, permanent_address: e.target.value })}
@@ -180,7 +185,7 @@ export default function VolunteerProfilePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Media Team Interest</label>
+            <FieldLabel htmlFor="interested_in_media">Media Team Interest</FieldLabel>
             <ChoiceGroup
               id="interested_in_media"
               name="interested_in_media"
@@ -191,7 +196,7 @@ export default function VolunteerProfilePage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Leadership Interest</label>
+            <FieldLabel htmlFor="interested_in_leadership">Leadership Interest</FieldLabel>
             <ChoiceGroup
               id="interested_in_leadership"
               name="interested_in_leadership"
@@ -205,32 +210,38 @@ export default function VolunteerProfilePage() {
 
         {form.interested_in_media === 'Yes' && (
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-2">Preferred Media Roles</label>
+            <FieldLabel hint={`${form.media_roles.length} selected`}>Preferred Media Roles</FieldLabel>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {mediaRoleOptions.map((r) => (
-                <label
-                  key={r}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                    form.media_roles.includes(r)
-                      ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                      : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#475569] hover:bg-white'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.media_roles.includes(r)}
-                    onChange={() => toggleRole(r)}
-                    className="rounded border-slate-300 text-[#0F1F5C]"
-                  />
-                  <span>{r}</span>
-                </label>
-              ))}
+              {mediaRoleOptions.map((r) => {
+                const checked = form.media_roles.includes(r);
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => toggleRole(r)}
+                    className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors text-left ${
+                      checked
+                        ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
+                        : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#475569] hover:bg-white'
+                    }`}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 ${
+                        checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                      }`}
+                    >
+                      {checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                    </span>
+                    <span>{r}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">Extra Curricular Skills</label>
+          <FieldLabel htmlFor="vol_skills" hint="Optional">Extra Curricular Skills</FieldLabel>
           <textarea
             rows={2}
             value={form.extra_curricular_skills}
