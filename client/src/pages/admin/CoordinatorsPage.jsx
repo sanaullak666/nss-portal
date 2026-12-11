@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Edit3,
   KeyRound,
+  Loader2,
   Power,
   Trash2,
   UserPlus,
@@ -12,6 +13,7 @@ import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
 import FieldLabel from '../../components/ui/FieldLabel';
+import FloatingInput from '../../components/ui/FloatingInput';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -183,61 +185,58 @@ export default function CoordinatorsPage() {
 
       {/* Create Coordinator Form */}
       <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6">
-        <h2 className="text-base font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Add New Unit Coordinator
+        <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
+          <UserPlus className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Add New Unit Coordinator
         </h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-          <div>
-            <FieldLabel htmlFor="coord_name" required>Full Name</FieldLabel>
-            <input
-              id="coord_name"
-              type="text"
-              placeholder="e.g. Dr. Ramesh Kumar"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              required
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <FieldLabel htmlFor="coord_email" required>Email Address</FieldLabel>
-            <input
-              id="coord_email"
-              type="email"
-              placeholder="officer@pondiuni.ac.in"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              required
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <FieldLabel htmlFor="coord_username" hint="Optional">Username</FieldLabel>
-            <input
-              id="coord_username"
-              type="text"
-              placeholder="unit1_officer"
-              value={form.username}
-              onChange={(e) => setForm({ ...form, username: e.target.value })}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <div className="flex gap-2 items-end">
-            <div className="flex-1">
-              <FieldLabel htmlFor="coord_unit" required>NSS Unit</FieldLabel>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+          <FloatingInput
+            id="coord_name"
+            name="name"
+            type="text"
+            label="Full Name"
+            placeholder="e.g. Dr. Ramesh Kumar"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            required
+          />
+          <FloatingInput
+            id="coord_email"
+            name="email"
+            type="email"
+            label="Email Address"
+            placeholder="officer@pondiuni.ac.in"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            required
+          />
+          <FloatingInput
+            id="coord_username"
+            name="username"
+            type="text"
+            label="Username"
+            hint="Optional"
+            placeholder="unit1_officer"
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+          />
+          <div className="flex gap-2.5 items-start">
+            <div className="flex-1 min-w-0">
               <ModernSelect
                 id="coord_unit"
                 name="unit_number"
+                label="NSS Unit"
                 value={form.unit_number}
                 onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
                 options={UNITS}
+                required
               />
             </div>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors duration-150"
+              className="min-h-[50px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors duration-150 shadow-xs"
             >
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {submitting ? 'Adding...' : 'Create'}
             </button>
           </div>
@@ -438,86 +437,80 @@ export default function CoordinatorsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-3 text-sm">
+            <form onSubmit={handleSaveEdit} className="space-y-4 text-sm">
               {modalError && (
                 <AlertBanner type="error">{modalError}</AlertBanner>
               )}
-              <div>
-                <FieldLabel htmlFor="edit_coord_name" required>Full Name</FieldLabel>
-                <input
-                  id="edit_coord_name"
-                  type="text"
-                  value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
-                />
-              </div>
+              <FloatingInput
+                id="edit_coord_name"
+                name="name"
+                type="text"
+                label="Full Name"
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                required
+              />
+
+              <FloatingInput
+                id="edit_coord_email"
+                name="email"
+                type="email"
+                label="Email Address"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                required
+              />
+
+              <FloatingInput
+                id="edit_coord_username"
+                name="username"
+                type="text"
+                label="Username"
+                hint="Optional"
+                value={editForm.username}
+                onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+              />
+
+              <ModernSelect
+                id="edit_coord_unit"
+                name="unit_number"
+                label="NSS Unit"
+                value={editForm.unit_number}
+                onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })}
+                options={UNITS}
+                required
+              />
 
               <div>
-                <FieldLabel htmlFor="edit_coord_email" required>Email Address</FieldLabel>
-                <input
-                  id="edit_coord_email"
-                  type="email"
-                  value={editForm.email}
-                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
+                <FieldLabel htmlFor="edit_coord_status" required>Account Status</FieldLabel>
+                <ChoiceGroup
+                  id="edit_coord_status"
+                  name="status"
+                  variant="segmented"
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                  layout="grid-2"
+                  options={[
+                    { value: 'active', label: 'Active' },
+                    { value: 'inactive', label: 'Inactive' }
+                  ]}
                 />
-              </div>
-
-              <div>
-                <FieldLabel htmlFor="edit_coord_username" hint="Optional">Username</FieldLabel>
-                <input
-                  id="edit_coord_username"
-                  type="text"
-                  value={editForm.username}
-                  onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
-                />
-              </div>
-
-              <div className="space-y-3">
-                <div>
-                  <FieldLabel htmlFor="edit_coord_unit" required>NSS Unit</FieldLabel>
-                  <ModernSelect
-                    id="edit_coord_unit"
-                    name="unit_number"
-                    value={editForm.unit_number}
-                    onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })}
-                    options={UNITS}
-                  />
-                </div>
-
-                <div>
-                  <FieldLabel htmlFor="edit_coord_status" required>Account Status</FieldLabel>
-                  <ChoiceGroup
-                    id="edit_coord_status"
-                    name="status"
-                    value={editForm.status}
-                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                    layout="grid-2"
-                    options={[
-                      { value: 'active', label: 'Active' },
-                      { value: 'inactive', label: 'Inactive' }
-                    ]}
-                  />
-                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setEditingCoord(null)}
-                  className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
+                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-5 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
                 >
+                  {savingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>

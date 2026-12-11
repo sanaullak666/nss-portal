@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, KeyRound, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { KeyRound, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/ui/AlertBanner';
-import FieldLabel from '../components/ui/FieldLabel';
+import FloatingInput from '../components/ui/FloatingInput';
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp } = useAuth();
@@ -11,7 +11,6 @@ export default function LoginPage() {
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [otpStep, setOtpStep] = useState(false);
   const [emailHint, setEmailHint] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -124,96 +123,74 @@ export default function LoginPage() {
 
           {!otpStep ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div>
-                <FieldLabel htmlFor="identifier" required>
-                  Email Address or Username
-                </FieldLabel>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
-                  <input
-                    id="identifier"
-                    type="text"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Email or username"
-                    required
-                    autoFocus
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
-                  />
-                </div>
-              </div>
+              <FloatingInput
+                id="identifier"
+                name="identifier"
+                type="text"
+                label="Email Address or Username"
+                placeholder="Email or username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                icon={Mail}
+                required
+                autoFocus
+              />
 
-              <div>
-                <FieldLabel htmlFor="password" required>
-                  Password
-                </FieldLabel>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-2.5 p-1 rounded-md text-[#64748B] hover:text-[#0F172A] hover:bg-slate-200/50 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
-                  </button>
-                </div>
-              </div>
+              <FloatingInput
+                id="password"
+                name="password"
+                type="password"
+                label="Password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                icon={Lock}
+                required
+              />
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
               >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Signing in...' : 'Sign In to NSS Portal'}
               </button>
 
               <div className="flex items-center justify-between text-xs pt-2">
-                <Link to="/forgot-password" className="font-semibold text-[#0F1F5C] hover:underline">
+                <Link to="/forgot-password" className="font-semibold text-[#991B1B] hover:underline">
                   Forgot password?
                 </Link>
-                <Link to="/" className="text-[#475569] hover:text-[#0F172A] font-medium">
+                <Link to="/" className="text-[#475569] hover:text-[#172033] font-medium">
                   New volunteer? Register &rarr;
                 </Link>
               </div>
             </form>
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <div>
-                <FieldLabel htmlFor="otp_code" required hint="6 digits">
-                  Email OTP
-                </FieldLabel>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
-                  <input
-                    id="otp_code"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="6-digit OTP"
-                    required
-                    autoFocus
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
-                  />
-                </div>
-              </div>
+              <FloatingInput
+                id="otp_code"
+                name="otp_code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                label="Email OTP"
+                hint="6 digits"
+                placeholder="Enter 6-digit code"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                icon={KeyRound}
+                inputClassName="font-mono tabular-nums tracking-[0.2em] font-semibold"
+                required
+                autoFocus
+              />
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
               >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Verifying...' : 'Verify OTP & Sign In'}
               </button>
 
@@ -222,7 +199,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={loading}
-                  className="inline-flex items-center gap-1 font-semibold text-[#0F1F5C] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#991B1B] hover:underline cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} /> Resend OTP
                 </button>
@@ -234,7 +211,7 @@ export default function LoginPage() {
                     setError('');
                     setInfo('');
                   }}
-                  className="text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                  className="text-[#475569] hover:text-[#172033] cursor-pointer"
                 >
                   Use another account
                 </button>

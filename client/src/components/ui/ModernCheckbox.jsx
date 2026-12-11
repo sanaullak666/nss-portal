@@ -26,10 +26,10 @@ export default function ModernCheckbox({
           aria-checked={checked}
           aria-label={typeof label === 'string' ? label : ariaLabel}
           onClick={triggerChange}
-          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/20 ${
+          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#991B1B]/20 ${
             checked
-              ? 'bg-[#0F1F5C] border-[#0F1F5C]'
-              : 'bg-[#CBD5E1] border-[#CBD5E1] hover:bg-[#94A3B8]'
+              ? 'bg-[#991B1B] border-[#991B1B]'
+              : 'bg-[#E2E8F0] border-[#CBD5E1] hover:bg-[#CBD5E1]'
           }`}
         >
           <span
@@ -41,7 +41,7 @@ export default function ModernCheckbox({
         {label && (
           <span
             onClick={triggerChange}
-            className="text-xs sm:text-sm font-medium text-[#334155] cursor-pointer select-none"
+            className="text-xs sm:text-sm font-medium text-[#172033] cursor-pointer select-none"
           >
             {label}
           </span>
@@ -51,7 +51,7 @@ export default function ModernCheckbox({
   }
 
   return (
-    <div className={`inline-flex items-center gap-2 ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 ${className}`}>
       <button
         id={id}
         type="button"
@@ -59,10 +59,10 @@ export default function ModernCheckbox({
         aria-checked={checked}
         aria-label={typeof label === 'string' ? label : ariaLabel}
         onClick={triggerChange}
-        className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/20 ${
+        className={`w-[18px] h-[18px] rounded-[6px] border flex items-center justify-center shrink-0 cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#991B1B]/20 ${
           checked
-            ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white'
-            : 'bg-white border-[#CBD5E1] hover:border-[#0F1F5C]'
+            ? 'bg-[#991B1B] border-[#991B1B] text-white'
+            : 'bg-white border-[#CBD5E1] hover:border-[#991B1B]'
         }`}
       >
         {checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -70,7 +70,7 @@ export default function ModernCheckbox({
       {label && (
         <span
           onClick={triggerChange}
-          className="text-xs sm:text-sm font-medium text-[#334155] cursor-pointer select-none"
+          className="text-xs sm:text-sm font-medium text-[#172033] cursor-pointer select-none"
         >
           {label}
         </span>

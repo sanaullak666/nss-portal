@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, LogOut } from 'lucide-react';
+import { KeyRound, Loader2, Lock, LogOut } from 'lucide-react';
 import api from '../api/client';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/ui/AlertBanner';
-import FieldLabel from '../components/ui/FieldLabel';
-
-const INPUT_CLS =
-  'w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]';
+import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ChangePasswordPage() {
   const { user, setUser, logout } = useAuth();
@@ -81,55 +78,48 @@ export default function ChangePasswordPage() {
           <AlertBanner type="success">{success}</AlertBanner>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <FieldLabel htmlFor="curPw" required>
-                Current / Temporary Password
-              </FieldLabel>
-              <input
-                id="curPw"
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                required
-                className={INPUT_CLS}
-              />
-            </div>
+            <FloatingInput
+              id="curPw"
+              name="current_password"
+              type="password"
+              label="Current / Temporary Password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              icon={Lock}
+              required
+            />
 
-            <div>
-              <FieldLabel htmlFor="newPw" required hint="Min 8 chars · upper, lower, digit">
-                New Password
-              </FieldLabel>
-              <input
-                id="newPw"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={8}
-                className={INPUT_CLS}
-              />
-            </div>
+            <FloatingInput
+              id="newPw"
+              name="new_password"
+              type="password"
+              label="New Password"
+              helperText="Min 8 chars · uppercase, lowercase, digit"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              icon={Lock}
+              minLength={8}
+              required
+            />
 
-            <div>
-              <FieldLabel htmlFor="confPw" required>
-                Confirm New Password
-              </FieldLabel>
-              <input
-                id="confPw"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={8}
-                className={INPUT_CLS}
-              />
-            </div>
+            <FloatingInput
+              id="confPw"
+              name="confirm_password"
+              type="password"
+              label="Confirm New Password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              icon={Lock}
+              minLength={8}
+              required
+            />
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
             >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? 'Updating...' : 'Update Password'}
             </button>
           </form>

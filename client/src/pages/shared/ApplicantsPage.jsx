@@ -7,6 +7,7 @@ import {
   Edit3,
   Eye,
   FileSpreadsheet,
+  Loader2,
   Lock,
   MailWarning,
   Plus,
@@ -14,7 +15,6 @@ import {
   Search,
   Trash2,
   Unlock,
-  Upload,
   UserCheck,
   X,
   XCircle
@@ -25,8 +25,12 @@ import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
 import FieldLabel from '../../components/ui/FieldLabel';
+import FileDropzone from '../../components/ui/FileDropzone';
+import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
+import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
+import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 
@@ -623,13 +627,13 @@ export default function ApplicantsPage() {
       <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
             <input
               type="text"
               placeholder="Search name, ID, email"
               value={filters.search}
               onChange={(e) => updateFilter('search', e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] pl-9 pr-3 py-2.5 text-sm"
+              className="w-full h-[42px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-sm text-[#172033] placeholder-[#64748B] transition-all"
             />
           </div>
 
@@ -1190,141 +1194,140 @@ export default function ApplicantsPage() {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
-                    <FieldLabel htmlFor="modal_applicant_name" required>Full Name</FieldLabel>
-                    <input
+                    <FloatingInput
                       id="modal_applicant_name"
                       name="applicant_name"
+                      type="text"
+                      label="Full Name"
                       value={applicantForm.applicant_name}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                       required
                     />
                   </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_univ_reg_no" required>Univ Reg / App No</FieldLabel>
-                    <input
-                      id="modal_univ_reg_no"
-                      name="univ_reg_no"
-                      value={applicantForm.univ_reg_no}
-                      onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 uppercase font-mono"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_email" required>Email</FieldLabel>
-                    <input
-                      id="modal_email"
-                      type="email"
-                      name="email"
-                      value={applicantForm.email}
-                      onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_contact" required>Mobile Number</FieldLabel>
-                    <input
-                      id="modal_contact"
-                      name="contact_number"
-                      maxLength={10}
-                      value={applicantForm.contact_number}
-                      onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 font-mono tabular-nums"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_alt_contact" hint="Optional">Alternate Mobile</FieldLabel>
-                    <input
-                      id="modal_alt_contact"
-                      name="alt_contact_number"
-                      maxLength={10}
-                      value={applicantForm.alt_contact_number}
-                      onChange={handleApplicantFieldChange}
-                      placeholder="10 digits"
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 font-mono tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_dob" required>Date of Birth</FieldLabel>
-                    <input
-                      id="modal_dob"
-                      type="date"
-                      name="dob"
-                      value={applicantForm.dob}
-                      onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_age" required hint="Years">Age</FieldLabel>
-                    <input
-                      id="modal_age"
-                      type="number"
-                      name="age"
-                      min={15}
-                      max={60}
-                      value={applicantForm.age}
-                      onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 tabular-nums"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_blood_group" required>Blood Group</FieldLabel>
-                    <ModernSelect
-                      id="modal_blood_group"
-                      name="blood_group"
-                      value={applicantForm.blood_group}
-                      onChange={handleApplicantFieldChange}
-                      placeholder="Select blood group"
-                      options={constants?.BLOOD_GROUPS || []}
-                    />
-                  </div>
+                  <FloatingInput
+                    id="modal_univ_reg_no"
+                    name="univ_reg_no"
+                    type="text"
+                    label="Univ Reg / App No"
+                    value={applicantForm.univ_reg_no}
+                    onChange={handleApplicantFieldChange}
+                    inputClassName="uppercase font-mono"
+                    required
+                  />
+                  <FloatingInput
+                    id="modal_email"
+                    type="email"
+                    name="email"
+                    label="Email Address"
+                    value={applicantForm.email}
+                    onChange={handleApplicantFieldChange}
+                    required
+                  />
+                  <FloatingInput
+                    id="modal_contact"
+                    name="contact_number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    label="Mobile Number"
+                    value={applicantForm.contact_number}
+                    onChange={handleApplicantFieldChange}
+                    inputClassName="font-mono tabular-nums"
+                    required
+                  />
+                  <FloatingInput
+                    id="modal_alt_contact"
+                    name="alt_contact_number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    label="Alternate Mobile"
+                    hint="Optional"
+                    placeholder="10 digits"
+                    value={applicantForm.alt_contact_number}
+                    onChange={handleApplicantFieldChange}
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <ModernDatePicker
+                    id="modal_dob"
+                    name="dob"
+                    label="Date of Birth"
+                    value={applicantForm.dob}
+                    onChange={handleApplicantFieldChange}
+                    maxDate={new Date().toISOString().slice(0, 10)}
+                    defaultViewYear={2004}
+                    required
+                  />
+                  <FloatingInput
+                    id="modal_age"
+                    type="number"
+                    name="age"
+                    min={15}
+                    max={60}
+                    label="Age"
+                    hint="Years"
+                    value={applicantForm.age}
+                    onChange={handleApplicantFieldChange}
+                    inputClassName="tabular-nums"
+                    required
+                  />
+                  <ModernSelect
+                    id="modal_blood_group"
+                    name="blood_group"
+                    label="Blood Group"
+                    value={applicantForm.blood_group}
+                    onChange={handleApplicantFieldChange}
+                    placeholder="Select blood group"
+                    options={constants?.BLOOD_GROUPS || []}
+                    required
+                  />
                   <div className="sm:col-span-2 lg:col-span-2">
                     <FieldLabel htmlFor="modal_gender" required>Gender</FieldLabel>
                     <ChoiceGroup
                       id="modal_gender"
                       name="gender"
+                      variant="cards"
                       value={applicantForm.gender}
                       onChange={handleApplicantFieldChange}
-                      options={['Male', 'Female', 'Transgender']}
+                      options={[
+                        { value: 'Male', label: 'Male' },
+                        { value: 'Female', label: 'Female' },
+                        { value: 'Transgender', label: 'Transgender' }
+                      ]}
                     />
                   </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_aadhaar" required={formModal.mode === 'create'}>
-                      {formModal.mode === 'create'
+                  <FloatingInput
+                    id="modal_aadhaar"
+                    name="aadhaar_number"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={12}
+                    label={
+                      formModal.mode === 'create'
                         ? 'Aadhaar Number (12 digits)'
-                        : `Replace Aadhaar (${formModal.reg.aadhaar_masked})`}
-                    </FieldLabel>
-                    <input
-                      id="modal_aadhaar"
-                      name="aadhaar_number"
-                      maxLength={12}
-                      value={applicantForm.aadhaar_number}
-                      onChange={handleApplicantFieldChange}
-                      placeholder={
-                        formModal.mode === 'create'
-                          ? '12 numeric digits'
-                          : 'Leave blank to keep existing'
-                      }
-                      required={formModal.mode === 'create'}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 font-mono tabular-nums"
-                    />
-                  </div>
+                        : `Replace Aadhaar (${formModal.reg.aadhaar_masked})`
+                    }
+                    value={applicantForm.aadhaar_number}
+                    onChange={handleApplicantFieldChange}
+                    placeholder={
+                      formModal.mode === 'create'
+                        ? '12 numeric digits'
+                        : 'Leave blank to keep existing'
+                    }
+                    inputClassName="font-mono tabular-nums"
+                    required={formModal.mode === 'create'}
+                  />
                   <div className="sm:col-span-2 lg:col-span-3">
-                    <FieldLabel htmlFor="modal_native_state" required>Native State / UT</FieldLabel>
                     <ModernSelect
                       id="modal_native_state"
                       name="native_state"
+                      label="Native State / UT"
                       value={applicantForm.native_state}
                       onChange={handleApplicantFieldChange}
                       placeholder="Select native state / UT"
                       options={constants?.NATIVE_STATES || []}
                       searchable
+                      required
                     />
                   </div>
                 </div>
@@ -1336,54 +1339,51 @@ export default function ApplicantsPage() {
                   Academic &amp; Unit Details
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <FieldLabel htmlFor="modal_dept" required>Department / Centre</FieldLabel>
-                    <ModernSelect
-                      id="modal_dept"
-                      name="department"
-                      value={applicantForm.department}
-                      onChange={handleApplicantFieldChange}
-                      placeholder="Search & select department"
-                      groups={isAdmin ? Object.entries(constants?.DEPARTMENT_UNIT_MAP || {}) : null}
-                      options={
-                        isAdmin ? [] : constants?.DEPARTMENT_UNIT_MAP?.[user?.unit_number] || []
-                      }
-                      searchable
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_unit" required hint="Auto-mapped">Mapped NSS Unit</FieldLabel>
-                    <input
-                      id="modal_unit"
-                      readOnly
-                      value={applicantForm.unit_number}
-                      placeholder="Auto-mapped from department"
-                      className="w-full rounded-lg border border-[#0F1F5C]/30 bg-[#EEF2FF] px-3.5 py-2.5 font-mono font-semibold text-[#0F1F5C] cursor-not-allowed"
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_course" required>Course / Programme</FieldLabel>
-                    <ModernSelect
-                      id="modal_course"
-                      name="course"
-                      value={applicantForm.course}
-                      onChange={handleApplicantFieldChange}
-                      placeholder="Select course"
-                      options={constants?.COURSES || []}
-                      searchable
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="modal_year" required>Year of Study</FieldLabel>
-                    <ModernSelect
-                      id="modal_year"
-                      name="year_of_study"
-                      value={applicantForm.year_of_study}
-                      onChange={handleApplicantFieldChange}
-                      placeholder="Select year"
-                      options={constants?.YEAR_OF_STUDY || []}
-                    />
-                  </div>
+                  <ModernSelect
+                    id="modal_dept"
+                    name="department"
+                    label="Department / Centre"
+                    value={applicantForm.department}
+                    onChange={handleApplicantFieldChange}
+                    placeholder="Search & select department"
+                    groups={isAdmin ? Object.entries(constants?.DEPARTMENT_UNIT_MAP || {}) : null}
+                    options={
+                      isAdmin ? [] : constants?.DEPARTMENT_UNIT_MAP?.[user?.unit_number] || []
+                    }
+                    searchable
+                    required
+                  />
+                  <FloatingInput
+                    id="modal_unit"
+                    readOnly
+                    label="Mapped NSS Unit"
+                    hint="Auto-mapped"
+                    value={applicantForm.unit_number}
+                    placeholder="Auto-mapped from department"
+                    inputClassName="font-mono font-semibold text-[#991B1B]"
+                    required
+                  />
+                  <ModernSelect
+                    id="modal_course"
+                    name="course"
+                    label="Course / Programme"
+                    value={applicantForm.course}
+                    onChange={handleApplicantFieldChange}
+                    placeholder="Select course"
+                    options={constants?.COURSES || []}
+                    searchable
+                    required
+                  />
+                  <ModernSelect
+                    id="modal_year"
+                    name="year_of_study"
+                    label="Year of Study"
+                    value={applicantForm.year_of_study}
+                    onChange={handleApplicantFieldChange}
+                    placeholder="Select year"
+                    options={constants?.YEAR_OF_STUDY || []}
+                    required
+                  />
                 </div>
               </div>
 
@@ -1392,35 +1392,28 @@ export default function ApplicantsPage() {
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
                   Address Information
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <FieldLabel htmlFor="modal_present_addr" required>Present Address</FieldLabel>
-                    <textarea
+                <div className="space-y-3">
+                  <ModernCheckbox
+                    name="is_same_address"
+                    variant="switch"
+                    checked={applicantForm.is_same_address}
+                    onChange={handleApplicantFieldChange}
+                    label="Permanent address is same as present address"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ModernTextarea
                       id="modal_present_addr"
                       name="present_address"
+                      label="Present Address"
                       rows={2}
                       value={applicantForm.present_address}
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                       required
                     />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <label htmlFor="modal_perm_addr" className="block text-[13px] font-semibold text-[#0F172A] leading-snug">
-                        Permanent Address <span className="text-[#C81E2B]">*</span>
-                      </label>
-                      <ModernCheckbox
-                        name="is_same_address"
-                        variant="switch"
-                        checked={applicantForm.is_same_address}
-                        onChange={handleApplicantFieldChange}
-                        label="Same as Present"
-                      />
-                    </div>
-                    <textarea
+                    <ModernTextarea
                       id="modal_perm_addr"
                       name="permanent_address"
+                      label="Permanent Address"
                       rows={2}
                       disabled={applicantForm.is_same_address}
                       value={
@@ -1429,7 +1422,6 @@ export default function ApplicantsPage() {
                           : applicantForm.permanent_address
                       }
                       onChange={handleApplicantFieldChange}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 disabled:bg-slate-100 disabled:cursor-not-allowed"
                       required
                     />
                   </div>
@@ -1451,13 +1443,13 @@ export default function ApplicantsPage() {
                         onClick={() => toggleFormArrayItem('languages_spoken', lang)}
                         className={`flex items-center gap-2 text-xs px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
                           checked
-                            ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                            : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#94A3B8]'
+                            ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
+                            : 'bg-white border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
                         }`}
                       >
                         <span
                           className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center shrink-0 ${
-                            checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                            checked ? 'bg-[#991B1B] border-[#991B1B] text-white' : 'bg-white border-[#CBD5E1]'
                           }`}
                         >
                           {checked && <Check className="w-2.5 h-2.5" strokeWidth={2.5} />}
@@ -1480,6 +1472,7 @@ export default function ApplicantsPage() {
                     <ChoiceGroup
                       id="modal_prev_vol"
                       name="is_previous_volunteer"
+                      variant="segmented"
                       value={applicantForm.is_previous_volunteer}
                       onChange={handleApplicantFieldChange}
                       layout="grid-2"
@@ -1491,6 +1484,7 @@ export default function ApplicantsPage() {
                     <ChoiceGroup
                       id="modal_media"
                       name="interested_in_media"
+                      variant="segmented"
                       value={applicantForm.interested_in_media}
                       onChange={handleApplicantFieldChange}
                       layout="grid-2"
@@ -1502,6 +1496,7 @@ export default function ApplicantsPage() {
                     <ChoiceGroup
                       id="modal_leader"
                       name="interested_in_leadership"
+                      variant="segmented"
                       value={applicantForm.interested_in_leadership}
                       onChange={handleApplicantFieldChange}
                       layout="grid-2"
@@ -1511,41 +1506,25 @@ export default function ApplicantsPage() {
                 </div>
 
                 {applicantForm.is_previous_volunteer === 'Yes' && (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
-                        <Upload className="w-3.5 h-3.5 text-[#0F1F5C]" strokeWidth={1.5} />
-                        {formModal.mode === 'create'
-                          ? 'Upload Previous NSS Certificate * (PDF/JPG/PNG, <= 150 KB)'
-                          : 'Upload Replacement Certificate (Optional, <= 150 KB)'}
-                      </span>
-                      {formModal.mode === 'edit' && formModal.reg.has_certificate && (
-                        <a
-                          href={`/api/applicants/${formModal.reg.id}/certificate`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-semibold text-[#0F1F5C] hover:underline"
-                        >
-                          View Current Certificate
-                        </a>
-                      )}
-                    </div>
-                    <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-dashed border-[#0F1F5C]/45 bg-white text-xs text-[#0F1F5C] font-medium cursor-pointer hover:bg-[#EEF2FF]/40">
-                      <Upload className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                      <span className="truncate">
-                        {certificateFile
-                          ? `${certificateFile.name} (${(certificateFile.size / 1024).toFixed(1)} KB)`
-                          : 'Choose certificate file (PDF, JPG, PNG · max 150 KB)'}
-                      </span>
-                      <input
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        onChange={handleCertFileChange}
-                        className="hidden"
-                      />
-                    </label>
-                    {certFileError && <p className="text-xs text-[#C81E2B] font-semibold">{certFileError}</p>}
-                  </div>
+                  <FileDropzone
+                    id="modal_certificate_upload"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    file={certificateFile}
+                    onChange={handleCertFileChange}
+                    error={certFileError}
+                    title={
+                      formModal.mode === 'create'
+                        ? 'Upload Previous NSS Certificate *'
+                        : 'Upload Replacement Certificate (Optional)'
+                    }
+                    subtitle="PDF, JPG, PNG · Max 150 KB"
+                    existingUrl={
+                      formModal.mode === 'edit' && formModal.reg.has_certificate
+                        ? `/api/applicants/${formModal.reg.id}/certificate`
+                        : null
+                    }
+                    existingLabel="View Current Certificate"
+                  />
                 )}
 
                 {applicantForm.interested_in_media === 'Yes' && (
@@ -1561,13 +1540,13 @@ export default function ApplicantsPage() {
                             onClick={() => toggleFormArrayItem('media_roles', role)}
                             className={`flex items-center gap-2 text-xs px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
                               checked
-                                ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
+                                ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
+                                : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:bg-white'
                             }`}
                           >
                             <span
                               className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center shrink-0 ${
-                                checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                                checked ? 'bg-[#991B1B] border-[#991B1B] text-white' : 'bg-white border-[#CBD5E1]'
                               }`}
                             >
                               {checked && <Check className="w-2.5 h-2.5" strokeWidth={2.5} />}
@@ -1580,33 +1559,32 @@ export default function ApplicantsPage() {
                   </div>
                 )}
 
-                <div>
-                  <FieldLabel htmlFor="modal_skills" hint="Optional">Extra Curricular Skills / Hobbies</FieldLabel>
-                  <textarea
-                    id="modal_skills"
-                    name="extra_curricular_skills"
-                    rows={2}
-                    value={applicantForm.extra_curricular_skills}
-                    onChange={handleApplicantFieldChange}
-                    placeholder="Optional"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
-                  />
-                </div>
+                <ModernTextarea
+                  id="modal_skills"
+                  name="extra_curricular_skills"
+                  label="Extra Curricular Skills / Hobbies"
+                  hint="Optional"
+                  rows={2}
+                  value={applicantForm.extra_curricular_skills}
+                  onChange={handleApplicantFieldChange}
+                  placeholder="Sports, Music, Photography, Public Speaking, etc."
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setFormModal(null)}
-                  className="px-4 py-2 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingForm || Boolean(certFileError)}
-                  className="px-5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
                 >
+                  {savingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {savingForm
                     ? 'Saving...'
                     : formModal.mode === 'create'

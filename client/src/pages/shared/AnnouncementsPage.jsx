@@ -5,9 +5,10 @@ import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
-import FieldLabel from '../../components/ui/FieldLabel';
+import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernSelect from '../../components/ui/ModernSelect';
+import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
@@ -121,49 +122,45 @@ export default function AnnouncementsPage() {
           <Megaphone className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Compose Announcement
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="md:col-span-2">
-              <FieldLabel htmlFor="ann_title" required>Title</FieldLabel>
-              <input
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+            <div className={isAdmin ? 'md:col-span-2' : 'md:col-span-3'}>
+              <FloatingInput
                 id="ann_title"
+                name="title"
                 type="text"
+                label="Announcement Title"
+                placeholder="Orientation session schedule"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                placeholder="Orientation session schedule"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
               />
             </div>
 
             {isAdmin && (
-              <div>
-                <FieldLabel htmlFor="ann_audience">Audience</FieldLabel>
-                <ModernSelect
-                  id="ann_audience"
-                  name="targetUnit"
-                  value={targetUnit}
-                  onChange={(e) => setTargetUnit(e.target.value)}
-                  options={[
-                    { value: 'ALL', label: 'All Units' },
-                    ...UNITS.map((u) => ({ value: u, label: u }))
-                  ]}
-                />
-              </div>
+              <ModernSelect
+                id="ann_audience"
+                name="targetUnit"
+                label="Target Audience"
+                value={targetUnit}
+                onChange={(e) => setTargetUnit(e.target.value)}
+                options={[
+                  { value: 'ALL', label: 'All Units' },
+                  ...UNITS.map((u) => ({ value: u, label: u }))
+                ]}
+              />
             )}
           </div>
 
-          <div>
-            <FieldLabel htmlFor="ann_body" required>Message</FieldLabel>
-            <textarea
-              id="ann_body"
-              rows={4}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              required
-              placeholder="Write announcement"
-              className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-            />
-          </div>
+          <ModernTextarea
+            id="ann_body"
+            name="body"
+            label="Announcement Message"
+            rows={4}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            required
+            placeholder="Write your announcement message for NSS volunteers..."
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <ModernCheckbox

@@ -16,9 +16,11 @@ import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
-import FieldLabel from '../../components/ui/FieldLabel';
+import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
+import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
+import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
@@ -405,133 +407,123 @@ export default function EventsManagePage() {
             </div>
 
             <form onSubmit={handleSaveEvent} className="space-y-4 text-sm">
-              <div>
-                <FieldLabel htmlFor="ev_title" required>Event Title</FieldLabel>
-                <input
-                  id="ev_title"
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+              <FloatingInput
+                id="ev_title"
+                name="title"
+                type="text"
+                label="Event Title"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+              />
+
+              <ModernTextarea
+                id="ev_desc"
+                name="description"
+                label="Description"
+                hint="Optional"
+                rows={2}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Brief details about this NSS activity or camp..."
+              />
+
+              <ModernDatePicker
+                id="ev_date"
+                name="event_date"
+                label="Event Date"
+                value={form.event_date}
+                onChange={(e) => setForm({ ...form, event_date: e.target.value })}
+                minDate="2020-01-01"
+                required
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FloatingInput
+                  id="ev_start"
+                  name="start_time"
+                  type="time"
+                  label="Start Time"
+                  value={form.start_time}
+                  onChange={(e) => setForm({ ...form, start_time: e.target.value })}
                   required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
                 />
-              </div>
-
-              <div>
-                <FieldLabel htmlFor="ev_desc" hint="Optional">Description</FieldLabel>
-                <textarea
-                  id="ev_desc"
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
+                <FloatingInput
+                  id="ev_end"
+                  name="end_time"
+                  type="time"
+                  label="End Time"
+                  value={form.end_time}
+                  onChange={(e) => setForm({ ...form, end_time: e.target.value })}
+                  required
                 />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <FieldLabel htmlFor="ev_date" required>Date</FieldLabel>
-                  <input
-                    id="ev_date"
-                    type="date"
-                    value={form.event_date}
-                    onChange={(e) => setForm({ ...form, event_date: e.target.value })}
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5"
-                  />
-                </div>
-                <div>
-                  <FieldLabel htmlFor="ev_start" required>Start Time</FieldLabel>
-                  <input
-                    id="ev_start"
-                    type="time"
-                    value={form.start_time}
-                    onChange={(e) => setForm({ ...form, start_time: e.target.value })}
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5"
-                  />
-                </div>
-                <div>
-                  <FieldLabel htmlFor="ev_end" required>End Time</FieldLabel>
-                  <input
-                    id="ev_end"
-                    type="time"
-                    value={form.end_time}
-                    onChange={(e) => setForm({ ...form, end_time: e.target.value })}
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3 py-2.5"
-                  />
-                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <FieldLabel htmlFor="ev_venue" required>Venue</FieldLabel>
-                  <input
-                    id="ev_venue"
-                    value={form.venue}
-                    onChange={(e) => setForm({ ...form, venue: e.target.value })}
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5"
-                  />
-                </div>
-                <div>
-                  <FieldLabel htmlFor="ev_hours" required>Hours Credit</FieldLabel>
-                  <input
-                    id="ev_hours"
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    max="100"
-                    value={form.hours_credit}
-                    onChange={(e) => setForm({ ...form, hours_credit: e.target.value })}
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 tabular-nums"
-                  />
-                </div>
+                <FloatingInput
+                  id="ev_venue"
+                  name="venue"
+                  type="text"
+                  label="Venue"
+                  value={form.venue}
+                  onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                  icon={MapPin}
+                  required
+                />
+                <FloatingInput
+                  id="ev_hours"
+                  name="hours_credit"
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  max="100"
+                  label="Hours Credit"
+                  value={form.hours_credit}
+                  onChange={(e) => setForm({ ...form, hours_credit: e.target.value })}
+                  icon={Clock}
+                  inputClassName="tabular-nums"
+                  required
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {isAdmin && (
-                  <div>
-                    <FieldLabel htmlFor="ev_unit">Target Unit</FieldLabel>
-                    <ModernSelect
-                      id="ev_unit"
-                      name="unit_number"
-                      value={form.unit_number}
-                      onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
-                      options={[
-                        { value: '', label: 'All Units' },
-                        ...UNITS.map((u) => ({ value: u, label: u }))
-                      ]}
-                    />
-                  </div>
-                )}
-                <div>
-                  <FieldLabel htmlFor="ev_status">Status</FieldLabel>
                   <ModernSelect
-                    id="ev_status"
-                    name="status"
-                    value={form.status}
-                    onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    options={STATUSES.map((s) => ({
-                      value: s,
-                      label: s.charAt(0).toUpperCase() + s.slice(1)
-                    }))}
+                    id="ev_unit"
+                    name="unit_number"
+                    label="Target Unit"
+                    value={form.unit_number}
+                    onChange={(e) => setForm({ ...form, unit_number: e.target.value })}
+                    options={[
+                      { value: '', label: 'All Units' },
+                      ...UNITS.map((u) => ({ value: u, label: u }))
+                    ]}
                   />
-                </div>
+                )}
+                <ModernSelect
+                  id="ev_status"
+                  name="status"
+                  label="Event Status"
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  options={STATUSES.map((s) => ({
+                    value: s,
+                    label: s.charAt(0).toUpperCase() + s.slice(1)
+                  }))}
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors"
                 >
                   {editingId ? 'Save Event' : 'Create Event'}
                 </button>

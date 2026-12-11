@@ -4,6 +4,8 @@ import { Check, ChevronDown, Search } from 'lucide-react';
 export default function ModernSelect({
   id,
   name,
+  label = null,
+  required = false,
   value,
   onChange,
   placeholder = 'Select an option',
@@ -14,13 +16,16 @@ export default function ModernSelect({
   align = 'left',
   popoverMinWidth = false,
   highlightActive = false,
-  error = false,
+  error = '',
+  helperText = null,
   disabled = false
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef(null);
   const searchRef = useRef(null);
+  const optionRefs = useRef([]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -28,23 +33,9 @@ export default function ModernSelect({
         setOpen(false);
       }
     };
-    const handleKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKey);
-    };
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  useEffect(() => {
-    if (open && searchable) {
-      setTimeout(() => searchRef.current?.focus(), 20);
-    }
-    if (!open) setQuery('');
-  }, [open, searchable]);
 
   const normalizedOptions = useMemo(() => {
     return options.map((opt) =>
@@ -94,6 +85,32 @@ export default function ModernSelect({
     return normalizedOptions.filter((o) => o.label.toLowerCase().includes(q));
   }, [normalizedOptions, query]);
 
+  const flatVisibleOptions = useMemo(() => {
+    if (filteredGroups) {
+      return filteredGroups.flatMap(([, items]) => items);
+    }
+    return filteredOptions;
+  }, [filteredGroups, filteredOptions]);
+
+  useEffect(() => {
+    if (open) {
+      const currentIdx = flatVisibleOptions.findIndex((o) => o.value === value);
+      setActiveIndex(currentIdx >= 0 ? currentIdx : 0);
+      if (searchable) {
+        setTimeout(() => searchRef.current?.focus(), 20);
+      }
+    } else {
+      setQuery('');
+      setActiveIndex(-1);
+    }
+  }, [open, searchable]);
+
+  useEffect(() => {
+    if (open && activeIndex >= 0 && optionRefs.current[activeIndex]) {
+      optionRefs.current[activeIndex].scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex, open]);
+
   const handleSelect = (nextValue) => {
     onChange?.({
       target: { name, value: nextValue, type: 'select-one' }
@@ -101,29 +118,70 @@ export default function ModernSelect({
     setOpen(false);
   };
 
-  const sizeClass = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2.5 text-sm';
+  const handleKeyDown = (e) => {
+    if (disabled) return;
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
 
-  const borderClass = error
-    ? 'border-red-500 ring-2 ring-red-100 bg-white'
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) =>
+        flatVisibleOptions.length === 0 ? -1 : (prev + 1) % flatVisibleOptions.length
+      );
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) =>
+        flatVisibleOptions.length === 0
+          ? -1
+          : prev <= 0
+          ? flatVisibleOptions.length - 1
+          : prev - 1
+      );
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      if (flatVisibleOptions.length > 0) setActiveIndex(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      if (flatVisibleOptions.length > 0) setActiveIndex(flatVisibleOptions.length - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIndex >= 0 && flatVisibleOptions[activeIndex]) {
+        handleSelect(flatVisibleOptions[activeIndex].value);
+      }
+    }
+  };
+
+  const hasError = Boolean(error);
+  const isFloating = Boolean(label) && (open || Boolean(selectedLabel));
+  const sizeClass =
+    size === 'sm'
+      ? 'px-2.5 py-1.5 text-xs min-h-[36px] rounded-lg'
+      : label
+      ? 'px-3.5 pt-5 pb-1.5 text-sm min-h-[50px] rounded-xl'
+      : 'px-3.5 py-3 text-sm min-h-[48px] rounded-xl';
+
+  const borderClass = hasError
+    ? 'border-[#DC2626] ring-2 ring-[#DC2626]/15 bg-[#FEF2F2]/40'
     : open
-    ? 'border-[#0F1F5C] ring-2 ring-[#0F1F5C]/15 bg-white'
+    ? 'border-[#991B1B] ring-2 ring-[#991B1B]/15 bg-white'
     : highlightActive && hasNonEmptySelection
-    ? 'border-[#0F1F5C]/40 bg-[#EEF2FF]/60 hover:bg-[#EEF2FF]'
-    : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#94A3B8] hover:bg-white';
+    ? 'border-[#991B1B]/45 bg-[#FEF2F2]/60 hover:bg-[#FEF2F2]'
+    : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]';
 
-  const labelTone = !selectedLabel
-    ? 'text-[#94A3B8]'
-    : highlightActive && hasNonEmptySelection
-    ? 'text-[#0F1F5C] font-semibold'
-    : hasNonEmptySelection
-    ? 'text-[#0F172A] font-medium'
-    : 'text-[#475569] font-medium';
+  const alignClass = align === 'right' ? 'right-0 left-auto' : 'left-0 right-0';
 
-  const alignClass =
-    align === 'right' ? 'right-0 left-auto' : 'left-0 right-0';
+  let runningIndex = -1;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative" onKeyDown={handleKeyDown}>
       <button
         id={id}
         type="button"
@@ -131,16 +189,46 @@ export default function ModernSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`w-full rounded-lg border ${sizeClass} text-left flex items-center justify-between gap-2 transition-colors duration-150 focus:outline-none ${borderClass} ${
-          disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+        className={`relative w-full border ${sizeClass} text-left flex items-center justify-between gap-2 transition-all duration-150 focus:outline-none ${borderClass} ${
+          disabled ? 'opacity-65 cursor-not-allowed bg-[#F8FAFC]' : 'cursor-pointer'
         }`}
       >
-        <span className={`truncate ${labelTone}`}>
-          {selectedLabel || placeholder}
-        </span>
+        {label ? (
+          <>
+            <span
+              className={`pointer-events-none absolute left-3.5 transition-all duration-150 select-none ${
+                isFloating
+                  ? `top-1.5 text-[11px] font-semibold leading-tight ${
+                      hasError ? 'text-[#DC2626]' : open ? 'text-[#991B1B]' : 'text-[#64748B]'
+                    }`
+                  : 'top-1/2 -translate-y-1/2 text-sm font-medium text-[#64748B]'
+              }`}
+            >
+              {label}
+              {required && <span className="text-[#DC2626] ml-0.5">*</span>}
+            </span>
+            <span className={`truncate ${selectedLabel ? 'text-[#172033] font-medium' : 'text-transparent'}`}>
+              {selectedLabel || placeholder}
+            </span>
+          </>
+        ) : (
+          <span
+            className={`truncate ${
+              !selectedLabel
+                ? 'text-[#64748B]'
+                : highlightActive && hasNonEmptySelection
+                ? 'text-[#991B1B] font-semibold'
+                : hasNonEmptySelection
+                ? 'text-[#172033] font-medium'
+                : 'text-[#64748B] font-medium'
+            }`}
+          >
+            {selectedLabel || placeholder}
+          </span>
+        )}
         <ChevronDown
           className={`${size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-[#64748B] shrink-0 transition-transform duration-150 ${
-            open ? 'rotate-180 text-[#0F1F5C]' : ''
+            open ? 'rotate-180 text-[#991B1B]' : ''
           }`}
           strokeWidth={1.75}
         />
@@ -151,7 +239,7 @@ export default function ModernSelect({
           role="listbox"
           aria-labelledby={id}
           className={`absolute ${alignClass} ${
-            popoverMinWidth ? 'min-w-[170px]' : ''
+            popoverMinWidth ? 'min-w-[180px]' : ''
           } z-50 mt-1.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_14px_34px_-4px_rgba(15,23,42,0.16)] overflow-hidden`}
         >
           {searchable && (
@@ -162,9 +250,12 @@ export default function ModernSelect({
                   ref={searchRef}
                   type="text"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setActiveIndex(0);
+                  }}
                   placeholder="Type to search..."
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white pl-8 pr-2.5 py-1.5 text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F1F5C]"
+                  className="w-full rounded-lg border border-[#E2E8F0] bg-white pl-8 pr-2.5 py-1.5 text-xs text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#991B1B]"
                 />
               </div>
             </div>
@@ -179,26 +270,35 @@ export default function ModernSelect({
               ) : (
                 filteredGroups.map(([groupName, items]) => (
                   <div key={groupName} className="pb-1.5 last:pb-0">
-                    <div className="px-2.5 py-1.5 text-[11px] font-mono font-semibold uppercase tracking-wide text-[#0F1F5C] bg-[#EEF2FF]/70 rounded-md mb-1">
+                    <div className="px-2.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-wide text-[#991B1B] bg-[#FEF2F2] rounded-md mb-1">
                       {groupName}
                     </div>
                     {items.map((opt) => {
-                      const active = opt.value === value;
+                      runningIndex += 1;
+                      const idx = runningIndex;
+                      const selected = opt.value === value;
+                      const highlighted = idx === activeIndex;
                       return (
                         <button
                           key={opt.value}
+                          ref={(el) => {
+                            optionRefs.current[idx] = el;
+                          }}
                           type="button"
                           role="option"
-                          aria-selected={active}
+                          aria-selected={selected}
+                          onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => handleSelect(opt.value)}
                           className={`w-full text-left px-3 py-2 rounded-lg text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-[#EEF2FF] text-[#0F1F5C] font-semibold'
-                              : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                            selected
+                              ? 'bg-[#FEF2F2] text-[#991B1B] font-semibold'
+                              : highlighted
+                              ? 'bg-[#F8FAFC] text-[#172033]'
+                              : 'text-[#172033] hover:bg-[#F8FAFC]'
                           }`}
                         >
                           <span className="truncate">{opt.label}</span>
-                          {active && <Check className="w-4 h-4 text-[#0F1F5C] shrink-0" strokeWidth={2} />}
+                          {selected && <Check className="w-4 h-4 text-[#991B1B] shrink-0" strokeWidth={2} />}
                         </button>
                       );
                     })}
@@ -211,28 +311,43 @@ export default function ModernSelect({
               </div>
             ) : (
               filteredOptions.map((opt) => {
-                const active = opt.value === value;
+                runningIndex += 1;
+                const idx = runningIndex;
+                const selected = opt.value === value;
+                const highlighted = idx === activeIndex;
                 return (
                   <button
                     key={String(opt.value)}
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
+                    }}
                     type="button"
                     role="option"
-                    aria-selected={active}
+                    aria-selected={selected}
+                    onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => handleSelect(opt.value)}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-[#EEF2FF] text-[#0F1F5C] font-semibold'
-                        : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                      selected
+                        ? 'bg-[#FEF2F2] text-[#991B1B] font-semibold'
+                        : highlighted
+                        ? 'bg-[#F8FAFC] text-[#172033]'
+                        : 'text-[#172033] hover:bg-[#F8FAFC]'
                     }`}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {active && <Check className="w-4 h-4 text-[#0F1F5C] shrink-0" strokeWidth={2} />}
+                    {selected && <Check className="w-4 h-4 text-[#991B1B] shrink-0" strokeWidth={2} />}
                   </button>
                 );
               })
             )}
           </div>
         </div>
+      )}
+
+      {((typeof error === 'string' && error) || helperText) && (
+        <p className={`mt-1.5 px-1 text-xs font-medium ${typeof error === 'string' && error ? 'text-[#DC2626]' : 'text-[#64748B]'}`}>
+          {(typeof error === 'string' && error) || helperText}
+        </p>
       )}
     </div>
   );

@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
+import { KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
 import AlertBanner from '../components/ui/AlertBanner';
-import FieldLabel from '../components/ui/FieldLabel';
-
-const INPUT_CLS =
-  'w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]';
+import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState(1);
@@ -80,28 +77,23 @@ export default function ForgotPasswordPage() {
 
           {step === 1 && (
             <form onSubmit={handleSendOtp} className="space-y-4">
-              <div>
-                <FieldLabel htmlFor="resetEmail" required>
-                  Registered Email Address
-                </FieldLabel>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
-                  <input
-                    id="resetEmail"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    placeholder="Registered email"
-                    className={`${INPUT_CLS} pl-10`}
-                  />
-                </div>
-              </div>
+              <FloatingInput
+                id="resetEmail"
+                name="email"
+                type="email"
+                label="Registered Email Address"
+                placeholder="Enter your registered email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                icon={Mail}
+                required
+              />
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
               >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Sending OTP...' : 'Send Reset OTP'}
               </button>
             </form>
@@ -109,55 +101,52 @@ export default function ForgotPasswordPage() {
 
           {step === 2 && (
             <form onSubmit={handleReset} className="space-y-4">
-              <div>
-                <FieldLabel htmlFor="otp" required hint="6 digits">
-                  Verification OTP
-                </FieldLabel>
-                <input
-                  id="otp"
-                  type="text"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  required
-                  placeholder="6-digit OTP"
-                  className={`${INPUT_CLS} font-mono tabular-nums tracking-[0.2em] font-medium`}
-                />
-              </div>
-              <div>
-                <FieldLabel htmlFor="newPw" required hint="Min 8 chars">
-                  New Password
-                </FieldLabel>
-                <input
-                  id="newPw"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  placeholder="Min 8 chars, upper, lower, number"
-                  className={INPUT_CLS}
-                />
-              </div>
-              <div>
-                <FieldLabel htmlFor="confPw" required>
-                  Confirm New Password
-                </FieldLabel>
-                <input
-                  id="confPw"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  className={INPUT_CLS}
-                />
-              </div>
+              <FloatingInput
+                id="otp"
+                name="otp_code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                label="Verification OTP"
+                hint="6 digits"
+                placeholder="Enter 6-digit OTP"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                icon={KeyRound}
+                inputClassName="font-mono tabular-nums tracking-[0.2em] font-semibold"
+                required
+              />
+              <FloatingInput
+                id="newPw"
+                name="new_password"
+                type="password"
+                label="New Password"
+                placeholder="Min 8 chars, upper, lower, number"
+                helperText="Min 8 characters with uppercase, lowercase, and a number"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                icon={Lock}
+                minLength={8}
+                required
+              />
+              <FloatingInput
+                id="confPw"
+                name="confirm_password"
+                type="password"
+                label="Confirm New Password"
+                placeholder="Re-enter new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                icon={Lock}
+                minLength={8}
+                required
+              />
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
               >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Resetting...' : 'Verify OTP & Reset Password'}
               </button>
             </form>
@@ -171,7 +160,7 @@ export default function ForgotPasswordPage() {
               </div>
               <Link
                 to="/login"
-                className="block text-center w-full py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-semibold transition-colors duration-150"
+                className="flex items-center justify-center w-full min-h-[50px] py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-sm font-semibold transition-colors duration-150"
               >
                 Proceed to Login
               </Link>

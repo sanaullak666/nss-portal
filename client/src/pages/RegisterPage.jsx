@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, CheckCircle2, Lock, Search, Upload, UserCheck } from 'lucide-react';
+import { Check, CheckCircle2, Loader2, Lock, Search, UserCheck } from 'lucide-react';
 import api from '../api/client';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
 import FieldLabel from '../components/ui/FieldLabel';
+import FileDropzone from '../components/ui/FileDropzone';
+import FloatingInput from '../components/ui/FloatingInput';
 import ModernCheckbox from '../components/ui/ModernCheckbox';
+import ModernDatePicker from '../components/ui/ModernDatePicker';
 import ModernSelect from '../components/ui/ModernSelect';
+import ModernTextarea from '../components/ui/ModernTextarea';
 
 const INITIAL_FORM = {
   applicant_name: '',
@@ -469,291 +473,273 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               {/* SECTION 1: Personal Information */}
               <section id="sec-personal" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">01</span>
-                  <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                  Personal Information
-                </h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="border-b border-[#E2E8F0] pb-3.5 mb-5 flex items-center justify-between gap-3">
                   <div>
-                    <FieldLabel htmlFor="applicant_name" required>
-                      Full Name (As per 10th Certificate)
-                    </FieldLabel>
-                    <input
-                      id="applicant_name"
-                      name="applicant_name"
-                      type="text"
-                      value={form.applicant_name}
-                      onChange={handleFieldChange}
-                      placeholder="Enter full name as per 10th certificate"
-                      className={inputClass('applicant_name')}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <FieldLabel htmlFor="univ_reg_no" required>
-                      University Register / Application No.
-                    </FieldLabel>
-                    <input
-                      id="univ_reg_no"
-                      name="univ_reg_no"
-                      type="text"
-                      value={form.univ_reg_no}
-                      onChange={handleFieldChange}
-                      placeholder="e.g. 25MCA00PY0085"
-                      className={`${inputClass('univ_reg_no')} uppercase font-mono`}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <FieldLabel htmlFor="email" required>
-                      Email Address
-                    </FieldLabel>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={form.email}
-                      onChange={handleFieldChange}
-                      placeholder="student@pondiuni.ac.in"
-                      className={inputClass('email')}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <FieldLabel htmlFor="contact_number" required hint="WhatsApp enabled">
-                      Contact Mobile Number
-                    </FieldLabel>
-                    <input
-                      id="contact_number"
-                      name="contact_number"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      value={form.contact_number}
-                      onChange={handleFieldChange}
-                      placeholder="10-digit mobile number"
-                      className={inputClass('contact_number')}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <FieldLabel htmlFor="alt_contact_number" hint="Optional">
-                      Alternate Contact Number
-                    </FieldLabel>
-                    <input
-                      id="alt_contact_number"
-                      name="alt_contact_number"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      value={form.alt_contact_number}
-                      onChange={handleFieldChange}
-                      placeholder="10-digit alternate number"
-                      className={inputClass('alt_contact_number')}
-                    />
-                  </div>
-
-                  <div>
-                    <FieldLabel htmlFor="native_state" required>
-                      Native State / UT
-                    </FieldLabel>
-                    <ModernSelect
-                      id="native_state"
-                      name="native_state"
-                      value={form.native_state}
-                      onChange={handleFieldChange}
-                      placeholder="Select native state / UT"
-                      options={constants?.NATIVE_STATES || []}
-                      searchable
-                      error={Boolean(fieldErrors.native_state)}
-                    />
+                    <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2.5">
+                      <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] font-semibold">01</span>
+                      <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
+                      Personal Information
+                    </h2>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      Enter your official student details matching your university and Aadhaar records.
+                    </p>
                   </div>
                 </div>
 
-                <div className="mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FloatingInput
+                    id="applicant_name"
+                    name="applicant_name"
+                    type="text"
+                    label="Full Name (As per 10th Certificate)"
+                    placeholder="Enter full name as per 10th certificate"
+                    value={form.applicant_name}
+                    onChange={handleFieldChange}
+                    error={fieldErrors.applicant_name || ''}
+                    required
+                  />
+
+                  <FloatingInput
+                    id="univ_reg_no"
+                    name="univ_reg_no"
+                    type="text"
+                    label="University Register / Application No."
+                    placeholder="e.g. 25MCA00PY0085"
+                    value={form.univ_reg_no}
+                    onChange={handleFieldChange}
+                    error={fieldErrors.univ_reg_no || ''}
+                    inputClassName="uppercase font-mono"
+                    required
+                  />
+
+                  <FloatingInput
+                    id="email"
+                    name="email"
+                    type="email"
+                    label="Email Address"
+                    placeholder="student@pondiuni.ac.in"
+                    value={form.email}
+                    onChange={handleFieldChange}
+                    error={fieldErrors.email || ''}
+                    required
+                  />
+
+                  <FloatingInput
+                    id="contact_number"
+                    name="contact_number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    label="Contact Mobile Number"
+                    hint="WhatsApp enabled"
+                    placeholder="10-digit mobile number"
+                    value={form.contact_number}
+                    onChange={handleFieldChange}
+                    error={fieldErrors.contact_number || ''}
+                    required
+                  />
+
+                  <FloatingInput
+                    id="alt_contact_number"
+                    name="alt_contact_number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    label="Alternate Contact Number"
+                    hint="Optional"
+                    placeholder="10-digit alternate number"
+                    value={form.alt_contact_number}
+                    onChange={handleFieldChange}
+                    error={fieldErrors.alt_contact_number || ''}
+                  />
+
+                  <ModernSelect
+                    id="native_state"
+                    name="native_state"
+                    label="Native State / UT"
+                    value={form.native_state}
+                    onChange={handleFieldChange}
+                    placeholder="Select native state / UT"
+                    options={constants?.NATIVE_STATES || []}
+                    searchable
+                    required
+                    error={fieldErrors.native_state || ''}
+                  />
+                </div>
+
+                <div className="mt-5">
                   <FieldLabel htmlFor="gender" required>
                     Gender
                   </FieldLabel>
                   <ChoiceGroup
                     id="gender"
                     name="gender"
+                    variant="cards"
+                    layout="grid-2"
                     value={form.gender}
                     onChange={handleFieldChange}
-                    options={['Male', 'Female', 'Transgender', 'Prefer not to say']}
-                    error={Boolean(fieldErrors.gender)}
+                    options={[
+                      { value: 'Male', label: 'Male', description: 'Male volunteer applicant' },
+                      { value: 'Female', label: 'Female', description: 'Female volunteer applicant' },
+                      { value: 'Transgender', label: 'Transgender', description: 'Transgender volunteer applicant' },
+                      { value: 'Prefer not to say', label: 'Prefer not to say', description: 'Keep gender undisclosed' }
+                    ]}
+                    error={fieldErrors.gender || ''}
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                  <div>
-                    <FieldLabel htmlFor="dob" required>
-                      Date of Birth
-                    </FieldLabel>
-                    <input
-                      id="dob"
-                      name="dob"
-                      type="date"
-                      value={form.dob}
-                      onChange={handleFieldChange}
-                      className={inputClass('dob')}
-                      required
-                    />
-                  </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+                  <ModernDatePicker
+                    id="dob"
+                    name="dob"
+                    label="Date of Birth"
+                    value={form.dob}
+                    onChange={handleFieldChange}
+                    maxDate={new Date().toISOString().slice(0, 10)}
+                    defaultViewYear={2004}
+                    required
+                    error={fieldErrors.dob || ''}
+                  />
 
-                  <div>
-                    <FieldLabel htmlFor="age" required hint="Auto-calculated">
-                      Age
-                    </FieldLabel>
-                    <input
-                      id="age"
-                      name="age"
-                      type="number"
-                      min={15}
-                      max={60}
-                      value={form.age}
-                      onChange={handleFieldChange}
-                      placeholder="Age"
-                      className={`${inputClass('age')} tabular-nums`}
-                      required
-                    />
-                  </div>
+                  <FloatingInput
+                    id="age"
+                    name="age"
+                    type="number"
+                    min={15}
+                    max={60}
+                    label="Age"
+                    hint="Auto-calculated"
+                    placeholder="Age"
+                    value={form.age}
+                    onChange={handleFieldChange}
+                    inputClassName="tabular-nums"
+                    required
+                    error={fieldErrors.age || ''}
+                  />
 
-                  <div>
-                    <FieldLabel htmlFor="blood_group" required>
-                      Blood Group
-                    </FieldLabel>
-                    <ModernSelect
-                      id="blood_group"
-                      name="blood_group"
-                      value={form.blood_group}
-                      onChange={handleFieldChange}
-                      placeholder="Select blood group"
-                      options={constants?.BLOOD_GROUPS || []}
-                      error={Boolean(fieldErrors.blood_group)}
-                    />
-                  </div>
+                  <ModernSelect
+                    id="blood_group"
+                    name="blood_group"
+                    label="Blood Group"
+                    value={form.blood_group}
+                    onChange={handleFieldChange}
+                    placeholder="Select blood group"
+                    options={constants?.BLOOD_GROUPS || []}
+                    required
+                    error={fieldErrors.blood_group || ''}
+                  />
                 </div>
 
                 <div className="mt-4">
-                  <FieldLabel htmlFor="aadhaar_number" required hint="12 digits">
-                    Aadhaar Number
-                  </FieldLabel>
-                  <input
+                  <FloatingInput
                     id="aadhaar_number"
                     name="aadhaar_number"
                     type="text"
                     inputMode="numeric"
                     maxLength={12}
                     autoComplete="off"
+                    label="Aadhaar Number"
+                    hint="12 digits"
+                    placeholder="Enter 12-digit Aadhaar number"
                     value={form.aadhaar_number}
                     onChange={handleFieldChange}
-                    placeholder="Enter 12-digit Aadhaar number"
-                    className={`${inputClass('aadhaar_number')} font-mono tabular-nums`}
+                    inputClassName="font-mono tabular-nums"
                     required
+                    error={fieldErrors.aadhaar_number || ''}
                   />
                 </div>
               </section>
 
               {/* SECTION 2: Academic Information */}
               <section id="sec-academic" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">02</span>
-                  Academic Information &amp; Unit Assignment
-                </h2>
+                <div className="border-b border-[#E2E8F0] pb-3.5 mb-5">
+                  <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2.5">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] font-semibold">02</span>
+                    Academic Information &amp; Unit Assignment
+                  </h2>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    Selecting your department automatically maps your application to its Pondicherry University NSS Unit.
+                  </p>
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <FieldLabel htmlFor="department" required>
-                      Department / Centre / School
-                    </FieldLabel>
-                    <ModernSelect
-                      id="department"
-                      name="department"
-                      value={form.department}
-                      onChange={handleFieldChange}
-                      placeholder="Search & select department"
-                      groups={departmentGroups}
-                      searchable
-                      error={Boolean(fieldErrors.department)}
-                    />
-                  </div>
+                  <ModernSelect
+                    id="department"
+                    name="department"
+                    label="Department / Centre / School"
+                    value={form.department}
+                    onChange={handleFieldChange}
+                    placeholder="Search & select department"
+                    groups={departmentGroups}
+                    searchable
+                    required
+                    error={fieldErrors.department || ''}
+                  />
 
-                  <div>
-                    <FieldLabel htmlFor="unit_number_display" required hint="Auto-mapped">
-                      Mapped NSS Unit Number
-                    </FieldLabel>
-                    <input
-                      id="unit_number_display"
-                      type="text"
-                      readOnly
-                      value={form.unit_number}
-                      placeholder="Auto-assigned from department"
-                      className="w-full rounded-lg border border-[#0F1F5C]/30 bg-[#EEF2FF] px-3.5 py-2.5 text-sm font-mono font-semibold text-[#0F1F5C] cursor-not-allowed"
-                    />
-                  </div>
+                  <FloatingInput
+                    id="unit_number_display"
+                    type="text"
+                    readOnly
+                    label="Mapped NSS Unit Number"
+                    hint="Auto-mapped"
+                    value={form.unit_number}
+                    placeholder="Auto-assigned from department"
+                    inputClassName="font-mono font-semibold text-[#991B1B]"
+                    required
+                  />
 
-                  <div>
-                    <FieldLabel htmlFor="course" required>
-                      Course / Programme
-                    </FieldLabel>
-                    <ModernSelect
-                      id="course"
-                      name="course"
-                      value={form.course}
-                      onChange={handleFieldChange}
-                      placeholder="Select course / programme"
-                      options={constants?.COURSES || []}
-                      searchable
-                      error={Boolean(fieldErrors.course)}
-                    />
-                  </div>
+                  <ModernSelect
+                    id="course"
+                    name="course"
+                    label="Course / Programme"
+                    value={form.course}
+                    onChange={handleFieldChange}
+                    placeholder="Select course / programme"
+                    options={constants?.COURSES || []}
+                    searchable
+                    required
+                    error={fieldErrors.course || ''}
+                  />
 
-                  <div>
-                    <FieldLabel htmlFor="year_of_study" required>
-                      Year of Study
-                    </FieldLabel>
-                    <ModernSelect
-                      id="year_of_study"
-                      name="year_of_study"
-                      value={form.year_of_study}
-                      onChange={handleFieldChange}
-                      placeholder="Select year of study"
-                      options={constants?.YEAR_OF_STUDY || []}
-                      error={Boolean(fieldErrors.year_of_study)}
-                    />
-                  </div>
+                  <ModernSelect
+                    id="year_of_study"
+                    name="year_of_study"
+                    label="Year of Study"
+                    value={form.year_of_study}
+                    onChange={handleFieldChange}
+                    placeholder="Select year of study"
+                    options={constants?.YEAR_OF_STUDY || []}
+                    required
+                    error={fieldErrors.year_of_study || ''}
+                  />
                 </div>
               </section>
 
               {/* SECTION 3: Address Information */}
               <section id="sec-address" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">03</span>
-                  Address Information
-                </h2>
+                <div className="border-b border-[#E2E8F0] pb-3.5 mb-5">
+                  <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2.5">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] font-semibold">03</span>
+                    Address Information
+                  </h2>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    Provide your current campus or Puducherry residence along with your native permanent address.
+                  </p>
+                </div>
 
                 <div className="space-y-4">
-                  <div>
-                    <FieldLabel htmlFor="present_address" required hint="Puducherry / Campus Hostel">
-                      Present Address
-                    </FieldLabel>
-                    <textarea
-                      id="present_address"
-                      name="present_address"
-                      rows={2}
-                      value={form.present_address}
-                      onChange={handleFieldChange}
-                      placeholder="Street, Room/Hostel No., City, Pincode"
-                      className={inputClass('present_address')}
-                      required
-                    />
-                  </div>
+                  <ModernTextarea
+                    id="present_address"
+                    name="present_address"
+                    label="Present Address"
+                    hint="Puducherry / Campus Hostel"
+                    rows={2}
+                    value={form.present_address}
+                    onChange={handleFieldChange}
+                    placeholder="Street, Room/Hostel No., City, Pincode"
+                    error={fieldErrors.present_address || ''}
+                    required
+                  />
 
                   <ModernCheckbox
                     id="is_same_address"
@@ -764,33 +750,29 @@ export default function RegisterPage() {
                     label="Permanent Address is same as Present Address"
                   />
 
-                  <div>
-                    <FieldLabel htmlFor="permanent_address" required>
-                      Permanent Address
-                    </FieldLabel>
-                    <textarea
-                      id="permanent_address"
-                      name="permanent_address"
-                      rows={2}
-                      readOnly={form.is_same_address}
-                      value={form.permanent_address}
-                      onChange={handleFieldChange}
-                      placeholder="Native/Home Address, Pincode"
-                      className={`${inputClass('permanent_address')} ${
-                        form.is_same_address ? 'bg-slate-100 cursor-not-allowed' : ''
-                      }`}
-                      required
-                    />
-                  </div>
+                  <ModernTextarea
+                    id="permanent_address"
+                    name="permanent_address"
+                    label="Permanent Address"
+                    rows={2}
+                    readOnly={form.is_same_address}
+                    value={form.permanent_address}
+                    onChange={handleFieldChange}
+                    placeholder="Native/Home Address, Pincode"
+                    error={fieldErrors.permanent_address || ''}
+                    required
+                  />
                 </div>
               </section>
 
               {/* SECTION 4: Language Proficiency */}
               <section id="sec-languages" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 mb-5 flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">04</span>
-                  Language Proficiency
-                </h2>
+                <div className="border-b border-[#E2E8F0] pb-3.5 mb-5">
+                  <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2.5">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] font-semibold">04</span>
+                    Language Proficiency
+                  </h2>
+                </div>
                 <FieldLabel required hint={`${form.languages_spoken.length} selected`}>
                   Languages Spoken &amp; Written
                 </FieldLabel>
@@ -802,15 +784,15 @@ export default function RegisterPage() {
                         key={lang}
                         type="button"
                         onClick={() => toggleArrayItem('languages_spoken', lang)}
-                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors text-left ${
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs sm:text-sm cursor-pointer transition-colors text-left ${
                           checked
-                            ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                            : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
+                            ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
+                            : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:bg-white hover:border-[#CBD5E1]'
                         }`}
                       >
                         <span
                           className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
-                            checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                            checked ? 'bg-[#991B1B] border-[#991B1B] text-white' : 'bg-white border-[#CBD5E1]'
                           }`}
                         >
                           {checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -824,12 +806,14 @@ export default function RegisterPage() {
 
               {/* SECTION 5: NSS Experience, Media Roles & Leadership */}
               <section id="sec-experience" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7 space-y-5">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">05</span>
-                  NSS History, Media Roles &amp; Leadership Interest
-                </h2>
+                <div className="border-b border-[#E2E8F0] pb-3.5">
+                  <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2.5">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] font-semibold">05</span>
+                    NSS History, Media Roles &amp; Leadership Interest
+                  </h2>
+                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                   <div>
                     <FieldLabel htmlFor="is_previous_volunteer" required>
                       Have you been an NSS Volunteer previously?
@@ -837,35 +821,24 @@ export default function RegisterPage() {
                     <ChoiceGroup
                       id="is_previous_volunteer"
                       name="is_previous_volunteer"
+                      variant="segmented"
+                      layout="grid-2"
                       value={form.is_previous_volunteer}
                       onChange={handleFieldChange}
-                      layout="grid-2"
                       options={['No', 'Yes']}
                     />
                   </div>
 
                   {form.is_previous_volunteer === 'Yes' && (
-                    <div>
-                      <FieldLabel htmlFor="certificate" required hint="PDF, JPG, PNG · Max 150 KB">
-                        NSS Certificate / ID Card
-                      </FieldLabel>
-                      <div className="flex items-center gap-2">
-                        <label className="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-dashed border-[#0F1F5C]/50 bg-[#EEF2FF]/50 text-xs sm:text-sm text-[#0F1F5C] font-medium cursor-pointer hover:bg-[#EEF2FF]">
-                          <Upload className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                          <span className="truncate">
-                            {certificateFile ? certificateFile.name : 'Choose file (PDF, JPG, PNG · max 150 KB)'}
-                          </span>
-                          <input
-                            id="certificate"
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            onChange={handleFileChange}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      {fileError && <p className="text-xs text-[#C81E2B] font-semibold mt-1">{fileError}</p>}
-                    </div>
+                    <FileDropzone
+                      id="certificate"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      file={certificateFile}
+                      onChange={handleFileChange}
+                      error={fileError || fieldErrors.certificate || ''}
+                      title="NSS Certificate / ID Card *"
+                      subtitle="PDF, JPG, PNG · Max 150 KB"
+                    />
                   )}
                 </div>
 
@@ -877,9 +850,10 @@ export default function RegisterPage() {
                     <ChoiceGroup
                       id="interested_in_media"
                       name="interested_in_media"
+                      variant="segmented"
+                      layout="grid-2"
                       value={form.interested_in_media}
                       onChange={handleFieldChange}
-                      layout="grid-2"
                       options={['No', 'Yes']}
                     />
                   </div>
@@ -891,11 +865,12 @@ export default function RegisterPage() {
                     <ChoiceGroup
                       id="interested_in_leadership"
                       name="interested_in_leadership"
+                      variant="segmented"
+                      layout="grid-2"
                       value={form.interested_in_leadership}
                       onChange={handleFieldChange}
-                      layout="grid-2"
                       options={['No', 'Yes']}
-                      error={Boolean(fieldErrors.interested_in_leadership)}
+                      error={fieldErrors.interested_in_leadership || ''}
                     />
                   </div>
                 </div>
@@ -913,15 +888,15 @@ export default function RegisterPage() {
                             key={role}
                             type="button"
                             onClick={() => toggleArrayItem('media_roles', role)}
-                            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs sm:text-sm cursor-pointer transition-colors text-left ${
+                            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs sm:text-sm cursor-pointer transition-colors text-left ${
                               checked
-                                ? 'bg-[#EEF2FF] border-[#0F1F5C] text-[#0F1F5C] font-semibold'
-                                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-white'
+                                ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
+                                : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:bg-white hover:border-[#CBD5E1]'
                             }`}
                           >
                             <span
                               className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
-                                checked ? 'bg-[#0F1F5C] border-[#0F1F5C] text-white' : 'bg-white border-[#CBD5E1]'
+                                checked ? 'bg-[#991B1B] border-[#991B1B] text-white' : 'bg-white border-[#CBD5E1]'
                               }`}
                             >
                               {checked && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -934,29 +909,28 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                <div>
-                  <FieldLabel htmlFor="extra_curricular_skills" hint="Optional">
-                    Extra Curricular Skills
-                  </FieldLabel>
-                  <textarea
-                    id="extra_curricular_skills"
-                    name="extra_curricular_skills"
-                    rows={2}
-                    value={form.extra_curricular_skills}
-                    onChange={handleFieldChange}
-                    placeholder="e.g. Sports, Music, Dance, Public Speaking, Fine Arts, First Aid, Event Management"
-                    className={inputClass('extra_curricular_skills')}
-                  />
-                </div>
+                <ModernTextarea
+                  id="extra_curricular_skills"
+                  name="extra_curricular_skills"
+                  label="Extra Curricular Skills"
+                  hint="Optional"
+                  rows={2}
+                  value={form.extra_curricular_skills}
+                  onChange={handleFieldChange}
+                  placeholder="e.g. Sports, Music, Dance, Public Speaking, Fine Arts, First Aid, Event Management"
+                  error={fieldErrors.extra_curricular_skills || ''}
+                />
               </section>
 
               {/* SECTION 6: Declaration */}
               <section id="sec-declaration" className="scroll-mt-24 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-7 space-y-5">
-                <h2 className="text-base font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-3 flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">06</span>
-                  Declaration &amp; Submit
-                </h2>
-                <div className="rounded-xl bg-[#FEF2F2] border border-[#C81E2B]/30 p-4">
+                <div className="border-b border-[#E2E8F0] pb-3.5">
+                  <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2.5">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] font-semibold">06</span>
+                    Declaration &amp; Submit
+                  </h2>
+                </div>
+                <div className="rounded-xl bg-[#FEF2F2]/70 border border-[#991B1B]/25 p-4">
                   <div className="flex items-start gap-3">
                     <ModernCheckbox
                       id="declaration_accepted"
@@ -978,7 +952,7 @@ export default function RegisterPage() {
                       }
                       className="text-xs sm:text-sm text-[#334155] leading-relaxed cursor-pointer select-none"
                     >
-                      <strong className="text-[#0F172A]">Student Declaration:</strong> I hereby declare
+                      <strong className="text-[#172033]">Student Declaration:</strong> I hereby declare
                       that all the information provided in this volunteer application form is authentic,
                       accurate, and complete. If selected, I agree to abide by the rules, discipline, and
                       community service code of the National Service Scheme (NSS), Pondicherry University.
@@ -989,9 +963,13 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white font-semibold text-sm transition-colors duration-150 cursor-pointer"
+                  className="w-full min-h-[52px] flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white font-semibold text-sm transition-colors duration-150 cursor-pointer shadow-xs"
                 >
-                  <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                  )}
                   {submitting ? 'Submitting Application...' : 'Submit NSS Volunteer Application'}
                 </button>
               </section>

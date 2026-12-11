@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, Download, Mail, Settings } from 'lucide-react';
+import { Award, Download, Loader2, Mail, Settings } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
-import FieldLabel from '../../components/ui/FieldLabel';
+import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
@@ -144,22 +144,20 @@ export default function CertificatesManagePage() {
               Bulk Issue Event Certificates
             </h2>
           </div>
-          <div>
-            <FieldLabel htmlFor="cert_event">Select Verified Event</FieldLabel>
-            <ModernSelect
-              id="cert_event"
-              name="selectedEventId"
-              value={selectedEventId}
-              onChange={(e) => setSelectedEventId(e.target.value)}
-              placeholder={data.events.length === 0 ? 'No events available' : 'Search & select an event'}
-              searchable
-              disabled={data.events.length === 0}
-              options={data.events.map((ev) => ({
-                value: String(ev.id),
-                label: `${ev.title} (${ev.event_date})`
-              }))}
-            />
-          </div>
+          <ModernSelect
+            id="cert_event"
+            name="selectedEventId"
+            label="Select Verified Event"
+            value={selectedEventId}
+            onChange={(e) => setSelectedEventId(e.target.value)}
+            placeholder={data.events.length === 0 ? 'No events available' : 'Search & select an event'}
+            searchable
+            disabled={data.events.length === 0}
+            options={data.events.map((ev) => ({
+              value: String(ev.id),
+              label: `${ev.title} (${ev.event_date})`
+            }))}
+          />
           <ModernCheckbox
             id="cert_send_email"
             name="sendEmail"
@@ -172,8 +170,9 @@ export default function CertificatesManagePage() {
             type="button"
             disabled={issuing || !selectedEventId}
             onClick={handleBulkIssueEvent}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
           >
+            {issuing && <Loader2 className="w-4 h-4 animate-spin" />}
             {issuing ? 'Processing...' : 'Issue Event Certificates (Verified Attendees)'}
           </button>
         </div>
@@ -206,23 +205,27 @@ export default function CertificatesManagePage() {
           {isAdmin && (
             <form
               onSubmit={handleSaveRequiredHours}
-              className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center gap-2"
+              className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center gap-3"
             >
-              <Settings className="w-4 h-4 text-[#64748B] shrink-0" strokeWidth={1.5} />
-              <label className="text-xs font-semibold text-[#475569] shrink-0">Required Hours:</label>
-              <input
-                type="number"
-                min="1"
-                max="1000"
-                value={reqHoursInput}
-                onChange={(e) => setReqHoursInput(e.target.value)}
-                className="w-24 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-2.5 py-1.5 text-sm font-mono tabular-nums"
-              />
+              <div className="flex-1 min-w-[180px]">
+                <FloatingInput
+                  id="req_hours_input"
+                  name="required_hours"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  label="Required Completion Hours"
+                  value={reqHoursInput}
+                  onChange={(e) => setReqHoursInput(e.target.value)}
+                  icon={Settings}
+                  inputClassName="font-mono tabular-nums"
+                />
+              </div>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-[#091442] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                className="min-h-[50px] px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors duration-150 shrink-0"
               >
-                Save
+                Save Hours
               </button>
             </form>
           )}

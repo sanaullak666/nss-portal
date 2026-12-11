@@ -4,6 +4,8 @@ import {
   Clock,
   Download,
   ExternalLink,
+  Loader2,
+  Mail,
   Search,
   ShieldCheck,
   XCircle
@@ -12,6 +14,8 @@ import api from '../api/client';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
 import FieldLabel from '../components/ui/FieldLabel';
+import FloatingInput from '../components/ui/FloatingInput';
+import ModernDatePicker from '../components/ui/ModernDatePicker';
 import PageHero from '../components/ui/PageHero';
 import StatusBadge from '../components/ui/StatusBadge';
 
@@ -107,24 +111,29 @@ export default function TrackPage() {
       />
 
       <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6 sm:p-8 space-y-6">
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" strokeWidth={1.5} />
-            <input
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row sm:items-start gap-3">
+          <div className="flex-1 min-w-0">
+            <FloatingInput
+              id="track-query"
+              name="query"
               type="text"
+              label="Registration ID, Register No, Email, Mobile or Aadhaar"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Registration ID, reg no, email, or mobile"
+              icon={Search}
               required
-              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C]"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0"
+            className="inline-flex items-center justify-center gap-2 min-h-[50px] px-5 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-xs"
           >
-            <Search className="w-4 h-4" strokeWidth={1.5} />
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+            ) : (
+              <Search className="w-4 h-4" strokeWidth={1.5} />
+            )}
             {loading ? 'Searching...' : 'Search Application'}
           </button>
         </form>
@@ -163,6 +172,7 @@ export default function TrackPage() {
                 <ChoiceGroup
                   id="verifyMethod"
                   name="verifyMethod"
+                  variant="segmented"
                   value={verifyMethod}
                   onChange={(e) => setVerifyMethod(e.target.value)}
                   layout="grid-2"
@@ -174,37 +184,36 @@ export default function TrackPage() {
               </div>
 
               {verifyMethod === 'dob' ? (
-                <div>
-                  <FieldLabel htmlFor="verifyDob" required>Date of Birth</FieldLabel>
-                  <input
-                    id="verifyDob"
-                    type="date"
-                    value={verifyDob}
-                    onChange={(e) => setVerifyDob(e.target.value)}
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-                  />
-                </div>
+                <ModernDatePicker
+                  id="verifyDob"
+                  name="verifyDob"
+                  label="Date of Birth"
+                  value={verifyDob}
+                  onChange={(e) => setVerifyDob(e.target.value)}
+                  maxDate={new Date().toISOString().slice(0, 10)}
+                  defaultViewYear={2004}
+                  required
+                />
               ) : (
-                <div>
-                  <FieldLabel htmlFor="verifyEmail" required>Registered Email Address</FieldLabel>
-                  <input
-                    id="verifyEmail"
-                    type="email"
-                    value={verifyEmail}
-                    onChange={(e) => setVerifyEmail(e.target.value)}
-                    placeholder="Enter the email used during registration"
-                    required
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] px-3.5 py-2.5 text-sm"
-                  />
-                </div>
+                <FloatingInput
+                  id="verifyEmail"
+                  name="verifyEmail"
+                  type="email"
+                  label="Registered Email Address"
+                  value={verifyEmail}
+                  onChange={(e) => setVerifyEmail(e.target.value)}
+                  icon={Mail}
+                  helperText="Enter the email address used during registration"
+                  required
+                />
               )}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
               >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Verifying...' : 'Verify & View Full Details'}
               </button>
             </form>

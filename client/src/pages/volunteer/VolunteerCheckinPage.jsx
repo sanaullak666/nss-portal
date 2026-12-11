@@ -5,6 +5,7 @@ import {
   CameraOff,
   ImageUp,
   KeyRound,
+  Loader2,
   QrCode,
   RefreshCw
 } from 'lucide-react';
@@ -12,7 +13,7 @@ import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
-import FieldLabel from '../../components/ui/FieldLabel';
+import FloatingInput from '../../components/ui/FloatingInput';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 
@@ -273,59 +274,52 @@ export default function VolunteerCheckinPage() {
 
         {/* 6-Digit Manual Code */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A] flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Or Enter 6-Digit Code
+          <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Or Enter 6-Digit Code
           </h2>
           <form onSubmit={handleManualCodeSubmit} className="space-y-4">
-            <div>
-              <FieldLabel htmlFor="checkin_event" required>
-                Live Approved Event
-              </FieldLabel>
-              <ModernSelect
-                id="checkin_event"
-                name="selectedEventId"
-                value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                placeholder={liveEvents.length === 0 ? 'No live approved events right now' : 'Select live event'}
-                disabled={liveEvents.length === 0}
-                options={liveEvents.map((ev) => ({
-                  value: String(ev.id),
-                  label: `${ev.title} (${ev.event_date})`
-                }))}
-              />
-              {liveEvents.length === 0 && (
-                <p className="mt-1.5 text-xs text-amber-800">
-                  To check in, your sign-up for the event must be Approved and the coordinator must
-                  set the event status to live.
-                </p>
-              )}
-            </div>
+            <ModernSelect
+              id="checkin_event"
+              name="selectedEventId"
+              label="Live Approved Event"
+              value={selectedEventId}
+              onChange={(e) => setSelectedEventId(e.target.value)}
+              placeholder={liveEvents.length === 0 ? 'No live approved events right now' : 'Select live event'}
+              disabled={liveEvents.length === 0}
+              required
+              helperText={
+                liveEvents.length === 0
+                  ? 'To check in, your sign-up for the event must be Approved and the coordinator must set the event status to live.'
+                  : null
+              }
+              options={liveEvents.map((ev) => ({
+                value: String(ev.id),
+                label: `${ev.title} (${ev.event_date})`
+              }))}
+            />
 
-            <div>
-              <FieldLabel htmlFor="checkin_code" required>
-                6-Digit Event Code
-              </FieldLabel>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" strokeWidth={1.5} />
-                <input
-                  id="checkin_code"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="6-digit code"
-                  required
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1F5C]/15 focus:border-[#0F1F5C] pl-10 pr-3.5 py-2.5 text-sm font-mono tabular-nums tracking-[0.2em] font-medium"
-                />
-              </div>
-            </div>
+            <FloatingInput
+              id="checkin_code"
+              name="code"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              label="6-Digit Event Code"
+              hint="Rotating code"
+              placeholder="Enter 6-digit code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              icon={KeyRound}
+              inputClassName="font-mono tabular-nums tracking-[0.2em] font-semibold"
+              required
+            />
 
             <button
               type="submit"
               disabled={loading || liveEvents.length === 0}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
             >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? 'Checking in...' : 'Submit Check-in'}
             </button>
           </form>
