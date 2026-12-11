@@ -67,7 +67,13 @@ export default function FloatingInput({
 
         <label
           htmlFor={id}
-          className={`pointer-events-none absolute ${labelLeft} transition-all duration-150 select-none ${
+          className={`pointer-events-none absolute ${labelLeft} truncate transition-all duration-150 select-none ${
+            hint && !isPassword
+              ? 'right-3.5 sm:right-28'
+              : isPassword || hasError || hasSuccess
+              ? 'right-10'
+              : 'right-3.5'
+          } ${
             isFloating
               ? `top-1.5 text-[11px] font-semibold leading-tight ${labelTone}`
               : 'top-1/2 -translate-y-1/2 text-sm font-medium text-[#64748B]'
@@ -78,7 +84,7 @@ export default function FloatingInput({
         </label>
 
         {hint && !isPassword && (
-          <span className="pointer-events-none absolute right-3.5 top-1.5 text-[10px] font-medium text-[#64748B]">
+          <span className="hidden sm:inline pointer-events-none absolute right-3.5 top-1.5 max-w-[100px] truncate text-[10px] font-medium text-[#64748B]">
             {hint}
           </span>
         )}

@@ -124,7 +124,7 @@ export default function TrackPage() {
               id="track-query"
               name="query"
               type="text"
-              label="Registration ID, Register No, Email, Mobile or Aadhaar"
+              label="Registration ID, Reg No, Email, or Mobile"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               icon={Search}

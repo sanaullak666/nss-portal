@@ -35,7 +35,9 @@ export default function ModernTextarea({
       <div className={`relative rounded-xl border transition-all duration-150 ${containerStyle}`}>
         <label
           htmlFor={id}
-          className={`pointer-events-none absolute left-3.5 transition-all duration-150 select-none ${
+          className={`pointer-events-none absolute left-3.5 truncate transition-all duration-150 select-none ${
+            hint ? 'right-3.5 sm:right-32' : 'right-3.5'
+          } ${
             isFloating
               ? `top-2 text-[11px] font-semibold leading-tight ${
                   hasError ? 'text-[#DC2626]' : focused ? 'text-[#991B1B]' : 'text-[#64748B]'
@@ -48,7 +50,7 @@ export default function ModernTextarea({
         </label>
 
         {hint && (
-          <span className="pointer-events-none absolute right-3.5 top-2 text-[10px] font-medium text-[#64748B]">
+          <span className="hidden sm:inline pointer-events-none absolute right-3.5 top-2 max-w-[116px] truncate text-[10px] font-medium text-[#64748B]">
             {hint}
           </span>
         )}
