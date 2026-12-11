@@ -13,15 +13,19 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
 import ModernTextarea from '../../components/ui/ModernTextarea';
+import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 const STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
@@ -40,6 +44,7 @@ const EMPTY_FORM = {
 
 export default function EventsManagePage() {
   const { user } = useAuth();
+  const toast = useToast();
   const isAdmin = user?.role === 'admin';
   const rolePrefix = isAdmin ? '/admin' : '/coordinator';
 
@@ -56,6 +61,8 @@ export default function EventsManagePage() {
   const [signupsModalEvent, setSignupsModalEvent] = useState(null);
   const [signups, setSignups] = useState([]);
   const [selectedSignupIds, setSelectedSignupIds] = useState([]);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadEvents = useCallback(
     async ({ silent = false } = {}) => {
@@ -123,14 +130,18 @@ export default function EventsManagePage() {
       if (editingId) {
         await api.put(`/events/${editingId}`, payload);
         setNotice('Event updated successfully.');
+        toast.success('Event details updated.', 'Event Updated');
       } else {
         await api.post('/events', payload);
         setNotice('Event created successfully.');
+        toast.success('New NSS event created.', 'Event Created');
       }
       setShowModal(false);
       await loadEvents();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to save event.');
+      const msg = err.response?.data?.error || 'Failed to save event.';
+      setError(msg);
+      toast.error(msg, 'Save Failed');
     }
   };
 
@@ -139,24 +150,40 @@ export default function EventsManagePage() {
     setNotice('');
     try {
       await api.patch(`/events/${ev.id}/status`, { status: newStatus });
-      setNotice(`Event "${ev.title}" marked as ${newStatus}.`);
+      const msg = `Event "${ev.title}" marked as ${newStatus}.`;
+      setNotice(msg);
+      toast.success(msg, 'Event Status Updated');
       await loadEvents();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to update event status.');
+      const msg = err.response?.data?.error || 'Failed to update event status.';
+      setError(msg);
+      toast.error(msg, 'Status Update Failed');
     }
   };
 
-  const handleDelete = async (ev) => {
-    if (!window.confirm(`Delete event "${ev.title}"? This also removes its signups.`)) return;
+  const executeDelete = async () => {
+    if (!deleteTarget) return;
     setError('');
     setNotice('');
+    setDeleting(true);
     try {
-      await api.delete(`/events/${ev.id}`);
-      setNotice(`Deleted event "${ev.title}".`);
+      await api.delete(`/events/${deleteTarget.id}`);
+      const msg = `Deleted event "${deleteTarget.title}".`;
+      setNotice(msg);
+      toast.success(msg, 'Event Deleted');
+      setDeleteTarget(null);
       await loadEvents();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to delete event.');
+      const msg = err.response?.data?.error || 'Failed to delete event.';
+      setError(msg);
+      toast.error(msg, 'Delete Failed');
+    } finally {
+      setDeleting(false);
     }
+  };
+
+  const handleDelete = (ev) => {
+    setDeleteTarget(ev);
   };
 
   const openSignupsModal = async (ev) => {
@@ -263,16 +290,25 @@ export default function EventsManagePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {loading ? (
-          <div className="col-span-full py-10 text-center text-sm text-[#64748B]">
-            Loading events...
+          <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+            <TableSkeleton rows={4} columns={4} />
           </div>
         ) : events.length === 0 ? (
           <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-            <EmptyState
-              icon={CalendarDays}
-              title="No NSS Events Found"
-              description="No events match the selected filter. Create a new event to open volunteer sign-ups."
-            />
+            {statusFilter ? (
+              <NoSearchResults
+                title={`No "${statusFilter}" NSS Events`}
+                description="No events match this status filter right now."
+                onReset={() => setStatusFilter('')}
+                resetLabel="Show All Events"
+              />
+            ) : (
+              <EmptyState
+                icon={CalendarDays}
+                title="No NSS Events Found"
+                description="Create your first NSS event or camp to open volunteer registrations and attendance."
+              />
+            )}
           </div>
         ) : (
           events.map((ev) => (
@@ -673,6 +709,25 @@ export default function EventsManagePage() {
           </div>
         </div>
       )}
+
+      <ConfirmationModal
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        onConfirm={executeDelete}
+        loading={deleting}
+        variant="danger"
+        title="Delete NSS Event Record?"
+        description="Deleting this event permanently removes the schedule along with all linked volunteer sign-ups."
+        confirmLabel="Delete Event"
+        details={
+          deleteTarget ? (
+            <div>
+              <strong className="text-[#172033]">{deleteTarget.title}</strong> ({deleteTarget.event_date}) &middot;{' '}
+              <span className="font-mono">{deleteTarget.unit_number || 'ALL UNITS'}</span>
+            </div>
+          ) : null
+        }
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Award, ClipboardList, Clock, FileSpreadsheet, UserCheck } from 'lucide-
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
+import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState(null);
@@ -25,11 +26,7 @@ export default function AdminDashboardPage() {
   useAutoRefresh(() => loadDashboard({ silent: true }));
 
   if (loading) {
-    return (
-      <div className="py-16 text-center text-sm text-[#64748B]">
-        Loading university-wide analytics
-      </div>
-    );
+    return <DashboardSkeleton variant="admin" />;
   }
 
   const stats = data?.stats || {};

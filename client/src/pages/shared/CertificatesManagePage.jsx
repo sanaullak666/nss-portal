@@ -2,16 +2,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { Award, Download, Loader2, Mail, Settings } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
+  const toast = useToast();
   const isAdmin = user?.role === 'admin';
 
   const [data, setData] = useState({
@@ -25,6 +29,7 @@ export default function CertificatesManagePage() {
   const [reqHoursInput, setReqHoursInput] = useState('120');
   const [loading, setLoading] = useState(true);
   const [issuing, setIssuing] = useState(false);
+  const [confirmKind, setConfirmKind] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -65,46 +70,73 @@ export default function CertificatesManagePage() {
       const res = await api.patch('/portal-settings/required-hours', {
         requiredHours: Number(reqHoursInput)
       });
-      setNotice(`Required NSS completion hours updated to ${res.data.requiredHours}.`);
+      const msg = `Required NSS completion hours updated to ${res.data.requiredHours}.`;
+      setNotice(msg);
+      toast.success(msg, 'Settings Saved');
       await loadData();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to update required hours.');
+      const msg = err.response?.data?.error || 'Failed to update required hours.';
+      setError(msg);
+      toast.error(msg, 'Update Failed');
     }
   };
 
-  const handleBulkIssueEvent = async () => {
+  const executeBulkIssueEvent = async () => {
     if (!selectedEventId) return;
     setError('');
     setNotice('');
     setIssuing(true);
     try {
       const res = await api.post(`/certificates/issue/event/${selectedEventId}`, { sendEmail });
-      setNotice(
-        `Issued ${res.data.issuedCount} event certificate(s). Emailed: ${res.data.emailedCount}, Failed: ${res.data.emailFailures}.`
-      );
+      const msg = `Issued ${res.data.issuedCount} event certificate(s). Emailed: ${res.data.emailedCount}, Failed: ${res.data.emailFailures}.`;
+      setNotice(msg);
+      if (res.data.emailFailures > 0) {
+        toast.warning(msg, 'Certificates Issued (Email Warnings)');
+      } else {
+        toast.success(msg, 'Event Certificates Issued');
+      }
+      setConfirmKind(null);
       await loadData();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to issue event certificates.');
+      const msg = err.response?.data?.error || 'Failed to issue event certificates.';
+      setError(msg);
+      toast.error(msg, 'Issuance Failed');
     } finally {
       setIssuing(false);
     }
   };
 
-  const handleBulkIssueCompletion = async () => {
+  const executeBulkIssueCompletion = async () => {
     setError('');
     setNotice('');
     setIssuing(true);
     try {
       const res = await api.post('/certificates/issue/completion', { sendEmail });
-      setNotice(
-        `Issued ${res.data.issuedCount} completion certificate(s). Emailed: ${res.data.emailedCount}, Failed: ${res.data.emailFailures}.`
-      );
+      const msg = `Issued ${res.data.issuedCount} completion certificate(s). Emailed: ${res.data.emailedCount}, Failed: ${res.data.emailFailures}.`;
+      setNotice(msg);
+      if (res.data.emailFailures > 0) {
+        toast.warning(msg, 'Certificates Issued (Email Warnings)');
+      } else {
+        toast.success(msg, 'Completion Certificates Issued');
+      }
+      setConfirmKind(null);
       await loadData();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to issue completion certificates.');
+      const msg = err.response?.data?.error || 'Failed to issue completion certificates.';
+      setError(msg);
+      toast.error(msg, 'Issuance Failed');
     } finally {
       setIssuing(false);
     }
+  };
+
+  const handleBulkIssueEvent = () => {
+    if (!selectedEventId) return;
+    setConfirmKind('event');
+  };
+
+  const handleBulkIssueCompletion = () => {
+    setConfirmKind('completion');
   };
 
   const handleEmailSingle = async (certId) => {
@@ -112,9 +144,13 @@ export default function CertificatesManagePage() {
     setNotice('');
     try {
       await api.post(`/certificates/${certId}/email`);
-      setNotice('Certificate PDF emailed to volunteer.');
+      const msg = 'Certificate PDF emailed to volunteer.';
+      setNotice(msg);
+      toast.success(msg, 'Email Sent');
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to email certificate.');
+      const msg = err.response?.data?.error || 'Failed to email certificate.';
+      setError(msg);
+      toast.error(msg, 'Email Failed');
     }
   };
 
@@ -241,9 +277,13 @@ export default function CertificatesManagePage() {
         {/* Mobile Cards */}
         <div className="md:hidden divide-y divide-[#E2E8F0]">
           {loading ? (
-            <div className="py-8 text-center text-sm text-[#64748B]">Loading certificates</div>
+            <TableSkeleton rows={4} mobileOnly />
           ) : data.certificates.length === 0 ? (
-            <div className="py-8 text-center text-sm text-[#64748B]">No certificates issued yet</div>
+            <EmptyState
+              icon={Award}
+              title="No Certificates Issued Yet"
+              description="Use the bulk event or completion issuance cards above to generate official certificates."
+            />
           ) : (
             data.certificates.map((c) => (
               <div key={c.id} className="p-4 space-y-2.5">
@@ -300,8 +340,8 @@ export default function CertificatesManagePage() {
             <tbody className="divide-y divide-[#E2E8F0]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#64748B]">
-                    Loading certificates...
+                  <td colSpan={5} className="p-0">
+                    <TableSkeleton rows={5} columns={5} desktopOnly />
                   </td>
                 </tr>
               ) : data.certificates.length === 0 ? (
@@ -355,6 +395,36 @@ export default function CertificatesManagePage() {
           </table>
         </div>
       </div>
+
+      <ConfirmationModal
+        open={Boolean(confirmKind)}
+        onClose={() => !issuing && setConfirmKind(null)}
+        onConfirm={() =>
+          confirmKind === 'event' ? executeBulkIssueEvent() : executeBulkIssueCompletion()
+        }
+        loading={issuing}
+        variant="primary"
+        icon={Award}
+        title={
+          confirmKind === 'event'
+            ? 'Issue Event Participation Certificates?'
+            : 'Issue Eligible Completion Certificates?'
+        }
+        description={
+          confirmKind === 'event'
+            ? 'Certificates will be generated for all verified attendees of the selected event.'
+            : `Completion certificates will be generated for ${data.completionEligibleCount} eligible volunteers meeting ${data.requiredHours} verified hours.`
+        }
+        confirmLabel="Issue Certificates"
+        details={
+          <div>
+            Email delivery:{' '}
+            <strong className="text-[#172033]">
+              {sendEmail ? 'Enabled (batch email PDFs)' : 'Disabled (portal download only)'}
+            </strong>
+          </div>
+        }
+      />
     </div>
   );
 }

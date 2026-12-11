@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2, Download, ExternalLink, Search, ArrowLeft } from 'lucide-react';
 import api from '../api/client';
+import ProfileSkeleton from '../components/ui/ProfileSkeleton';
 
 export default function SuccessPage() {
   const { registrationId } = useParams();
@@ -34,8 +35,8 @@ export default function SuccessPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="inline-block w-10 h-10 border-4 border-[#0F1F5C] border-t-transparent rounded-full animate-spin" />
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <ProfileSkeleton />
       </div>
     );
   }

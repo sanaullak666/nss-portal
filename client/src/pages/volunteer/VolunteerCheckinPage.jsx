@@ -10,6 +10,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
@@ -18,6 +19,7 @@ import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 
 export default function VolunteerCheckinPage() {
+  const toast = useToast();
   const [liveEvents, setLiveEvents] = useState([]);
   const [attendanceHistory, setAttendanceHistory] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState('');
@@ -92,10 +94,14 @@ export default function VolunteerCheckinPage() {
 
       try {
         const res = await api.post('/attendance/checkin', { qrPayload: decodedText });
-        setSuccess(res.data?.message || 'Checked in successfully!');
+        const msg = res.data?.message || 'Checked in successfully!';
+        setSuccess(msg);
+        toast.success(msg, 'Attendance Checked In');
         await loadData();
       } catch (err) {
-        setError(err.response?.data?.error || 'QR Check-in failed.');
+        const msg = err.response?.data?.error || 'QR Check-in failed.';
+        setError(msg);
+        toast.error(msg, 'Check-in Failed');
       } finally {
         setLoading(false);
         scanLockRef.current = false;
@@ -183,11 +189,15 @@ export default function VolunteerCheckinPage() {
         eventId: Number(selectedEventId),
         code: code.trim()
       });
-      setSuccess(res.data?.message || 'Checked in successfully!');
+      const msg = res.data?.message || 'Checked in successfully!';
+      setSuccess(msg);
+      toast.success(msg, 'Attendance Checked In');
       setCode('');
       await loadData();
     } catch (err) {
-      setError(err.response?.data?.error || 'Check-in failed.');
+      const msg = err.response?.data?.error || 'Check-in failed.';
+      setError(msg);
+      toast.error(msg, 'Check-in Failed');
     } finally {
       setLoading(false);
     }

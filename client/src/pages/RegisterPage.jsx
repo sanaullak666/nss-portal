@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, CheckCircle2, Loader2, Lock, Search, UserCheck } from 'lucide-react';
 import api from '../api/client';
+import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
+import ConfirmationModal from '../components/ui/ConfirmationModal';
 import FieldLabel from '../components/ui/FieldLabel';
 import FileDropzone from '../components/ui/FileDropzone';
 import FloatingInput from '../components/ui/FloatingInput';
+import FormSkeleton from '../components/ui/FormSkeleton';
 import ModernCheckbox from '../components/ui/ModernCheckbox';
 import ModernDatePicker from '../components/ui/ModernDatePicker';
 import ModernSelect from '../components/ui/ModernSelect';
@@ -42,6 +45,7 @@ const INITIAL_FORM = {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
   const [loadingConstants, setLoadingConstants] = useState(true);
@@ -51,6 +55,7 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState([]);
   const [generalError, setGeneralError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -188,7 +193,7 @@ export default function RegisterPage() {
     setCertificateFile(file);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     setErrors([]);
     setGeneralError('');
@@ -196,10 +201,15 @@ export default function RegisterPage() {
     if (form.is_previous_volunteer === 'Yes' && !certificateFile) {
       const msg = 'Certificate upload is required for previous NSS volunteers.';
       setErrors([{ param: 'certificate', msg }]);
+      toast.warning(msg, 'Missing Required Certificate');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
+    setConfirmSubmitOpen(true);
+  };
+
+  const performSubmit = async () => {
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -242,19 +252,25 @@ export default function RegisterPage() {
       });
 
       if (res.data?.success && res.data?.registrationId) {
+        setConfirmSubmitOpen(false);
+        toast.success('Registration submitted successfully!', 'Application Received');
         navigate(`/success/${res.data.registrationId}`, {
           state: { registration: res.data.registration }
         });
       }
     } catch (err) {
+      setConfirmSubmitOpen(false);
       const data = err.response?.data;
       if (data?.acceptingRegistrations === false) {
         setAcceptingRegistrations(false);
       }
       if (Array.isArray(data?.errors) && data.errors.length > 0) {
         setErrors(data.errors);
+        toast.error(data.errors[0]?.msg || 'Please review highlighted validation errors.', 'Unable to Submit');
       } else {
-        setGeneralError(data?.error || 'An error occurred while submitting your registration.');
+        const msg = data?.error || 'An error occurred while submitting your registration.';
+        setGeneralError(msg);
+        toast.error(msg, 'Submission Failed');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
@@ -263,12 +279,7 @@ export default function RegisterPage() {
   };
 
   if (loadingConstants) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <div className="inline-block w-10 h-10 border-4 border-[#0F1F5C] border-t-transparent rounded-full animate-spin" />
-        <p className="mt-4 text-slate-600 font-medium">Loading PU NSS Registration Portal...</p>
-      </div>
-    );
+    return <FormSkeleton sections={2} showSidebar />;
   }
 
   const inputClass = (field) =>
@@ -977,6 +988,39 @@ export default function RegisterPage() {
           )}
         </div>
       </div>
+
+      <ConfirmationModal
+        open={confirmSubmitOpen}
+        onClose={() => setConfirmSubmitOpen(false)}
+        onConfirm={performSubmit}
+        loading={submitting}
+        variant="primary"
+        title="Confirm NSS Application Submission"
+        description="Please review your key enrollment details before submitting your volunteer application."
+        confirmLabel="Confirm & Submit Application"
+        details={
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+            <div>
+              <span className="text-[#64748B]">Applicant:</span>{' '}
+              <strong className="text-[#172033]">{form.applicant_name || '-'}</strong>
+            </div>
+            <div>
+              <span className="text-[#64748B]">Univ Reg No:</span>{' '}
+              <strong className="font-mono text-[#172033]">
+                {form.univ_reg_no ? form.univ_reg_no.toUpperCase() : '-'}
+              </strong>
+            </div>
+            <div>
+              <span className="text-[#64748B]">Department:</span>{' '}
+              <strong className="text-[#172033]">{form.department || '-'}</strong>
+            </div>
+            <div>
+              <span className="text-[#64748B]">Assigned Unit:</span>{' '}
+              <strong className="font-mono text-[#991B1B]">{form.unit_number || 'Pending'}</strong>
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

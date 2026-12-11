@@ -29,3 +29,56 @@
     transition-timing-function: var(--ease-standard);
   }
 }
+
+@keyframes nss-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes nss-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nss-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.nss-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: nss-shimmer 1.6s infinite linear;
+}
+
+.nss-toast-enter {
+  animation: nss-toast-in 0.22s var(--ease-standard) both;
+}
+
+.nss-modal-enter {
+  animation: nss-modal-in 0.2s var(--ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nss-skeleton,
+  .nss-toast-enter,
+  .nss-modal-enter {
+    animation: none;
+  }
+}

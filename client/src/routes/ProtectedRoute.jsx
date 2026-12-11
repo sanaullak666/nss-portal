@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import LoadingIndicator from '../components/ui/LoadingIndicator';
 
 export function ProtectedRoute({ allowedRoles, allowMustChangePassword = false }) {
   const { user, loading } = useAuth();
@@ -7,8 +8,8 @@ export function ProtectedRoute({ allowedRoles, allowMustChangePassword = false }
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-10 h-10 border-4 border-[#0F1F5C] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <LoadingIndicator label="Verifying portal session..." size="lg" />
       </div>
     );
   }
@@ -32,8 +33,8 @@ export function GuestOnlyRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-10 h-10 border-4 border-[#0F1F5C] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <LoadingIndicator label="Checking session..." size="lg" />
       </div>
     );
   }

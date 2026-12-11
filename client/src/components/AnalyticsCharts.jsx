@@ -1,3 +1,4 @@
+import { Award, CalendarDays } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -8,6 +9,7 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
+import EmptyState from './ui/EmptyState';
 
 const SELECTION_TONES = {
   Selected: 'bg-emerald-600',
@@ -122,9 +124,12 @@ export default function AnalyticsCharts({ data }) {
           <h2 className="text-base font-semibold text-[#0F172A] mb-4">Events by Month</h2>
           <div className="h-56">
             {eventsPerMonth.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
-                No events scheduled yet
-              </div>
+              <EmptyState
+                icon={CalendarDays}
+                title="No Events Scheduled Yet"
+                description="Monthly NSS activity trends will appear once events are created."
+                className="h-full py-4"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={eventsPerMonth}>
@@ -165,8 +170,13 @@ export default function AnalyticsCharts({ data }) {
             <tbody className="divide-y divide-[#E2E8F0]">
               {topVolunteers.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-6 text-center text-[#64748B] text-xs">
-                    No active volunteers yet
+                  <td colSpan={4}>
+                    <EmptyState
+                      icon={Award}
+                      title="No Active Volunteers Yet"
+                      description="Leaderboard rankings appear once verified event service hours are logged."
+                      className="py-8"
+                    />
                   </td>
                 </tr>
               ) : (

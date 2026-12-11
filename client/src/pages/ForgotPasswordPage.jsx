@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
+import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ForgotPasswordPage() {
+  const toast = useToast();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -22,10 +24,14 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password', { email: email.trim() });
-      setSuccess(res.data?.message || 'OTP sent to your email.');
+      const msg = res.data?.message || 'OTP sent to your email.';
+      setSuccess(msg);
+      toast.info(msg, 'Reset Code Sent');
       setStep(2);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to send OTP.');
+      const msg = err.response?.data?.error || 'Failed to send OTP.';
+      setError(msg);
+      toast.error(msg, 'Request Failed');
     } finally {
       setLoading(false);
     }
@@ -43,10 +49,14 @@ export default function ForgotPasswordPage() {
         new_password: newPassword,
         confirm_password: confirmPassword
       });
-      setSuccess(res.data?.message || 'Password reset successfully!');
+      const msg = res.data?.message || 'Password reset successfully!';
+      setSuccess(msg);
+      toast.success(msg, 'Password Updated');
       setStep(3);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to reset password.');
+      const msg = err.response?.data?.error || 'Failed to reset password.';
+      setError(msg);
+      toast.error(msg, 'Reset Failed');
     } finally {
       setLoading(false);
     }

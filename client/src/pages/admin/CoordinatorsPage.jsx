@@ -9,18 +9,23 @@ import {
   X
 } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
+import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatusBadge from '../../components/ui/StatusBadge';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
 export default function CoordinatorsPage() {
+  const toast = useToast();
   const [coordinators, setCoordinators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
@@ -34,6 +39,8 @@ export default function CoordinatorsPage() {
     status: 'active'
   });
   const [savingEdit, setSavingEdit] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
   const [modalError, setModalError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -68,50 +75,107 @@ export default function CoordinatorsPage() {
       const res = await api.post('/admin/coordinators', form);
       const data = res.data;
       if (data.emailSent) {
-        setNotice(`Coordinator created for ${form.unit_number} and temporary password emailed.`);
+        const msg = `Coordinator created for ${form.unit_number} and temporary password emailed.`;
+        setNotice(msg);
+        toast.success(msg, 'Coordinator Created');
       } else {
-        setNotice(
-          `Coordinator created, but email failed (${data.emailError}). Temporary password: ${data.temporaryPassword}`
-        );
+        const msg = `Coordinator created, but email failed (${data.emailError}). Temporary password: ${data.temporaryPassword}`;
+        setNotice(msg);
+        toast.warning(msg, 'Email Delivery Failed');
       }
       setForm({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
       await loadCoordinators();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to create coordinator.');
+      const msg = err.response?.data?.error || 'Failed to create coordinator.';
+      setError(msg);
+      toast.error(msg, 'Creation Failed');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleToggleStatus = async (coord) => {
+  const executeToggleStatus = async (coord) => {
     setError('');
     setNotice('');
     const nextStatus = coord.status === 'active' ? 'inactive' : 'active';
+    setConfirmLoading(true);
     try {
       await api.patch(`/admin/coordinators/${coord.id}/status`, { status: nextStatus });
-      setNotice(`${coord.name} marked as ${nextStatus}.`);
+      const msg = `${coord.name} marked as ${nextStatus}.`;
+      setNotice(msg);
+      toast.success(msg, 'Status Updated');
+      setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to update status.');
+      const msg = err.response?.data?.error || 'Failed to update status.';
+      setError(msg);
+      toast.error(msg, 'Update Failed');
+    } finally {
+      setConfirmLoading(false);
     }
   };
 
-  const handleResetPassword = async (coord) => {
+  const handleToggleStatus = (coord) => {
+    const nextStatus = coord.status === 'active' ? 'inactive' : 'active';
+    setConfirmState({
+      variant: coord.status === 'active' ? 'warning' : 'primary',
+      title: `${coord.status === 'active' ? 'Deactivate' : 'Activate'} Coordinator Account?`,
+      description:
+        coord.status === 'active'
+          ? 'Deactivating this account immediately blocks Programme Officer dashboard login for this coordinator.'
+          : 'Activating this account restores dashboard access for this NSS unit coordinator.',
+      confirmLabel: coord.status === 'active' ? 'Deactivate Account' : 'Activate Account',
+      details: (
+        <div>
+          <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
+          <span className="font-mono">{coord.email}</span> &rarr; <strong>{nextStatus}</strong>
+        </div>
+      ),
+      action: () => executeToggleStatus(coord)
+    });
+  };
+
+  const executeResetPassword = async (coord) => {
     setError('');
     setNotice('');
+    setConfirmLoading(true);
     try {
       const res = await api.post(`/admin/coordinators/${coord.id}/reset-password`);
       if (res.data.emailSent) {
-        setNotice(`Password reset and emailed to ${coord.email}.`);
+        const msg = `Password reset and emailed to ${coord.email}.`;
+        setNotice(msg);
+        toast.success(msg, 'Password Reset');
       } else {
-        setNotice(
-          `Password reset, but email failed (${res.data.emailError}). Temporary password: ${res.data.temporaryPassword}`
-        );
+        const msg = `Password reset, but email failed (${res.data.emailError}). Temporary password: ${res.data.temporaryPassword}`;
+        setNotice(msg);
+        toast.warning(msg, 'Reset Complete (Email Failed)');
       }
+      setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to reset password.');
+      const msg = err.response?.data?.error || 'Failed to reset password.';
+      setError(msg);
+      toast.error(msg, 'Reset Failed');
+    } finally {
+      setConfirmLoading(false);
     }
+  };
+
+  const handleResetPassword = (coord) => {
+    setConfirmState({
+      variant: 'warning',
+      title: 'Reset Coordinator Temporary Password?',
+      description:
+        'A new temporary password will be generated and emailed to the coordinator. They will be required to change it on next sign-in.',
+      confirmLabel: 'Reset & Email Password',
+      details: (
+        <div>
+          <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
+          <span className="font-mono">{coord.email}</span>
+        </div>
+      ),
+      action: () => executeResetPassword(coord)
+    });
   };
 
   const openEditModal = (coord) => {
@@ -137,33 +201,55 @@ export default function CoordinatorsPage() {
     setSavingEdit(true);
     try {
       await api.put(`/admin/coordinators/${editingCoord.id}`, editForm);
-      setNotice(`Coordinator "${editForm.name}" updated successfully.`);
+      const msg = `Coordinator "${editForm.name}" updated successfully.`;
+      setNotice(msg);
+      toast.success(msg, 'Changes Saved');
       setEditingCoord(null);
       await loadCoordinators();
     } catch (err) {
-      setModalError(err.response?.data?.error || 'Failed to update coordinator.');
+      const msg = err.response?.data?.error || 'Failed to update coordinator.';
+      setModalError(msg);
+      toast.error(msg, 'Save Failed');
     } finally {
       setSavingEdit(false);
     }
   };
 
-  const handleDelete = async (coord) => {
-    if (
-      !window.confirm(
-        `Delete coordinator "${coord.name}" (${coord.email})? Events, attendance verifications, and announcements they created will remain with no creator link.`
-      )
-    ) {
-      return;
-    }
+  const executeDelete = async (coord) => {
     setError('');
     setNotice('');
+    setConfirmLoading(true);
     try {
       await api.delete(`/admin/coordinators/${coord.id}`);
-      setNotice(`Deleted coordinator "${coord.name}".`);
+      const msg = `Deleted coordinator "${coord.name}".`;
+      setNotice(msg);
+      toast.success(msg, 'Coordinator Deleted');
+      setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to delete coordinator.');
+      const msg = err.response?.data?.error || 'Failed to delete coordinator.';
+      setError(msg);
+      toast.error(msg, 'Delete Failed');
+    } finally {
+      setConfirmLoading(false);
     }
+  };
+
+  const handleDelete = (coord) => {
+    setConfirmState({
+      variant: 'danger',
+      title: 'Delete Coordinator Account?',
+      description:
+        'This permanently deletes the coordinator user account. Historical events, attendance verifications, and announcements created by them will be preserved without an owner link.',
+      confirmLabel: 'Delete Coordinator',
+      details: (
+        <div>
+          <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
+          <span className="font-mono">{coord.email}</span>
+        </div>
+      ),
+      action: () => executeDelete(coord)
+    });
   };
 
   return (
@@ -248,9 +334,13 @@ export default function CoordinatorsPage() {
         {/* Mobile Card View */}
         <div className="md:hidden divide-y divide-[#E2E8F0]">
           {loading ? (
-            <div className="py-8 text-center text-sm text-[#64748B]">Loading coordinators</div>
+            <TableSkeleton rows={4} mobileOnly />
           ) : coordinators.length === 0 ? (
-            <div className="py-8 text-center text-sm text-[#64748B]">No coordinators created yet</div>
+            <EmptyState
+              icon={UserPlus}
+              title="No Coordinators Created Yet"
+              description="Use the form above to add Programme Officer accounts for NSS units."
+            />
           ) : (
             coordinators.map((c) => (
               <div key={c.id} className="p-4 space-y-3">
@@ -337,14 +427,18 @@ export default function CoordinatorsPage() {
             <tbody className="divide-y divide-[#E2E8F0]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#64748B]">
-                    Loading coordinators
+                  <td colSpan={5} className="p-0">
+                    <TableSkeleton rows={4} columns={5} desktopOnly />
                   </td>
                 </tr>
               ) : coordinators.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#64748B]">
-                    No coordinators created yet
+                  <td colSpan={5}>
+                    <EmptyState
+                      icon={UserPlus}
+                      title="No Coordinators Created Yet"
+                      description="Use the form above to add Programme Officer accounts for NSS units."
+                    />
                   </td>
                 </tr>
               ) : (
@@ -518,6 +612,18 @@ export default function CoordinatorsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmationModal
+        open={Boolean(confirmState)}
+        onClose={() => !confirmLoading && setConfirmState(null)}
+        onConfirm={() => confirmState?.action?.()}
+        loading={confirmLoading}
+        variant={confirmState?.variant || 'primary'}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel || 'Confirm'}
+        details={confirmState?.details || null}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, KeyRound, Loader2, Save, UserCircle } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
@@ -9,8 +10,10 @@ import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
+import ProfileSkeleton from '../../components/ui/ProfileSkeleton';
 
 export default function VolunteerProfilePage() {
+  const toast = useToast();
   const [profile, setProfile] = useState(null);
   const [mediaRoleOptions, setMediaRoleOptions] = useState([]);
   const [form, setForm] = useState({
@@ -73,8 +76,11 @@ export default function VolunteerProfilePage() {
       const res = await api.put('/volunteer/profile', form);
       setProfile(res.data?.profile);
       setNotice('Profile updated successfully.');
+      toast.success('Profile updated successfully.', 'Changes Saved');
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to update profile.');
+      const msg = err.response?.data?.error || 'Failed to update profile.';
+      setError(msg);
+      toast.error(msg, 'Update Failed');
     } finally {
       setSaving(false);
     }
@@ -89,7 +95,7 @@ export default function VolunteerProfilePage() {
     }));
   };
 
-  if (loading) return <div className="py-12 text-center text-sm text-[#64748B]">Loading profile...</div>;
+  if (loading) return <ProfileSkeleton />;
 
   return (
     <div className="space-y-6 max-w-4xl">

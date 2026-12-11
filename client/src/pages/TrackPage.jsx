@@ -11,6 +11,7 @@ import {
   XCircle
 } from 'lucide-react';
 import api from '../api/client';
+import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
 import FieldLabel from '../components/ui/FieldLabel';
@@ -20,6 +21,7 @@ import PageHero from '../components/ui/PageHero';
 import StatusBadge from '../components/ui/StatusBadge';
 
 export default function TrackPage() {
+  const toast = useToast();
   const [query, setQuery] = useState('');
   const [verifyMethod, setVerifyMethod] = useState('dob');
   const [verifyDob, setVerifyDob] = useState('');
@@ -50,7 +52,9 @@ export default function TrackPage() {
         setSummary(res.data.summary);
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Unable to locate registration record.');
+      const msg = err.response?.data?.error || 'Unable to locate registration record.';
+      setError(msg);
+      toast.error(msg, 'Lookup Failed');
     } finally {
       setLoading(false);
     }
@@ -69,9 +73,12 @@ export default function TrackPage() {
       if (res.data?.verified && res.data?.registration) {
         setRegistration(res.data.registration);
         setRequiresSecondFactor(false);
+        toast.success('Identity verified. Full registration details unlocked.', 'Record Unlocked');
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Verification failed. Please check your details.');
+      const msg = err.response?.data?.error || 'Verification failed. Please check your details.';
+      setError(msg);
+      toast.error(msg, 'Verification Failed');
     } finally {
       setLoading(false);
     }

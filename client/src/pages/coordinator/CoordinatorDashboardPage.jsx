@@ -4,6 +4,7 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
+import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 
 export default function CoordinatorDashboardPage() {
   const { user } = useAuth();
@@ -27,11 +28,7 @@ export default function CoordinatorDashboardPage() {
   useAutoRefresh(() => loadDashboard({ silent: true }));
 
   if (loading) {
-    return (
-      <div className="py-16 text-center text-sm text-[#64748B]">
-        Loading {user?.unit_number} analytics
-      </div>
-    );
+    return <DashboardSkeleton variant="admin" />;
   }
 
   const stats = data?.stats || {};

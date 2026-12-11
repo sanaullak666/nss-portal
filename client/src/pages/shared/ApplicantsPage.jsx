@@ -21,9 +21,12 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
+import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FileDropzone from '../../components/ui/FileDropzone';
 import FloatingInput from '../../components/ui/FloatingInput';
@@ -31,8 +34,10 @@ import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
 import ModernTextarea from '../../components/ui/ModernTextarea';
+import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 function parseListValue(val) {
   if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
@@ -115,6 +120,7 @@ const EMPTY_APPLICANT_FORM = {
 
 export default function ApplicantsPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const isAdmin = user?.role === 'admin';
 
   const [constants, setConstants] = useState(null);
@@ -143,6 +149,8 @@ export default function ApplicantsPage() {
 
   const [viewReg, setViewReg] = useState(null);
   const [formModal, setFormModal] = useState(null); // null | { mode: 'create' } | { mode: 'edit', reg }
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [applicantForm, setApplicantForm] = useState(EMPTY_APPLICANT_FORM);
   const [certificateFile, setCertificateFile] = useState(null);
   const [certFileError, setCertFileError] = useState('');
@@ -213,28 +221,46 @@ export default function ApplicantsPage() {
     }));
   };
 
-  const togglePortalStatus = async () => {
+  const executeTogglePortalStatus = async () => {
     setError('');
     setNotice('');
+    setConfirmBusy(true);
     try {
       const res = await api.patch('/portal-settings/registrations', {
         acceptingRegistrations: !acceptingRegistrations
       });
-      setAcceptingRegistrations(Boolean(res.data?.acceptingRegistrations));
-      setNotice(
-        `Public registration portal is now ${
-          res.data?.acceptingRegistrations ? 'OPEN (Accepting Responses)' : 'CLOSED'
-        }.`
-      );
+      const openState = Boolean(res.data?.acceptingRegistrations);
+      setAcceptingRegistrations(openState);
+      const msg = `Public registration portal is now ${openState ? 'OPEN (Accepting Responses)' : 'CLOSED'}.`;
+      setNotice(msg);
+      toast.info(msg, 'Portal Settings Updated');
+      setConfirmState(null);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to toggle portal status.');
+      const msg = err.response?.data?.error || 'Failed to toggle portal status.';
+      setError(msg);
+      toast.error(msg, 'Update Failed');
+    } finally {
+      setConfirmBusy(false);
     }
   };
 
-  const handleStatusChange = async (reg, newStatus, confirmOverride = false) => {
+  const togglePortalStatus = () => {
+    setConfirmState({
+      variant: 'warning',
+      title: acceptingRegistrations ? 'Close Public Registration Portal?' : 'Open Public Registration Portal?',
+      description: acceptingRegistrations
+        ? 'Students will no longer be able to submit new volunteer registrations until the portal is reopened.'
+        : 'Students across all Pondicherry University departments will be able to submit volunteer applications.',
+      confirmLabel: acceptingRegistrations ? 'Close Registrations' : 'Open Registrations',
+      action: executeTogglePortalStatus
+    });
+  };
+
+  const executeStatusChange = async (reg, newStatus, confirmOverride = false) => {
     setError('');
     setNotice('');
     setActionLoading(true);
+    setConfirmBusy(true);
     try {
       const res = await api.post(`/applicants/${reg.id}/status`, {
         status: newStatus,
@@ -242,53 +268,111 @@ export default function ApplicantsPage() {
       });
       const data = res.data;
       if (data.emailSent === false) {
-        setNotice(
-          `Updated ${reg.registration_id} to ${newStatus}, but email delivery failed (${data.emailError}). Click Resend Credentials to retry.`
-        );
+        const msg = `Updated ${reg.registration_id} to ${newStatus}, but email delivery failed (${data.emailError}). Click Resend Credentials to retry.`;
+        setNotice(msg);
+        toast.warning(msg, 'Email Delivery Pending');
       } else {
-        setNotice(`Updated ${reg.registration_id} status to ${newStatus}.`);
+        const msg = `Updated ${reg.registration_id} status to ${newStatus}.`;
+        setNotice(msg);
+        toast.success(msg, newStatus === 'Selected' ? 'Student Approved' : 'Status Updated');
       }
+      setConfirmState(null);
       await loadApplicants();
     } catch (err) {
       const data = err.response?.data;
       if (data?.requiresAdminConfirm && isAdmin) {
-        if (
-          window.confirm(
-            `A volunteer account already exists for ${reg.applicant_name}. Changing status to ${newStatus} will deactivate their volunteer login. Proceed?`
-          )
-        ) {
-          await handleStatusChange(reg, newStatus, true);
-          return;
-        }
+        setConfirmState({
+          variant: 'warning',
+          title: 'Volunteer Portal Account Exists',
+          description: `Changing status to ${newStatus} for ${reg.applicant_name} will deactivate their existing volunteer login credentials. Proceed anyway?`,
+          confirmLabel: 'Deactivate Login & Proceed',
+          details: (
+            <div>
+              <strong className="font-mono text-[#991B1B]">{reg.registration_id}</strong> &middot;{' '}
+              {reg.applicant_name} ({reg.unit_number})
+            </div>
+          ),
+          action: () => executeStatusChange(reg, newStatus, true)
+        });
+        return;
       }
-      setError(data?.error || 'Failed to update applicant status.');
+      const msg = data?.error || 'Failed to update applicant status.';
+      setError(msg);
+      toast.error(msg, 'Status Change Failed');
+      setConfirmState(null);
     } finally {
       setActionLoading(false);
+      setConfirmBusy(false);
     }
   };
 
-  const handleBulkStatus = async (status) => {
+  const handleStatusChange = (reg, newStatus) => {
+    const isReject = newStatus === 'Rejected';
+    setConfirmState({
+      variant: isReject ? 'danger' : 'primary',
+      title: isReject ? 'Reject Student Application?' : 'Approve & Select Volunteer?',
+      description: isReject
+        ? 'The applicant will be marked Rejected and notified via email.'
+        : 'The applicant will be marked Selected, assigned volunteer portal credentials, and notified by email.',
+      confirmLabel: isReject ? 'Reject Application' : 'Approve & Select',
+      details: (
+        <div>
+          <strong className="text-[#172033]">{reg.applicant_name}</strong> &middot;{' '}
+          <span className="font-mono text-[#991B1B]">{reg.registration_id}</span> &middot;{' '}
+          <span className="font-mono">{reg.unit_number}</span>
+        </div>
+      ),
+      action: () => executeStatusChange(reg, newStatus, false)
+    });
+  };
+
+  const executeBulkStatus = async (status) => {
     if (selectedIds.length === 0) return;
     setError('');
     setNotice('');
     setActionLoading(true);
+    setConfirmBusy(true);
     try {
       const res = await api.post('/applicants/bulk-status', {
         ids: selectedIds,
         status
       });
       const d = res.data;
-      setNotice(
-        `Bulk ${status}: ${d.succeeded} succeeded, ${d.failed} failed${
-          d.emailFailures ? ` (${d.emailFailures} email delivery failures — use Resend on affected rows)` : ''
-        }.`
-      );
+      const msg = `Bulk ${status}: ${d.succeeded} succeeded, ${d.failed} failed${
+        d.emailFailures ? ` (${d.emailFailures} email delivery failures — use Resend on affected rows)` : ''
+      }.`;
+      setNotice(msg);
+      if (d.emailFailures > 0 || d.failed > 0) {
+        toast.warning(msg, 'Bulk Action Completed with Notices');
+      } else {
+        toast.success(msg, `Bulk ${status} Completed`);
+      }
+      setConfirmState(null);
       await loadApplicants();
     } catch (err) {
-      setError(err.response?.data?.error || 'Bulk status update failed.');
+      const msg = err.response?.data?.error || 'Bulk status update failed.';
+      setError(msg);
+      toast.error(msg, 'Bulk Update Failed');
     } finally {
       setActionLoading(false);
+      setConfirmBusy(false);
     }
+  };
+
+  const handleBulkStatus = (status) => {
+    if (selectedIds.length === 0) return;
+    const isReject = status === 'Rejected';
+    setConfirmState({
+      variant: isReject ? 'danger' : 'primary',
+      title: isReject
+        ? `Reject ${selectedIds.length} Selected Applications?`
+        : `Approve ${selectedIds.length} Selected Applications?`,
+      description: isReject
+        ? 'Selected applicants will be marked Rejected and emailed status notices.'
+        : 'Selected applicants will be approved as NSS volunteers, issued credentials, and emailed welcome notices.',
+      confirmLabel: isReject ? `Reject (${selectedIds.length})` : `Approve (${selectedIds.length})`,
+      action: () => executeBulkStatus(status)
+    });
   };
 
   const handleResendCredentials = async (reg) => {
@@ -298,31 +382,86 @@ export default function ApplicantsPage() {
     try {
       const res = await api.post(`/applicants/${reg.id}/resend-credentials`);
       if (res.data.emailSent) {
-        setNotice(`Credentials reissued and emailed to ${reg.email}.`);
+        const msg = `Credentials reissued and emailed to ${reg.email}.`;
+        setNotice(msg);
+        toast.success(msg, 'Credentials Emailed');
       } else {
-        setError(res.data.message || 'Email delivery failed.');
+        const msg = res.data.message || 'Email delivery failed.';
+        setError(msg);
+        toast.error(msg, 'Email Delivery Failed');
       }
       await loadApplicants();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to resend credentials.');
+      const msg = err.response?.data?.error || 'Failed to resend credentials.';
+      setError(msg);
+      toast.error(msg, 'Resend Failed');
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handleDelete = async (reg) => {
-    if (!window.confirm(`Permanently delete registration ${reg.registration_id} (${reg.applicant_name})?`)) {
-      return;
-    }
+  const executeDelete = async (reg) => {
     setError('');
     setNotice('');
+    setConfirmBusy(true);
     try {
       await api.delete(`/applicants/${reg.id}`);
-      setNotice(`Deleted registration ${reg.registration_id}.`);
+      const msg = `Deleted registration ${reg.registration_id}.`;
+      setNotice(msg);
+      toast.success(msg, 'Applicant Deleted');
+      setConfirmState(null);
       await loadApplicants();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to delete applicant.');
+      const msg = err.response?.data?.error || 'Failed to delete applicant.';
+      setError(msg);
+      toast.error(msg, 'Delete Failed');
+    } finally {
+      setConfirmBusy(false);
     }
+  };
+
+  const handleDelete = (reg) => {
+    setConfirmState({
+      variant: 'danger',
+      title: 'Permanently Delete Application Record?',
+      description:
+        'This permanently deletes the applicant registration record and cannot be recovered.',
+      confirmLabel: 'Delete Permanently',
+      details: (
+        <div>
+          <strong className="font-mono text-[#991B1B]">{reg.registration_id}</strong> &middot;{' '}
+          <strong className="text-[#172033]">{reg.applicant_name}</strong> ({reg.unit_number})
+        </div>
+      ),
+      action: () => executeDelete(reg)
+    });
+  };
+
+  const hasActiveFilters = Boolean(
+    filters.search ||
+      filters.statusFilter ||
+      filters.unit ||
+      filters.department ||
+      filters.course ||
+      filters.year_of_study ||
+      filters.gender ||
+      filters.interested_in_media ||
+      filters.interested_in_leadership
+  );
+
+  const resetFilters = () => {
+    setFilters({
+      search: '',
+      statusFilter: '',
+      unit: '',
+      department: '',
+      course: '',
+      year_of_study: '',
+      gender: '',
+      interested_in_media: '',
+      interested_in_leadership: '',
+      page: 1
+    });
   };
 
   const openCreateModal = () => {
@@ -799,11 +938,21 @@ export default function ApplicantsPage() {
             <span className="tabular-nums">{registrations.length} shown</span>
           </div>
           {loading ? (
-            <div className="py-10 text-center text-sm text-[#64748B]">Loading applicants</div>
+            <TableSkeleton rows={4} mobileOnly />
           ) : registrations.length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#64748B]">
-              No applicants match the current filters
-            </div>
+            hasActiveFilters ? (
+              <NoSearchResults
+                title="No Applicants Match Your Filters"
+                description="No registration records match your current search or filter criteria."
+                onReset={resetFilters}
+              />
+            ) : (
+              <EmptyState
+                icon={ClipboardList}
+                title="No Student Applications Yet"
+                description="Submitted student volunteer applications will appear here for review and selection."
+              />
+            )
           ) : (
             registrations.map((reg) => (
               <div key={reg.id} className="p-4 space-y-3">
@@ -925,14 +1074,26 @@ export default function ApplicantsPage() {
             <tbody className="divide-y divide-[#E2E8F0]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-[#64748B]">
-                    Loading applicants
+                  <td colSpan={6} className="p-0">
+                    <TableSkeleton rows={6} columns={6} desktopOnly showPagination />
                   </td>
                 </tr>
               ) : registrations.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-[#64748B]">
-                    No applicants match the current filters
+                  <td colSpan={6}>
+                    {hasActiveFilters ? (
+                      <NoSearchResults
+                        title="No Applicants Match Your Filters"
+                        description="No registration records match your current search or filter criteria."
+                        onReset={resetFilters}
+                      />
+                    ) : (
+                      <EmptyState
+                        icon={ClipboardList}
+                        title="No Student Applications Yet"
+                        description="Submitted student volunteer applications will appear here for review and selection."
+                      />
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -1596,6 +1757,18 @@ export default function ApplicantsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmationModal
+        open={Boolean(confirmState)}
+        onClose={() => !confirmBusy && setConfirmState(null)}
+        onConfirm={() => confirmState?.action?.()}
+        loading={confirmBusy}
+        variant={confirmState?.variant || 'primary'}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel || 'Confirm'}
+        details={confirmState?.details || null}
+      />
     </div>
   );
 }

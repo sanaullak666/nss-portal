@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Download, ExternalLink } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function VolunteerCertificatesPage() {
+  const toast = useToast();
   const [data, setData] = useState({
     totalHours: 0,
     requiredHours: 120,
@@ -44,10 +47,14 @@ export default function VolunteerCertificatesPage() {
     setNotice('');
     try {
       await api.post(`/certificates/claim/event/${eventId}`);
-      setNotice('Event certificate issued! You can now download it.');
+      const msg = 'Event certificate issued! You can now download it.';
+      setNotice(msg);
+      toast.success(msg, 'Certificate Issued');
       await loadCerts();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to generate event certificate.');
+      const msg = err.response?.data?.error || 'Failed to generate event certificate.';
+      setError(msg);
+      toast.error(msg, 'Generation Failed');
     }
   };
 
@@ -56,10 +63,14 @@ export default function VolunteerCertificatesPage() {
     setNotice('');
     try {
       await api.post('/certificates/claim/completion');
-      setNotice('NSS Completion Certificate issued!');
+      const msg = 'NSS Completion Certificate issued!';
+      setNotice(msg);
+      toast.success(msg, 'Completion Certificate Issued');
       await loadCerts();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to generate completion certificate.');
+      const msg = err.response?.data?.error || 'Failed to generate completion certificate.';
+      setError(msg);
+      toast.error(msg, 'Generation Failed');
     }
   };
 
@@ -147,7 +158,7 @@ export default function VolunteerCertificatesPage() {
         </div>
         <div className="divide-y divide-[#E2E8F0]">
           {loading ? (
-            <div className="p-8 text-center text-sm text-[#64748B]">Loading certificates...</div>
+            <TableSkeleton rows={3} columns={3} />
           ) : data.certificates?.length === 0 ? (
             <EmptyState
               icon={Award}

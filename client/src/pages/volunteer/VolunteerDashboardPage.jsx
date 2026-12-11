@@ -5,6 +5,7 @@ import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
+import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
 
 export default function VolunteerDashboardPage() {
@@ -35,9 +36,7 @@ export default function VolunteerDashboardPage() {
   useAutoRefresh(() => loadDashboard({ silent: true }));
 
   if (loading) {
-    return (
-      <div className="py-16 text-center text-sm text-[#64748B]">Loading your NSS dashboard...</div>
-    );
+    return <DashboardSkeleton variant="volunteer" />;
   }
 
   const vol = data?.volunteer || {};

@@ -9,14 +9,19 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import LoadingIndicator from '../../components/ui/LoadingIndicator';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function LiveEventAttendancePage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const toast = useToast();
   const rolePrefix = user?.role === 'admin' ? '/admin' : '/coordinator';
 
   const [event, setEvent] = useState(null);
@@ -25,6 +30,8 @@ export default function LiveEventAttendancePage() {
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [statusBusy, setStatusBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const lastWindowRef = useRef(Math.floor(Date.now() / 60000));
@@ -102,14 +109,26 @@ export default function LiveEventAttendancePage() {
   }, [isLive, loadToken, loadAttendance]);
 
   const toggleLiveStatus = async (nextStatus) => {
+    if (nextStatus === 'closed' && !confirmEndOpen) {
+      setConfirmEndOpen(true);
+      return;
+    }
     setError('');
     setNotice('');
+    setStatusBusy(true);
     try {
       await api.patch(`/events/${id}/status`, { status: nextStatus });
-      setNotice(`Event status changed to ${nextStatus.toUpperCase()}.`);
+      const msg = `Event status changed to ${nextStatus.toUpperCase()}.`;
+      setNotice(msg);
+      toast.success(msg, 'Session Updated');
+      setConfirmEndOpen(false);
       await loadToken();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to update event status.');
+      const msg = err.response?.data?.error || 'Failed to update event status.';
+      setError(msg);
+      toast.error(msg, 'Status Failed');
+    } finally {
+      setStatusBusy(false);
     }
   };
 
@@ -118,10 +137,14 @@ export default function LiveEventAttendancePage() {
     setNotice('');
     try {
       await api.post(`/events/${id}/attendance/manual`, { volunteerId, verifyNow: true });
-      setNotice('Attendance marked and verified (+hours credited).');
+      const msg = 'Attendance marked and verified (+hours credited).';
+      setNotice(msg);
+      toast.success(msg, 'Attendance Verified');
       await loadAttendance();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to mark attendance.');
+      const msg = err.response?.data?.error || 'Failed to mark attendance.';
+      setError(msg);
+      toast.error(msg, 'Action Failed');
     }
   };
 
@@ -130,10 +153,14 @@ export default function LiveEventAttendancePage() {
     setNotice('');
     try {
       await api.patch(`/events/${id}/attendance/${attendanceId}/verify`, { verified });
-      setNotice(verified ? 'Attendance verified & hours credited.' : 'Attendance unverified & hours deducted.');
+      const msg = verified ? 'Attendance verified & hours credited.' : 'Attendance unverified & hours deducted.';
+      setNotice(msg);
+      toast.info(msg, verified ? 'Attendance Verified' : 'Verification Removed');
       await loadAttendance();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to update verification.');
+      const msg = err.response?.data?.error || 'Failed to update verification.';
+      setError(msg);
+      toast.error(msg, 'Update Failed');
     }
   };
 
@@ -193,8 +220,8 @@ export default function LiveEventAttendancePage() {
           {qrDataUrl ? (
             <img src={qrDataUrl} alt="Live Check-in QR Code" className="w-48 h-48 object-contain" />
           ) : (
-            <div className="w-48 h-48 flex items-center justify-center text-xs text-[#64748B]">
-              Loading QR
+            <div className="w-48 h-48 flex items-center justify-center">
+              <LoadingIndicator label="Generating QR..." size="sm" />
             </div>
           )}
         </div>
@@ -241,11 +268,13 @@ export default function LiveEventAttendancePage() {
         {/* Mobile Attendance Cards */}
         <div className="md:hidden divide-y divide-[#E2E8F0]">
           {loading ? (
-            <div className="py-8 text-center text-sm text-[#64748B]">Loading attendance</div>
+            <TableSkeleton rows={4} mobileOnly />
           ) : rows.length === 0 ? (
-            <div className="py-8 text-center text-sm text-[#64748B]">
-              No approved volunteer sign-ups for this event yet
-            </div>
+            <EmptyState
+              icon={UserCheck}
+              title="No Approved Volunteers Yet"
+              description="Volunteers must sign up and be approved for this event before checking in."
+            />
           ) : (
             rows.map((r) => (
               <div key={r.volunteer_id} className="p-4 space-y-2.5">
@@ -323,8 +352,8 @@ export default function LiveEventAttendancePage() {
             <tbody className="divide-y divide-[#E2E8F0]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-[#64748B]">
-                    Loading attendance...
+                  <td colSpan={5} className="p-0">
+                    <TableSkeleton rows={5} columns={5} desktopOnly />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
@@ -412,6 +441,17 @@ export default function LiveEventAttendancePage() {
           </table>
         </div>
       </div>
+
+      <ConfirmationModal
+        open={confirmEndOpen}
+        onClose={() => !statusBusy && setConfirmEndOpen(false)}
+        onConfirm={() => toggleLiveStatus('closed')}
+        loading={statusBusy}
+        variant="warning"
+        title="Close Live Attendance Session?"
+        description="Volunteers will no longer be able to scan the QR code or enter the rotating 6-digit check-in code."
+        confirmLabel="Close Session"
+      />
     </div>
   );
 }

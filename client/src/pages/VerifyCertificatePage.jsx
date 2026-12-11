@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Award, CheckCircle2, Home, XCircle } from 'lucide-react';
+import api from '../api/client';
+import LoadingIndicator from '../components/ui/LoadingIndicator';
 import StatusBadge from '../components/ui/StatusBadge';
 
 export default function VerifyCertificatePage() {
@@ -38,10 +40,7 @@ export default function VerifyCertificatePage() {
         </div>
 
         {loading ? (
-          <div className="py-10">
-            <div className="inline-block w-8 h-8 border-4 border-[#0F1F5C] border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-[#64748B] mt-3">Verifying certificate authenticity</p>
-          </div>
+          <LoadingIndicator label="Verifying certificate authenticity..." />
         ) : certificate ? (
           <div className="space-y-4">
             <div className="w-12 h-12 mx-auto rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">

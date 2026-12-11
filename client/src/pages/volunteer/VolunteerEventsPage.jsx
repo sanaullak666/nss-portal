@@ -7,15 +7,21 @@ import {
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
+import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function VolunteerEventsPage() {
+  const toast = useToast();
   const [events, setEvents] = useState([]);
   const [recommendedIds, setRecommendedIds] = useState(new Map());
   const [loading, setLoading] = useState(true);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -52,23 +58,40 @@ export default function VolunteerEventsPage() {
     setNotice('');
     try {
       const res = await api.post(`/volunteer/events/${ev.id}/signup`);
-      setNotice(res.data?.message || 'Signed up successfully.');
+      const msg = res.data?.message || 'Signed up successfully.';
+      setNotice(msg);
+      toast.success(msg, 'Event Sign-Up Submitted');
       await loadEvents();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to sign up.');
+      const msg = err.response?.data?.error || 'Failed to sign up.';
+      setError(msg);
+      toast.error(msg, 'Sign-Up Failed');
     }
   };
 
-  const handleCancel = async (ev) => {
+  const executeCancel = async () => {
+    if (!cancelTarget) return;
     setError('');
     setNotice('');
+    setCancelling(true);
     try {
-      await api.delete(`/volunteer/events/${ev.id}/signup`);
-      setNotice(`Cancelled sign-up for "${ev.title}".`);
+      await api.delete(`/volunteer/events/${cancelTarget.id}/signup`);
+      const msg = `Cancelled sign-up for "${cancelTarget.title}".`;
+      setNotice(msg);
+      toast.info(msg, 'Sign-Up Cancelled');
+      setCancelTarget(null);
       await loadEvents();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to cancel sign-up.');
+      const msg = err.response?.data?.error || 'Failed to cancel sign-up.';
+      setError(msg);
+      toast.error(msg, 'Cancellation Failed');
+    } finally {
+      setCancelling(false);
     }
+  };
+
+  const handleCancel = (ev) => {
+    setCancelTarget(ev);
   };
 
   return (
@@ -88,7 +111,9 @@ export default function VolunteerEventsPage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-[#64748B]">Loading events...</div>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+          <TableSkeleton rows={4} columns={3} />
+        </div>
       ) : events.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <EmptyState
@@ -186,6 +211,24 @@ export default function VolunteerEventsPage() {
           })}
         </div>
       )}
+
+      <ConfirmationModal
+        open={Boolean(cancelTarget)}
+        onClose={() => !cancelling && setCancelTarget(null)}
+        onConfirm={executeCancel}
+        loading={cancelling}
+        variant="warning"
+        title="Cancel Event Sign-Up?"
+        description="Your registration slot for this NSS event will be withdrawn."
+        confirmLabel="Cancel Sign-Up"
+        details={
+          cancelTarget ? (
+            <div>
+              <strong className="text-[#172033]">{cancelTarget.title}</strong> ({cancelTarget.event_date})
+            </div>
+          ) : null
+        }
+      />
     </div>
   );
 }

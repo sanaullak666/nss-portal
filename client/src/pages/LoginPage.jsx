@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const [identifier, setIdentifier] = useState('');
@@ -28,8 +30,11 @@ export default function LoginPage() {
       if (data.otpRequired) {
         setOtpStep(true);
         setEmailHint(data.emailHint || '');
-        setInfo(data.message || 'Enter the 6-digit OTP sent to your registered email.');
+        const msg = data.message || 'Enter the 6-digit OTP sent to your registered email.';
+        setInfo(msg);
+        toast.info(msg, 'OTP Verification Sent');
       } else if (data.user) {
+        toast.success('Signed in to Pondicherry University NSS Portal.', 'Welcome Back');
         if (data.user.mustChangePassword) {
           navigate('/change-password', { replace: true });
         } else {
@@ -37,7 +42,9 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Please verify your credentials.');
+      const msg = err.response?.data?.error || 'Login failed. Please verify your credentials.';
+      setError(msg);
+      toast.error(msg, 'Sign-In Failed');
     } finally {
       setLoading(false);
     }
@@ -51,6 +58,7 @@ export default function LoginPage() {
     try {
       const data = await verifyOtp(otpCode.trim());
       if (data.user) {
+        toast.success('Verification complete. Redirecting to dashboard.', 'Signed In');
         if (data.user.mustChangePassword) {
           navigate('/change-password', { replace: true });
         } else {
@@ -58,7 +66,9 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Invalid or expired OTP.');
+      const msg = err.response?.data?.error || 'Invalid or expired OTP.';
+      setError(msg);
+      toast.error(msg, 'OTP Verification Failed');
     } finally {
       setLoading(false);
     }
@@ -70,9 +80,13 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await resendOtp();
-      setInfo(data.message || 'A new OTP has been sent to your email.');
+      const msg = data.message || 'A new OTP has been sent to your email.';
+      setInfo(msg);
+      toast.info(msg, 'OTP Resent');
     } catch (err) {
-      setError(err.response?.data?.error || 'Unable to resend OTP.');
+      const msg = err.response?.data?.error || 'Unable to resend OTP.';
+      setError(msg);
+      toast.error(msg, 'OTP Resend Failed');
     } finally {
       setLoading(false);
     }
