@@ -1,27 +1,80 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import ToastContainer from '../components/ui/ToastContainer';
 
 const ToastContext = createContext(null);
 
 const DEFAULT_DURATIONS = {
-  success: 4500,
-  info: 4500,
-  warning: 6500,
-  error: 8000
+  success: 3500,
+  info: 3500,
+  warning: 4500,
+  error: 5000
 };
+
+const EXIT_ANIMATION_MS = 280;
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
-  const timersRef = useRef(new Map());
+  const toastsRef = useRef([]);
+  const autoTimersRef = useRef(new Map());
+  const exitTimersRef = useRef(new Map());
+  const seqRef = useRef(0);
 
-  const dismissToast = useCallback((id) => {
-    const t = timersRef.current.get(id);
-    if (t) {
-      clearTimeout(t);
-      timersRef.current.delete(id);
-    }
-    setToasts((prev) => prev.filter((item) => item.id !== id));
+  useEffect(() => {
+    return () => {
+      autoTimersRef.current.forEach((t) => clearTimeout(t));
+      exitTimersRef.current.forEach((t) => clearTimeout(t));
+      autoTimersRef.current.clear();
+      exitTimersRef.current.clear();
+    };
   }, []);
+
+  const removeToast = useCallback((id) => {
+    const exitTimer = exitTimersRef.current.get(id);
+    if (exitTimer) {
+      clearTimeout(exitTimer);
+      exitTimersRef.current.delete(id);
+    }
+    const next = toastsRef.current.filter((item) => item.id !== id);
+    toastsRef.current = next;
+    setToasts(next);
+  }, []);
+
+  const dismissToast = useCallback(
+    (id) => {
+      const autoTimer = autoTimersRef.current.get(id);
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimersRef.current.delete(id);
+      }
+
+      if (exitTimersRef.current.has(id)) return;
+
+      const exists = toastsRef.current.some((item) => item.id === id);
+      if (!exists) return;
+
+      const next = toastsRef.current.map((item) =>
+        item.id === id ? { ...item, closing: true } : item
+      );
+      toastsRef.current = next;
+      setToasts(next);
+
+      const exitTimer = setTimeout(() => removeToast(id), EXIT_ANIMATION_MS);
+      exitTimersRef.current.set(id, exitTimer);
+    },
+    [removeToast]
+  );
+
+  const scheduleAutoDismiss = useCallback(
+    (id, timeoutMs) => {
+      const existingTimer = autoTimersRef.current.get(id);
+      if (existingTimer) clearTimeout(existingTimer);
+      if (timeoutMs > 0) {
+        const timer = setTimeout(() => dismissToast(id), timeoutMs);
+        autoTimersRef.current.set(id, timer);
+      }
+    },
+    [dismissToast]
+  );
 
   const pushToast = useCallback(
     ({ variant = 'info', title = '', message = '', duration = null }) => {
@@ -29,35 +82,40 @@ export function ToastProvider({ children }) {
       const cleanTitle = String(title || '').trim();
       if (!cleanMessage && !cleanTitle) return null;
 
-      let addedId = null;
-      setToasts((prev) => {
-        const duplicate = prev.find(
-          (item) =>
-            item.variant === variant &&
-            item.title === cleanTitle &&
-            item.message === cleanMessage
-        );
-        if (duplicate) {
-          addedId = duplicate.id;
-          return prev;
-        }
-        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        addedId = id;
-        const next = [...prev, { id, variant, title: cleanTitle, message: cleanMessage }];
-        return next.slice(-4);
-      });
+      const timeoutMs = duration ?? DEFAULT_DURATIONS[variant] ?? 4000;
 
-      const timeoutMs = duration ?? DEFAULT_DURATIONS[variant] ?? 5000;
-      if (addedId && timeoutMs > 0) {
-        const existingTimer = timersRef.current.get(addedId);
-        if (existingTimer) clearTimeout(existingTimer);
-        const timer = setTimeout(() => dismissToast(addedId), timeoutMs);
-        timersRef.current.set(addedId, timer);
+      const duplicate = toastsRef.current.find(
+        (item) =>
+          !item.closing &&
+          item.variant === variant &&
+          item.title === cleanTitle &&
+          item.message === cleanMessage
+      );
+
+      if (duplicate) {
+        scheduleAutoDismiss(duplicate.id, timeoutMs);
+        return duplicate.id;
       }
 
-      return addedId;
+      seqRef.current += 1;
+      const id = `toast-${Date.now()}-${seqRef.current}`;
+      const newToast = {
+        id,
+        variant,
+        title: cleanTitle,
+        message: cleanMessage,
+        duration: timeoutMs,
+        closing: false
+      };
+
+      const trimmed = [...toastsRef.current, newToast].slice(-4);
+      toastsRef.current = trimmed;
+      setToasts(trimmed);
+
+      scheduleAutoDismiss(id, timeoutMs);
+      return id;
     },
-    [dismissToast]
+    [scheduleAutoDismiss]
   );
 
   const api = useMemo(

@@ -39,14 +39,45 @@
   }
 }
 
-@keyframes nss-toast-in {
+@keyframes nss-toast-slide-in {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.98);
+    transform: translateX(calc(100% + 24px));
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateX(0);
+  }
+}
+
+@keyframes nss-toast-slide-out {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+    max-height: 180px;
+  }
+  70% {
+    opacity: 0;
+    transform: translateX(calc(100% + 24px));
+    max-height: 180px;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(100% + 24px));
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: -10px;
+    border-width: 0;
+  }
+}
+
+@keyframes nss-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }
 
@@ -68,7 +99,16 @@
 }
 
 .nss-toast-enter {
-  animation: nss-toast-in 0.22s var(--ease-standard) both;
+  animation: nss-toast-slide-in 0.3s var(--ease-standard) both;
+}
+
+.nss-toast-exit {
+  animation: nss-toast-slide-out 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nss-toast-progress {
+  transform-origin: left center;
+  animation: nss-toast-progress linear forwards;
 }
 
 .nss-modal-enter {
@@ -78,6 +118,8 @@
 @media (prefers-reduced-motion: reduce) {
   .nss-skeleton,
   .nss-toast-enter,
+  .nss-toast-exit,
+  .nss-toast-progress,
   .nss-modal-enter {
     animation: none;
   }
