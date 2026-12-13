@@ -138,7 +138,7 @@ export default function AiAssistantPage() {
   const [statusInfo, setStatusInfo] = useState({
     configured: true,
     provider: 'gemini',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     academicYears: [],
     units: ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6']
   });
@@ -578,7 +578,7 @@ export default function AiAssistantPage() {
               To enable natural-language chat using a free AI provider (Google Gemini Free Tier or
               Groq Free Tier), add <code className="font-mono font-semibold">AI_PROVIDER=gemini</code>,{' '}
               <code className="font-mono font-semibold">AI_API_KEY=&lt;your_free_key&gt;</code>, and{' '}
-              <code className="font-mono font-semibold">AI_MODEL=gemini-2.5-flash</code> to your
+              <code className="font-mono font-semibold">AI_MODEL=gemini-3.5-flash-lite</code> to your
               server environment variables (<code className="font-mono">.env</code> / Vercel). The
               structured <strong>Report Generator</strong> tab already works directly from PostgreSQL records.
             </p>
