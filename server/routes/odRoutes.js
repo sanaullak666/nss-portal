@@ -22,18 +22,38 @@ router.patch(
   csrfProtection,
   odController.updateOdWindowStatus
 );
+router.delete('/admin/windows/:id', requireRole('admin'), csrfProtection, odController.deleteOdWindow);
 router.get('/admin/applications', requireRole('admin'), odController.listAdminApplications);
+router.post('/admin/applications', requireRole('admin'), csrfProtection, odController.createAdminOdApplication);
 router.patch(
   '/admin/applications/bulk-decision',
   requireRole('admin'),
   csrfProtection,
   odController.decideBulkOdApplications
 );
+router.post(
+  '/admin/applications/bulk-delete',
+  requireRole('admin'),
+  csrfProtection,
+  odController.deleteBulkOdApplications
+);
 router.patch(
   '/admin/applications/:id/decision',
   requireRole('admin'),
   csrfProtection,
   odController.decideOdApplication
+);
+router.put(
+  '/admin/applications/:id',
+  requireRole('admin'),
+  csrfProtection,
+  odController.updateOdApplication
+);
+router.delete(
+  '/admin/applications/:id',
+  requireRole('admin'),
+  csrfProtection,
+  odController.deleteOdApplication
 );
 
 // Volunteer OD Endpoints

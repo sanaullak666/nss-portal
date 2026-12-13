@@ -349,6 +349,72 @@ async function runTests() {
     );
     assert.strictEqual(bulkInvalidRes.result.statusCode, 400, 'Empty bulk selection must return 400');
 
+    // Test admin CRUD on OD applications: update, delete, create (PRESENT only), bulk delete, and window delete
+    const updateAppRes = mockRes();
+    await odController.updateOdApplication(
+      {
+        user: adminUser,
+        params: { id: String(createdAppId) },
+        body: {
+          status: 'pending',
+          reason: 'Updated reason for period 2',
+          admin_remarks: 'Reset to pending by admin edit'
+        }
+      },
+      updateAppRes
+    );
+    assert.strictEqual(updateAppRes.result.statusCode, 200, 'Admin application edit must succeed');
+
+    const delAppRes = mockRes();
+    await odController.deleteOdApplication(
+      { user: adminUser, params: { id: String(createdAppId) } },
+      delAppRes
+    );
+    assert.strictEqual(delAppRes.result.statusCode, 200, 'Admin single application delete must succeed');
+
+    const adminCreateAbsentRes = mockRes();
+    await odController.createAdminOdApplication(
+      {
+        user: adminUser,
+        body: { od_window_id: createdWindowId, volunteer_id: absentVol.volunteer_id, status: 'approved' }
+      },
+      adminCreateAbsentRes
+    );
+    assert.strictEqual(
+      adminCreateAbsentRes.result.statusCode,
+      403,
+      'Admin manual OD add must block ABSENT volunteer'
+    );
+
+    const adminCreatePresentRes = mockRes();
+    await odController.createAdminOdApplication(
+      {
+        user: adminUser,
+        body: {
+          od_window_id: createdWindowId,
+          volunteer_id: presentVol.volunteer_id,
+          reason: 'Added by coordinator',
+          status: 'approved',
+          admin_remarks: 'Verified attendance'
+        }
+      },
+      adminCreatePresentRes
+    );
+    assert.strictEqual(
+      adminCreatePresentRes.result.statusCode,
+      201,
+      'Admin manual OD add must succeed for PRESENT volunteer'
+    );
+    const adminCreatedAppId = adminCreatePresentRes.result.body.applicationId;
+
+    const bulkDelRes = mockRes();
+    await odController.deleteBulkOdApplications(
+      { user: adminUser, body: { application_ids: [adminCreatedAppId] } },
+      bulkDelRes
+    );
+    assert.strictEqual(bulkDelRes.result.statusCode, 200, 'Bulk OD application delete must succeed');
+    assert.strictEqual(bulkDelRes.result.body.deletedCount, 1);
+
     // Test scheduled window rejects early application
     const futureOpen = formatIstParts(new Date(Date.now() + 60 * 60 * 1000));
     const futureClose = formatIstParts(new Date(Date.now() + 3 * 60 * 60 * 1000));
@@ -374,6 +440,13 @@ async function runTests() {
       earlyApplyRes
     );
     assert.strictEqual(earlyApplyRes.result.statusCode, 400, 'Scheduled (not yet open) window must block apply');
+
+    const delWinRes = mockRes();
+    await odController.deleteOdWindow(
+      { user: adminUser, params: { id: String(createdWindowId) } },
+      delWinRes
+    );
+    assert.strictEqual(delWinRes.result.statusCode, 200, 'Admin OD window delete must succeed');
 
     console.log('ALL OD MANAGEMENT TESTS PASSED SUCCESSFULLY!');
   } finally {

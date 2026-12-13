@@ -252,6 +252,36 @@ exports.updateOdWindowStatus = async (req, res) => {
   }
 };
 
+exports.deleteOdWindow = async (req, res) => {
+  const windowId = Number(req.params.id);
+  if (!Number.isInteger(windowId) || windowId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD window ID.' });
+  }
+
+  try {
+    const existing = await OdModel.findWindowById(windowId);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'OD application window not found.' });
+    }
+
+    await OdModel.deleteWindow(windowId);
+
+    await logAudit(
+      'DELETE_OD_WINDOW',
+      req.user.username || req.user.email,
+      `Deleted OD window #${windowId} (${existing.event_title})`
+    );
+
+    return res.json({
+      success: true,
+      message: `OD application window for "${existing.event_title}" deleted successfully.`
+    });
+  } catch (err) {
+    console.error('Delete OD Window Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to delete OD window.' });
+  }
+};
+
 exports.listAdminApplications = async (req, res) => {
   try {
     const applications = await OdModel.listAdminApplications({
@@ -308,6 +338,23 @@ exports.decideOdApplication = async (req, res) => {
   }
 };
 
+function parseBulkIds(rawIds) {
+  if (!Array.isArray(rawIds) || rawIds.length === 0) {
+    return { error: 'Select at least one OD application.', statusCode: 400 };
+  }
+  const hasInvalidId = rawIds.some(
+    (id) => !['number', 'string'].includes(typeof id) || !Number.isInteger(Number(id)) || Number(id) <= 0
+  );
+  const normalizedIds = hasInvalidId ? [] : Array.from(new Set(rawIds.map((id) => Number(id))));
+  if (hasInvalidId || normalizedIds.length === 0) {
+    return { error: 'Invalid OD application selection provided.', statusCode: 400 };
+  }
+  if (normalizedIds.length > 500) {
+    return { error: 'You can process at most 500 OD applications in one batch.', statusCode: 400 };
+  }
+  return { normalizedIds };
+}
+
 exports.decideBulkOdApplications = async (req, res) => {
   const { application_ids: rawIds, decision, admin_remarks = '' } = req.body || {};
 
@@ -318,33 +365,11 @@ exports.decideBulkOdApplications = async (req, res) => {
     });
   }
 
-  if (!Array.isArray(rawIds) || rawIds.length === 0) {
-    return res.status(400).json({
-      success: false,
-      error: 'Select at least one OD application to update.'
-    });
+  const parsed = parseBulkIds(rawIds);
+  if (parsed.error) {
+    return res.status(parsed.statusCode).json({ success: false, error: parsed.error });
   }
-
-  const hasInvalidId = rawIds.some(
-    (id) => !['number', 'string'].includes(typeof id) || !Number.isInteger(Number(id)) || Number(id) <= 0
-  );
-  const normalizedIds = hasInvalidId
-    ? []
-    : Array.from(new Set(rawIds.map((id) => Number(id))));
-
-  if (hasInvalidId || normalizedIds.length === 0) {
-    return res.status(400).json({
-      success: false,
-      error: 'Invalid OD application selection provided.'
-    });
-  }
-
-  if (normalizedIds.length > 500) {
-    return res.status(400).json({
-      success: false,
-      error: 'You can update at most 500 OD applications in one batch.'
-    });
-  }
+  const { normalizedIds } = parsed;
 
   try {
     const updatedCount = await OdModel.decideApplicationsBulk(normalizedIds, {
@@ -381,6 +406,198 @@ exports.decideBulkOdApplications = async (req, res) => {
     return res.status(500).json({
       success: false,
       error: 'Failed to save bulk OD application decision.'
+    });
+  }
+};
+
+exports.createAdminOdApplication = async (req, res) => {
+  const {
+    od_window_id,
+    volunteer_id,
+    reason = '',
+    status = 'approved',
+    admin_remarks = ''
+  } = req.body || {};
+
+  const windowId = Number(od_window_id);
+  const volunteerId = Number(volunteer_id);
+
+  if (!Number.isInteger(windowId) || windowId <= 0) {
+    return res.status(400).json({ success: false, error: 'Valid OD window ID is required.' });
+  }
+  if (!Number.isInteger(volunteerId) || volunteerId <= 0) {
+    return res.status(400).json({ success: false, error: 'Please select a valid volunteer.' });
+  }
+  if (!['pending', 'approved', 'rejected'].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Status must be "pending", "approved", or "rejected".'
+    });
+  }
+
+  try {
+    const win = await OdModel.findWindowById(windowId);
+    if (!win) {
+      return res.status(404).json({ success: false, error: 'OD application window not found.' });
+    }
+
+    const volInfo = await OdModel.findVolunteerEligibilityForWindow(
+      win.event_id,
+      win.id,
+      volunteerId
+    );
+    if (!volInfo) {
+      return res.status(404).json({ success: false, error: 'Volunteer not found.' });
+    }
+    if (!volInfo.attendance_id || volInfo.attendance_verified !== true) {
+      return res.status(403).json({
+        success: false,
+        error: 'Only volunteers with verified PRESENT attendance for this event are eligible for OD.'
+      });
+    }
+    if (volInfo.existing_application_id) {
+      return res.status(409).json({
+        success: false,
+        error: 'An OD application already exists for this volunteer in the selected event window.'
+      });
+    }
+
+    const applicationId = await OdModel.createAdminApplication({
+      windowId: win.id,
+      eventId: win.event_id,
+      volunteerId,
+      attendanceId: volInfo.attendance_id,
+      reason,
+      status,
+      adminRemarks: admin_remarks,
+      decidedBy: req.user.id
+    });
+
+    await logAudit(
+      'ADMIN_CREATE_OD_APPLICATION',
+      req.user.username || req.user.email,
+      `Created OD application #${applicationId} (${status}) for ${volInfo.volunteer_name} on ${win.event_title}`
+    );
+
+    return res.status(201).json({
+      success: true,
+      applicationId,
+      message: `OD application created for ${volInfo.volunteer_name}.`
+    });
+  } catch (err) {
+    console.error('Admin Create OD Application Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to create OD application.' });
+  }
+};
+
+exports.updateOdApplication = async (req, res) => {
+  const appId = Number(req.params.id);
+  const { status, reason = '', admin_remarks = '' } = req.body || {};
+
+  if (!Number.isInteger(appId) || appId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD application ID.' });
+  }
+  if (!['pending', 'approved', 'rejected'].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Status must be "pending", "approved", or "rejected".'
+    });
+  }
+
+  try {
+    const existing = await OdModel.findApplicationById(appId);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'OD application not found.' });
+    }
+
+    await OdModel.updateApplication(appId, {
+      status,
+      reason,
+      adminRemarks: admin_remarks,
+      decidedBy: req.user.id
+    });
+
+    await logAudit(
+      'UPDATE_OD_APPLICATION',
+      req.user.username || req.user.email,
+      `Updated OD application #${appId} (status: ${status})`
+    );
+
+    return res.json({
+      success: true,
+      message: 'OD application updated successfully.'
+    });
+  } catch (err) {
+    console.error('Update OD Application Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update OD application.' });
+  }
+};
+
+exports.deleteOdApplication = async (req, res) => {
+  const appId = Number(req.params.id);
+  if (!Number.isInteger(appId) || appId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD application ID.' });
+  }
+
+  try {
+    const existing = await OdModel.findApplicationById(appId);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'OD application not found.' });
+    }
+
+    await OdModel.deleteApplication(appId);
+
+    await logAudit(
+      'DELETE_OD_APPLICATION',
+      req.user.username || req.user.email,
+      `Deleted OD application #${appId} (event #${existing.event_id}, volunteer #${existing.volunteer_id})`
+    );
+
+    return res.json({
+      success: true,
+      message: 'OD application deleted successfully.'
+    });
+  } catch (err) {
+    console.error('Delete OD Application Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to delete OD application.' });
+  }
+};
+
+exports.deleteBulkOdApplications = async (req, res) => {
+  const { application_ids: rawIds } = req.body || {};
+  const parsed = parseBulkIds(rawIds);
+  if (parsed.error) {
+    return res.status(parsed.statusCode).json({ success: false, error: parsed.error });
+  }
+  const { normalizedIds } = parsed;
+
+  try {
+    const deletedCount = await OdModel.deleteApplicationsBulk(normalizedIds);
+    if (deletedCount === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'No matching OD applications found.'
+      });
+    }
+
+    const previewIds = normalizedIds.slice(0, 20).join(', ');
+    const suffix = normalizedIds.length > 20 ? `, ... (+${normalizedIds.length - 20} more)` : '';
+    await logAudit(
+      'DELETE_BULK_OD_APPLICATIONS',
+      req.user.username || req.user.email,
+      `Bulk deleted ${deletedCount} OD application(s) (IDs: ${previewIds}${suffix})`
+    );
+
+    return res.json({
+      success: true,
+      deletedCount,
+      message: `${deletedCount} OD application${deletedCount === 1 ? '' : 's'} deleted successfully.`
+    });
+  } catch (err) {
+    console.error('Bulk Delete OD Applications Error:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to delete selected OD applications.'
     });
   }
 };

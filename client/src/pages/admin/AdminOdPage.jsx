@@ -14,7 +14,9 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Trash2,
   UserCheck,
+  UserPlus,
   X,
   XCircle
 } from 'lucide-react';
@@ -105,6 +107,23 @@ export default function AdminOdPage() {
   const [decisionRemarks, setDecisionRemarks] = useState('');
   const [decidingBusy, setDecidingBusy] = useState(false);
   const [selectedAppIds, setSelectedAppIds] = useState([]);
+
+  // Admin Create & Edit OD Application modals (CRUD)
+  const [createAppModal, setCreateAppModal] = useState(false);
+  const [createAppForm, setCreateAppForm] = useState({
+    od_window_id: '',
+    volunteer_id: '',
+    reason: '',
+    status: 'approved',
+    admin_remarks: ''
+  });
+  const [createAppVolunteers, setCreateAppVolunteers] = useState([]);
+  const [loadingCreateAppVols, setLoadingCreateAppVols] = useState(false);
+  const [savingCreateApp, setSavingCreateApp] = useState(false);
+
+  const [editAppModal, setEditAppModal] = useState(null); // null | app
+  const [editAppForm, setEditAppForm] = useState({ status: 'pending', reason: '', admin_remarks: '' });
+  const [savingEditApp, setSavingEditApp] = useState(false);
 
   const [error, setError] = useState('');
 
@@ -227,7 +246,10 @@ export default function AdminOdPage() {
 
   useAutoRefresh(
     () => Promise.all([loadWindows({ silent: true }), loadApplications({ silent: true })]),
-    { enabled: !windowModal && !statusConfirm && !decisionModal }
+    {
+      enabled:
+        !windowModal && !statusConfirm && !decisionModal && !createAppModal && !editAppModal
+    }
   );
 
   const handleSelectExistingEvent = (e) => {
@@ -303,6 +325,188 @@ export default function AdminOdPage() {
         </div>
       ),
       action: () => executeStatusUpdate(win, targetAction)
+    });
+  };
+
+  const executeDeleteWindow = async (win) => {
+    setStatusBusy(true);
+    try {
+      const res = await api.delete(`/od/admin/windows/${win.id}`);
+      toast.success(res.data?.message || 'OD window deleted.', 'Window Deleted');
+      setStatusConfirm(null);
+      await Promise.all([loadWindows(), loadApplications(), loadSelectableEvents({ silent: true })]);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete OD window.');
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const requestDeleteWindow = (win) => {
+    setStatusConfirm({
+      variant: 'danger',
+      title: 'Delete OD Application Window?',
+      description:
+        win.total_applications > 0
+          ? `Deleting this window will also permanently remove ${win.total_applications} linked OD application(s). Event and attendance records are untouched.`
+          : 'This permanently deletes the OD application window configuration. Existing event and attendance records remain intact.',
+      confirmLabel: 'Delete Window',
+      details: (
+        <div>
+          <strong className="text-[#172033]">{win.event_title}</strong> ({win.event_date})
+        </div>
+      ),
+      action: () => executeDeleteWindow(win)
+    });
+  };
+
+  const loadEligibleVolunteersForWindow = async (windowId) => {
+    const win = windows.find((w) => String(w.id) === String(windowId));
+    if (!win) {
+      setCreateAppVolunteers([]);
+      return;
+    }
+    setLoadingCreateAppVols(true);
+    try {
+      const [eligRes, existingAppsRes] = await Promise.all([
+        api.get(`/od/admin/events/${win.event_id}/eligibility`),
+        api.get('/od/admin/applications', { params: { eventId: win.event_id } })
+      ]);
+      const appliedVolIds = new Set(
+        (existingAppsRes.data?.applications || []).map((a) => a.volunteer_id)
+      );
+      const presentNotApplied = (eligRes.data?.attendanceRecords || []).filter(
+        (r) => r.eligible && !appliedVolIds.has(r.volunteer_id)
+      );
+      setCreateAppVolunteers(presentNotApplied);
+    } catch (err) {
+      setCreateAppVolunteers([]);
+      toast.error(err.response?.data?.error || 'Failed to load eligible volunteers.');
+    } finally {
+      setLoadingCreateAppVols(false);
+    }
+  };
+
+  const openCreateAppModal = () => {
+    if (!windows.length) {
+      toast.warning('Create an OD Application Window first before adding an application.');
+      return;
+    }
+    const defaultWinId = appFilters.eventId
+      ? String(windows.find((w) => String(w.event_id) === String(appFilters.eventId))?.id || windows[0].id)
+      : String(windows[0].id);
+    setCreateAppForm({
+      od_window_id: defaultWinId,
+      volunteer_id: '',
+      reason: '',
+      status: 'approved',
+      admin_remarks: ''
+    });
+    setCreateAppModal(true);
+    loadEligibleVolunteersForWindow(defaultWinId);
+  };
+
+  const handleCreateAdminApplication = async (e) => {
+    e.preventDefault();
+    if (!createAppForm.od_window_id || !createAppForm.volunteer_id) {
+      toast.warning('Select both an OD window and an eligible PRESENT volunteer.');
+      return;
+    }
+    setSavingCreateApp(true);
+    try {
+      const res = await api.post('/od/admin/applications', {
+        od_window_id: Number(createAppForm.od_window_id),
+        volunteer_id: Number(createAppForm.volunteer_id),
+        reason: createAppForm.reason,
+        status: createAppForm.status,
+        admin_remarks: createAppForm.admin_remarks
+      });
+      toast.success(res.data?.message || 'OD application created.', 'Application Added');
+      setCreateAppModal(false);
+      await Promise.all([loadApplications(), loadWindows({ silent: true })]);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to create OD application.');
+    } finally {
+      setSavingCreateApp(false);
+    }
+  };
+
+  const openEditAppModal = (app) => {
+    setEditAppForm({
+      status: app.status || 'pending',
+      reason: app.reason || '',
+      admin_remarks: app.admin_remarks || ''
+    });
+    setEditAppModal(app);
+  };
+
+  const handleUpdateApplication = async (e) => {
+    e.preventDefault();
+    if (!editAppModal) return;
+    setSavingEditApp(true);
+    try {
+      const res = await api.put(`/od/admin/applications/${editAppModal.id}`, editAppForm);
+      toast.success(res.data?.message || 'OD application updated.', 'Application Updated');
+      setEditAppModal(null);
+      await Promise.all([loadApplications(), loadWindows({ silent: true })]);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update OD application.');
+    } finally {
+      setSavingEditApp(false);
+    }
+  };
+
+  const executeDeleteApplications = async (targetApps) => {
+    setStatusBusy(true);
+    try {
+      if (targetApps.length === 1) {
+        const res = await api.delete(`/od/admin/applications/${targetApps[0].id}`);
+        toast.success(res.data?.message || 'OD application deleted.', 'Application Deleted');
+      } else {
+        const res = await api.post('/od/admin/applications/bulk-delete', {
+          application_ids: targetApps.map((a) => a.id)
+        });
+        toast.success(
+          res.data?.message || `${targetApps.length} OD applications deleted.`,
+          'Applications Deleted'
+        );
+      }
+      const deletedSet = new Set(targetApps.map((a) => a.id));
+      setSelectedAppIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+      setStatusConfirm(null);
+      await Promise.all([loadApplications(), loadWindows({ silent: true })]);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete OD application(s).');
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const requestDeleteApplications = (appsOrApp) => {
+    const targetApps = Array.isArray(appsOrApp) ? appsOrApp : [appsOrApp];
+    if (!targetApps.length) return;
+    const isSingle = targetApps.length === 1;
+    setStatusConfirm({
+      variant: 'danger',
+      title: isSingle
+        ? 'Delete OD Application?'
+        : `Delete ${targetApps.length} Selected OD Applications?`,
+      description: isSingle
+        ? 'This permanently removes this volunteer OD application record. Event attendance records remain intact.'
+        : `This permanently deletes ${targetApps.length} selected OD application records. Event attendance records remain intact.`,
+      confirmLabel: isSingle ? 'Delete Application' : `Delete ${targetApps.length} Applications`,
+      details: isSingle ? (
+        <div>
+          <strong className="text-[#172033]">{targetApps[0].volunteer_name}</strong> (
+          {targetApps[0].reg_code}) &middot; {targetApps[0].event_title}
+        </div>
+      ) : (
+        <div>
+          <strong className="text-[#172033]">{targetApps.length} applications</strong> selected for
+          permanent deletion
+        </div>
+      ),
+      action: () => executeDeleteApplications(targetApps)
     });
   };
 
@@ -483,13 +687,24 @@ export default function AdminOdPage() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF2F2] hover:bg-red-100 text-[#991B1B] border border-[#FECACA] text-xs font-semibold cursor-pointer transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> Create OD Application Window
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab === 'applications' && (
+            <button
+              type="button"
+              onClick={openCreateAppModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} /> Add OD Application
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF2F2] hover:bg-red-100 text-[#991B1B] border border-[#FECACA] text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> Create OD Application Window
+          </button>
+        </div>
       </div>
 
       {/* TAB 1: Configured OD Windows */}
@@ -629,6 +844,15 @@ export default function AdminOdPage() {
                           <RotateCcw className="w-3.5 h-3.5" /> Reopen
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={() => requestDeleteWindow(win)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
+                        title="Delete OD Window"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Delete
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -734,6 +958,13 @@ export default function AdminOdPage() {
                   >
                     <XCircle className="w-3.5 h-3.5" /> Reject Selected ({selectedApps.length})
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => requestDeleteApplications(selectedApps)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete Selected ({selectedApps.length})
+                  </button>
                 </div>
               )}
             </div>
@@ -755,7 +986,18 @@ export default function AdminOdPage() {
                 <EmptyState
                   icon={ClipboardCheck}
                   title="No OD Applications Submitted Yet"
-                  description="Eligible volunteers with verified PRESENT attendance will appear here once they submit OD applications."
+                  description="Eligible volunteers with verified PRESENT attendance will appear here once they submit OD applications or are added by an admin."
+                  action={
+                    windows.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={openCreateAppModal}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        <UserPlus className="w-4 h-4" /> Add OD Application
+                      </button>
+                    ) : null
+                  }
                 />
               )}
             </div>
@@ -824,6 +1066,13 @@ export default function AdminOdPage() {
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Reject ({groupSelectedApps.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => requestDeleteApplications(groupSelectedApps)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete ({groupSelectedApps.length})
                           </button>
                         </>
                       )}
@@ -908,7 +1157,7 @@ export default function AdminOdPage() {
                           )}
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={() => openDecisionDialog(app, 'approved')}
@@ -922,6 +1171,20 @@ export default function AdminOdPage() {
                             className="flex-1 inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Reject
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditAppModal(app)}
+                            className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => requestDeleteApplications(app)}
+                            className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
                           </button>
                         </div>
                       </div>
@@ -1029,21 +1292,39 @@ export default function AdminOdPage() {
                                 <div className="text-[#64748B]">Awaiting admin decision</div>
                               )}
                             </td>
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
-                              <button
-                                type="button"
-                                onClick={() => openDecisionDialog(app, 'approved')}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openDecisionDialog(app, 'rejected')}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
-                              >
-                                <XCircle className="w-3.5 h-3.5" /> Reject
-                              </button>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openDecisionDialog(app, 'approved')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openDecisionDialog(app, 'rejected')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" /> Reject
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditAppModal(app)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
+                                  title="Edit Application"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" /> Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => requestDeleteApplications(app)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
+                                  title="Delete Application"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                                </button>
+                              </div>
                             </td>
                           </tr>
                           );
@@ -1432,6 +1713,253 @@ export default function AdminOdPage() {
                     : decisionModal.decision === 'approved'
                     ? 'Confirm Approval'
                     : 'Confirm Rejection'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ADMIN CREATE OD APPLICATION MODAL (Eligible PRESENT Volunteers) */}
+      {createAppModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => !savingCreateApp && setCreateAppModal(false)}
+        >
+          <div
+            className="nss-modal-enter bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+              <div>
+                <h2 className="text-base font-bold text-[#172033]">Add OD Application</h2>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Create an OD application for a volunteer with verified PRESENT attendance.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingCreateApp}
+                onClick={() => setCreateAppModal(false)}
+                className="p-1 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateAdminApplication} className="space-y-4 text-sm">
+              <ModernSelect
+                id="od_create_app_window"
+                name="od_window_id"
+                label="OD Event Window"
+                searchable
+                required
+                value={createAppForm.od_window_id}
+                onChange={(e) => {
+                  const nextWinId = e.target.value;
+                  setCreateAppForm((prev) => ({ ...prev, od_window_id: nextWinId, volunteer_id: '' }));
+                  loadEligibleVolunteersForWindow(nextWinId);
+                }}
+                options={windows.map((w) => ({
+                  value: String(w.id),
+                  label: `${w.event_title} (${w.event_date}) · ${w.status_label}`
+                }))}
+              />
+
+              {loadingCreateAppVols ? (
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <LoadingIndicator label="Loading eligible PRESENT volunteers..." size="sm" />
+                </div>
+              ) : createAppVolunteers.length === 0 ? (
+                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
+                  All verified PRESENT volunteers for this event already have OD applications, or no verified PRESENT attendance exists yet.
+                </p>
+              ) : (
+                <ModernSelect
+                  id="od_create_app_volunteer"
+                  name="volunteer_id"
+                  label="Eligible PRESENT Volunteer"
+                  placeholder="Search by volunteer name or Reg ID..."
+                  searchable
+                  required
+                  value={createAppForm.volunteer_id}
+                  onChange={(e) =>
+                    setCreateAppForm((prev) => ({ ...prev, volunteer_id: e.target.value }))
+                  }
+                  options={createAppVolunteers.map((v) => ({
+                    value: String(v.volunteer_id),
+                    label: `${v.volunteer_name} (${v.reg_code} · ${v.unit_number})`
+                  }))}
+                />
+              )}
+
+              <div>
+                <FieldLabel>Initial Application Status</FieldLabel>
+                <ChoiceGroup
+                  id="od_create_app_status"
+                  name="status"
+                  variant="segmented"
+                  layout="grid-3"
+                  value={createAppForm.status}
+                  onChange={(e) =>
+                    setCreateAppForm((prev) => ({ ...prev, status: e.target.value }))
+                  }
+                  options={[
+                    { value: 'pending', label: 'Pending' },
+                    { value: 'approved', label: 'Approved' },
+                    { value: 'rejected', label: 'Rejected' }
+                  ]}
+                />
+              </div>
+
+              <ModernTextarea
+                id="od_create_app_reason"
+                name="reason"
+                label="Volunteer Note / Class Details"
+                hint="Optional"
+                rows={2}
+                placeholder="Class periods or academic session missed during the event..."
+                value={createAppForm.reason}
+                onChange={(e) =>
+                  setCreateAppForm((prev) => ({ ...prev, reason: e.target.value }))
+                }
+              />
+
+              <ModernTextarea
+                id="od_create_app_remarks"
+                name="admin_remarks"
+                label="Administrative Remarks"
+                hint="Optional"
+                rows={2}
+                placeholder="Admin approval note or remarks..."
+                value={createAppForm.admin_remarks}
+                onChange={(e) =>
+                  setCreateAppForm((prev) => ({ ...prev, admin_remarks: e.target.value }))
+                }
+              />
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  disabled={savingCreateApp}
+                  onClick={() => setCreateAppModal(false)}
+                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCreateApp || !createAppForm.volunteer_id}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {savingCreateApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {savingCreateApp ? 'Saving...' : 'Create Application'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ADMIN EDIT OD APPLICATION MODAL */}
+      {editAppModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => !savingEditApp && setEditAppModal(null)}
+        >
+          <div
+            className="nss-modal-enter bg-white rounded-2xl max-w-md w-full shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+              <div>
+                <h2 className="text-base font-bold text-[#172033]">Edit OD Application</h2>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Update application status, volunteer note, or administrative remarks.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingEditApp}
+                onClick={() => setEditAppModal(null)}
+                className="p-1 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
+              <div className="font-semibold text-[#172033]">{editAppModal.volunteer_name}</div>
+              <div className="font-mono text-[#991B1B]">
+                {editAppModal.reg_code} &middot; {editAppModal.univ_reg_no}
+              </div>
+              <div className="text-[#64748B]">
+                Event: {editAppModal.event_title} ({editAppModal.event_date})
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateApplication} className="space-y-4 text-sm">
+              <div>
+                <FieldLabel>Application Status</FieldLabel>
+                <ChoiceGroup
+                  id="od_edit_app_status"
+                  name="status"
+                  variant="segmented"
+                  layout="grid-3"
+                  value={editAppForm.status}
+                  onChange={(e) =>
+                    setEditAppForm((prev) => ({ ...prev, status: e.target.value }))
+                  }
+                  options={[
+                    { value: 'pending', label: 'Pending' },
+                    { value: 'approved', label: 'Approved' },
+                    { value: 'rejected', label: 'Rejected' }
+                  ]}
+                />
+              </div>
+
+              <ModernTextarea
+                id="od_edit_app_reason"
+                name="reason"
+                label="Volunteer Note / Reason"
+                hint="Optional"
+                rows={2}
+                placeholder="Class periods or reason submitted by volunteer..."
+                value={editAppForm.reason}
+                onChange={(e) =>
+                  setEditAppForm((prev) => ({ ...prev, reason: e.target.value }))
+                }
+              />
+
+              <ModernTextarea
+                id="od_edit_app_remarks"
+                name="admin_remarks"
+                label="Administrative Remarks"
+                hint="Optional"
+                rows={3}
+                placeholder="Verification or review remarks..."
+                value={editAppForm.admin_remarks}
+                onChange={(e) =>
+                  setEditAppForm((prev) => ({ ...prev, admin_remarks: e.target.value }))
+                }
+              />
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  disabled={savingEditApp}
+                  onClick={() => setEditAppModal(null)}
+                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEditApp}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {savingEditApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {savingEditApp ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

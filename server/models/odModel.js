@@ -303,6 +303,57 @@ class OdModel {
     );
   }
 
+  static async deleteWindow(windowId) {
+    const [result] = await db.query('DELETE FROM od_windows WHERE id = ?', [windowId]);
+    return result.affectedRows || 0;
+  }
+
+  static async findVolunteerEligibilityForWindow(eventId, windowId, volunteerId) {
+    const [rows] = await db.query(
+      `SELECT v.id AS volunteer_id, v.unit_number, u.name AS volunteer_name,
+              a.id AS attendance_id, a.verified AS attendance_verified,
+              app.id AS existing_application_id
+       FROM volunteers v
+       JOIN users u ON u.id = v.user_id
+       LEFT JOIN attendance a ON a.event_id = ? AND a.volunteer_id = v.id
+       LEFT JOIN od_applications app ON app.od_window_id = ? AND app.volunteer_id = v.id
+       WHERE v.id = ?
+       LIMIT 1`,
+      [eventId, windowId, volunteerId]
+    );
+    return rows[0] || null;
+  }
+
+  static async createAdminApplication({
+    windowId,
+    eventId,
+    volunteerId,
+    attendanceId,
+    reason,
+    status,
+    adminRemarks,
+    decidedBy
+  }) {
+    const isDecided = status === 'approved' || status === 'rejected';
+    const [res] = await db.query(
+      `INSERT INTO od_applications (
+         od_window_id, event_id, volunteer_id, attendance_id,
+         reason, status, admin_remarks, decided_by, decided_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${isDecided ? 'CURRENT_TIMESTAMP' : 'NULL'})`,
+      [
+        windowId,
+        eventId,
+        volunteerId,
+        attendanceId,
+        reason ? reason.trim() : null,
+        status,
+        adminRemarks ? adminRemarks.trim() : null,
+        isDecided ? decidedBy : null
+      ]
+    );
+    return res.insertId;
+  }
+
   static async listAdminApplications({ eventId = '', status = '', search = '' } = {}) {
     const where = [];
     const params = [];
@@ -380,6 +431,39 @@ class OdModel {
        SET status = ?, admin_remarks = ?, decided_by = ?, decided_at = CURRENT_TIMESTAMP
        WHERE id = ANY(?::int[])`,
       [status, adminRemarks ? adminRemarks.trim() : null, decidedBy, appIds]
+    );
+    return result.affectedRows || 0;
+  }
+
+  static async updateApplication(appId, { status, reason, adminRemarks, decidedBy }) {
+    const isDecided = status === 'approved' || status === 'rejected';
+    await db.query(
+      `UPDATE od_applications
+       SET status = ?,
+           reason = ?,
+           admin_remarks = ?,
+           decided_by = ?,
+           decided_at = ${isDecided ? 'CURRENT_TIMESTAMP' : 'NULL'}
+       WHERE id = ?`,
+      [
+        status,
+        reason != null && String(reason).trim() ? String(reason).trim() : null,
+        adminRemarks != null && String(adminRemarks).trim() ? String(adminRemarks).trim() : null,
+        isDecided ? decidedBy : null,
+        appId
+      ]
+    );
+  }
+
+  static async deleteApplication(appId) {
+    const [result] = await db.query('DELETE FROM od_applications WHERE id = ?', [appId]);
+    return result.affectedRows || 0;
+  }
+
+  static async deleteApplicationsBulk(appIds) {
+    const [result] = await db.query(
+      'DELETE FROM od_applications WHERE id = ANY(?::int[])',
+      [appIds]
     );
     return result.affectedRows || 0;
   }
