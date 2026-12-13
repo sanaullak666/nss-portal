@@ -308,6 +308,83 @@ exports.decideOdApplication = async (req, res) => {
   }
 };
 
+exports.decideBulkOdApplications = async (req, res) => {
+  const { application_ids: rawIds, decision, admin_remarks = '' } = req.body || {};
+
+  if (!['approved', 'rejected'].includes(decision)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Decision must be either "approved" or "rejected".'
+    });
+  }
+
+  if (!Array.isArray(rawIds) || rawIds.length === 0) {
+    return res.status(400).json({
+      success: false,
+      error: 'Select at least one OD application to update.'
+    });
+  }
+
+  const hasInvalidId = rawIds.some(
+    (id) => !['number', 'string'].includes(typeof id) || !Number.isInteger(Number(id)) || Number(id) <= 0
+  );
+  const normalizedIds = hasInvalidId
+    ? []
+    : Array.from(new Set(rawIds.map((id) => Number(id))));
+
+  if (hasInvalidId || normalizedIds.length === 0) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid OD application selection provided.'
+    });
+  }
+
+  if (normalizedIds.length > 500) {
+    return res.status(400).json({
+      success: false,
+      error: 'You can update at most 500 OD applications in one batch.'
+    });
+  }
+
+  try {
+    const updatedCount = await OdModel.decideApplicationsBulk(normalizedIds, {
+      status: decision,
+      adminRemarks: admin_remarks,
+      decidedBy: req.user.id
+    });
+
+    if (updatedCount === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'No matching OD applications found.'
+      });
+    }
+
+    const previewIds = normalizedIds.slice(0, 20).join(', ');
+    const suffix = normalizedIds.length > 20 ? `, ... (+${normalizedIds.length - 20} more)` : '';
+    await logAudit(
+      'OD_APPLICATION_BULK_DECISION',
+      req.user.username || req.user.email,
+      `Bulk ${decision.toUpperCase()} ${updatedCount} OD application(s) (IDs: ${previewIds}${suffix})`
+    );
+
+    return res.json({
+      success: true,
+      updatedCount,
+      decision,
+      message: `${updatedCount} OD application${updatedCount === 1 ? '' : 's'} ${
+        decision === 'approved' ? 'approved' : 'rejected'
+      } successfully.`
+    });
+  } catch (err) {
+    console.error('Bulk Decide OD Applications Error:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to save bulk OD application decision.'
+    });
+  }
+};
+
 exports.listVolunteerOpportunities = async (req, res) => {
   try {
     const volunteer = await VolunteerModel.findByUserId(req.user.id);

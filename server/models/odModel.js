@@ -374,6 +374,16 @@ class OdModel {
     );
   }
 
+  static async decideApplicationsBulk(appIds, { status, adminRemarks, decidedBy }) {
+    const [result] = await db.query(
+      `UPDATE od_applications
+       SET status = ?, admin_remarks = ?, decided_by = ?, decided_at = CURRENT_TIMESTAMP
+       WHERE id = ANY(?::int[])`,
+      [status, adminRemarks ? adminRemarks.trim() : null, decidedBy, appIds]
+    );
+    return result.affectedRows || 0;
+  }
+
   static async listVolunteerOpportunities(volunteerId, volunteerUnit = null) {
     const [rows] = await db.query(
       `SELECT w.*, e.title AS event_title, e.description AS event_description,

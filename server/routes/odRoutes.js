@@ -24,6 +24,12 @@ router.patch(
 );
 router.get('/admin/applications', requireRole('admin'), odController.listAdminApplications);
 router.patch(
+  '/admin/applications/bulk-decision',
+  requireRole('admin'),
+  csrfProtection,
+  odController.decideBulkOdApplications
+);
+router.patch(
   '/admin/applications/:id/decision',
   requireRole('admin'),
   csrfProtection,

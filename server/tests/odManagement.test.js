@@ -323,6 +323,32 @@ async function runTests() {
     );
     assert.strictEqual(rejectRes.result.statusCode, 200);
 
+    // Also test bulk decision workflow (approve & reject batch)
+    const bulkApproveRes = mockRes();
+    await odController.decideBulkOdApplications(
+      {
+        user: adminUser,
+        body: {
+          application_ids: [createdAppId],
+          decision: 'approved',
+          admin_remarks: 'Bulk approved in verification test.'
+        }
+      },
+      bulkApproveRes
+    );
+    assert.strictEqual(bulkApproveRes.result.statusCode, 200, 'Bulk OD approval must succeed');
+    assert.strictEqual(bulkApproveRes.result.body.updatedCount, 1);
+
+    const bulkInvalidRes = mockRes();
+    await odController.decideBulkOdApplications(
+      {
+        user: adminUser,
+        body: { application_ids: [], decision: 'approved' }
+      },
+      bulkInvalidRes
+    );
+    assert.strictEqual(bulkInvalidRes.result.statusCode, 400, 'Empty bulk selection must return 400');
+
     // Test scheduled window rejects early application
     const futureOpen = formatIstParts(new Date(Date.now() + 60 * 60 * 1000));
     const futureClose = formatIstParts(new Date(Date.now() + 3 * 60 * 60 * 1000));

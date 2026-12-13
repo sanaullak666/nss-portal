@@ -28,6 +28,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
+import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
 import ModernTextarea from '../../components/ui/ModernTextarea';
@@ -100,9 +101,10 @@ export default function AdminOdPage() {
   const [statusConfirm, setStatusConfirm] = useState(null);
   const [statusBusy, setStatusBusy] = useState(false);
 
-  const [decisionModal, setDecisionModal] = useState(null); // null | { app, decision }
+  const [decisionModal, setDecisionModal] = useState(null); // null | { apps, decision }
   const [decisionRemarks, setDecisionRemarks] = useState('');
   const [decidingBusy, setDecidingBusy] = useState(false);
+  const [selectedAppIds, setSelectedAppIds] = useState([]);
 
   const [error, setError] = useState('');
 
@@ -304,26 +306,48 @@ export default function AdminOdPage() {
     });
   };
 
-  const openDecisionDialog = (app, decision) => {
-    setDecisionRemarks(app.admin_remarks || '');
-    setDecisionModal({ app, decision });
+  const openDecisionDialog = (appsOrApp, decision) => {
+    const targetApps = Array.isArray(appsOrApp) ? appsOrApp : [appsOrApp];
+    if (targetApps.length === 0) return;
+    setDecisionRemarks(targetApps.length === 1 ? targetApps[0].admin_remarks || '' : '');
+    setDecisionModal({ apps: targetApps, decision });
   };
 
   const executeDecision = async (e) => {
     e.preventDefault();
-    if (!decisionModal) return;
+    if (!decisionModal || !decisionModal.apps?.length) return;
     setDecidingBusy(true);
     try {
-      await api.patch(`/od/admin/applications/${decisionModal.app.id}/decision`, {
-        decision: decisionModal.decision,
-        admin_remarks: decisionRemarks
-      });
-      toast.success(
-        `Application ${decisionModal.decision === 'approved' ? 'approved' : 'rejected'} for ${
-          decisionModal.app.volunteer_name
-        }.`,
-        decisionModal.decision === 'approved' ? 'OD Approved' : 'OD Rejected'
-      );
+      const targetApps = decisionModal.apps;
+      if (targetApps.length === 1) {
+        const singleApp = targetApps[0];
+        await api.patch(`/od/admin/applications/${singleApp.id}/decision`, {
+          decision: decisionModal.decision,
+          admin_remarks: decisionRemarks
+        });
+        toast.success(
+          `Application ${decisionModal.decision === 'approved' ? 'approved' : 'rejected'} for ${
+            singleApp.volunteer_name
+          }.`,
+          decisionModal.decision === 'approved' ? 'OD Approved' : 'OD Rejected'
+        );
+      } else {
+        const res = await api.patch('/od/admin/applications/bulk-decision', {
+          application_ids: targetApps.map((a) => a.id),
+          decision: decisionModal.decision,
+          admin_remarks: decisionRemarks
+        });
+        toast.success(
+          res.data?.message ||
+            `${targetApps.length} applications ${
+              decisionModal.decision === 'approved' ? 'approved' : 'rejected'
+            }.`,
+          decisionModal.decision === 'approved' ? 'Bulk OD Approved' : 'Bulk OD Rejected'
+        );
+      }
+
+      const decidedIdSet = new Set(targetApps.map((a) => a.id));
+      setSelectedAppIds((prev) => prev.filter((id) => !decidedIdSet.has(id)));
       setDecisionModal(null);
       await Promise.all([loadApplications(), loadWindows({ silent: true })]);
     } catch (err) {
@@ -332,6 +356,54 @@ export default function AdminOdPage() {
       setDecidingBusy(false);
     }
   };
+
+  useEffect(() => {
+    const visibleSet = new Set(applications.map((a) => a.id));
+    setSelectedAppIds((prev) => {
+      const pruned = prev.filter((id) => visibleSet.has(id));
+      return pruned.length === prev.length ? prev : pruned;
+    });
+  }, [applications]);
+
+  const selectedIdSet = useMemo(() => new Set(selectedAppIds), [selectedAppIds]);
+  const allVisibleIds = useMemo(() => applications.map((a) => a.id), [applications]);
+  const pendingVisibleIds = useMemo(
+    () => applications.filter((a) => a.status === 'pending').map((a) => a.id),
+    [applications]
+  );
+  const selectedApps = useMemo(
+    () => applications.filter((a) => selectedIdSet.has(a.id)),
+    [applications, selectedIdSet]
+  );
+  const allVisibleSelected =
+    allVisibleIds.length > 0 && allVisibleIds.every((id) => selectedIdSet.has(id));
+
+  const toggleAppSelection = (appId) => {
+    setSelectedAppIds((prev) =>
+      prev.includes(appId) ? prev.filter((id) => id !== appId) : [...prev, appId]
+    );
+  };
+
+  const toggleIdsSelection = (ids) => {
+    if (!ids.length) return;
+    setSelectedAppIds((prev) => {
+      const prevSet = new Set(prev);
+      const everySelected = ids.every((id) => prevSet.has(id));
+      if (everySelected) {
+        const removeSet = new Set(ids);
+        return prev.filter((id) => !removeSet.has(id));
+      }
+      const next = [...prev];
+      for (const id of ids) {
+        if (!prevSet.has(id)) next.push(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleAllVisibleSelection = () => toggleIdsSelection(allVisibleIds);
+  const selectPendingVisible = () => setSelectedAppIds(pendingVisibleIds);
+  const clearAppSelection = () => setSelectedAppIds([]);
 
   // Group applications by existing event_id for Section 7 ("Display all OD applications grouped by their existing event")
   const groupedApplications = useMemo(() => {
@@ -610,9 +682,66 @@ export default function AdminOdPage() {
             </div>
           </div>
 
+          {/* Bulk / Group Selection Toolbar */}
+          {!loadingApps && applications.length > 0 && (
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <ModernCheckbox
+                  id="od_select_all_visible"
+                  name="select_all_visible"
+                  checked={allVisibleSelected}
+                  onChange={toggleAllVisibleSelection}
+                  label={`Select All Applied (${applications.length})`}
+                />
+
+                {pendingVisibleIds.length > 0 && pendingVisibleIds.length < applications.length && (
+                  <button
+                    type="button"
+                    onClick={selectPendingVisible}
+                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-[#B45309] border border-amber-200 text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Select Pending ({pendingVisibleIds.length})
+                  </button>
+                )}
+
+                {selectedAppIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAppSelection}
+                    className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Clear Selection
+                  </button>
+                )}
+              </div>
+
+              {selectedApps.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] text-xs font-semibold tabular-nums">
+                    {selectedApps.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openDecisionDialog(selectedApps, 'approved')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve Selected ({selectedApps.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDecisionDialog(selectedApps, 'rejected')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    <XCircle className="w-3.5 h-3.5" /> Reject Selected ({selectedApps.length})
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {loadingApps ? (
             <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
-              <TableSkeleton rows={5} columns={5} />
+              <TableSkeleton rows={5} columns={6} />
             </div>
           ) : groupedApplications.length === 0 ? (
             <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
@@ -632,56 +761,110 @@ export default function AdminOdPage() {
             </div>
           ) : (
             <div className="space-y-5">
-              {groupedApplications.map((group) => (
+              {groupedApplications.map((group) => {
+                const groupIds = group.items.map((item) => item.id);
+                const groupSelectedApps = group.items.filter((item) => selectedIdSet.has(item.id));
+                const allGroupSelected =
+                  groupIds.length > 0 && groupSelectedApps.length === groupIds.length;
+
+                return (
                 <div
                   key={group.event_id}
                   className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden"
                 >
                   {/* Group Header tied strictly to existing Event */}
-                  <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-[#172033]">
-                          {group.event_title}
-                        </h3>
-                        <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
-                          {group.event_unit_number || 'ALL UNITS'}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                            WINDOW_STATUS_STYLES[group.effective_window_status] ||
-                            WINDOW_STATUS_STYLES.closed
-                          }`}
-                        >
-                          Window: {group.effective_window_status.replace('_', ' ')}
-                        </span>
-                      </div>
-                      <div className="text-xs text-[#64748B] mt-1 flex flex-wrap gap-3 tabular-nums">
-                        <span>{group.event_date}</span>
-                        <span>&middot; {group.event_venue}</span>
-                        <span>&middot; Deadline: {group.closing_display}</span>
+                  <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <ModernCheckbox
+                        id={`od_select_group_${group.event_id}`}
+                        name={`select_group_${group.event_id}`}
+                        checked={allGroupSelected}
+                        onChange={() => toggleIdsSelection(groupIds)}
+                        ariaLabel={`Select all applications for ${group.event_title}`}
+                        className="mt-0.5"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-semibold text-[#172033]">
+                            {group.event_title}
+                          </h3>
+                          <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
+                            {group.event_unit_number || 'ALL UNITS'}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                              WINDOW_STATUS_STYLES[group.effective_window_status] ||
+                              WINDOW_STATUS_STYLES.closed
+                            }`}
+                          >
+                            Window: {group.effective_window_status.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#64748B] mt-1 flex flex-wrap gap-3 tabular-nums">
+                          <span>{group.event_date}</span>
+                          <span>&middot; {group.event_venue}</span>
+                          <span>&middot; Deadline: {group.closing_display}</span>
+                        </div>
                       </div>
                     </div>
 
-                    <span className="text-xs font-mono font-semibold text-[#475569] tabular-nums">
-                      {group.items.length} application{group.items.length === 1 ? '' : 's'}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {groupSelectedApps.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openDecisionDialog(groupSelectedApps, 'approved')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Approve ({groupSelectedApps.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openDecisionDialog(groupSelectedApps, 'rejected')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Reject ({groupSelectedApps.length})
+                          </button>
+                        </>
+                      )}
+                      <span className="text-xs font-mono font-semibold text-[#475569] tabular-nums">
+                        {groupSelectedApps.length > 0 ? `${groupSelectedApps.length}/` : ''}
+                        {group.items.length} application{group.items.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Mobile View */}
                   <div className="md:hidden divide-y divide-[#E2E8F0]">
-                    {group.items.map((app) => (
-                      <div key={app.id} className="p-4 space-y-3">
+                    {group.items.map((app) => {
+                      const isSelected = selectedIdSet.has(app.id);
+                      return (
+                      <div
+                        key={app.id}
+                        className={`p-4 space-y-3 transition-colors ${
+                          isSelected ? 'bg-[#FEF2F2]/60' : ''
+                        }`}
+                      >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="font-semibold text-sm text-[#172033]">
-                              {app.volunteer_name}
-                            </div>
-                            <div className="text-xs font-mono text-[#991B1B] mt-0.5">
-                              {app.reg_code} &middot; {app.univ_reg_no}
-                            </div>
-                            <div className="text-xs text-[#64748B]">
-                              {app.volunteer_unit} &middot; {app.department}
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <ModernCheckbox
+                              id={`od_app_mob_${app.id}`}
+                              name={`select_app_mob_${app.id}`}
+                              checked={isSelected}
+                              onChange={() => toggleAppSelection(app.id)}
+                              ariaLabel={`Select ${app.volunteer_name}`}
+                              className="mt-0.5"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-sm text-[#172033]">
+                                {app.volunteer_name}
+                              </div>
+                              <div className="text-xs font-mono text-[#991B1B] mt-0.5">
+                                {app.reg_code} &middot; {app.univ_reg_no}
+                              </div>
+                              <div className="text-xs text-[#64748B]">
+                                {app.volunteer_unit} &middot; {app.department}
+                              </div>
                             </div>
                           </div>
                           <span
@@ -742,7 +925,8 @@ export default function AdminOdPage() {
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Desktop Table */}
@@ -750,6 +934,15 @@ export default function AdminOdPage() {
                     <table className="w-full text-left text-sm border-collapse">
                       <thead>
                         <tr className="bg-white border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                          <th className="py-3 pl-4 pr-2 w-10">
+                            <ModernCheckbox
+                              id={`od_select_tbl_${group.event_id}`}
+                              name={`select_tbl_${group.event_id}`}
+                              checked={allGroupSelected}
+                              onChange={() => toggleIdsSelection(groupIds)}
+                              ariaLabel={`Select all rows in ${group.event_title}`}
+                            />
+                          </th>
                           <th className="py-3 px-4">Volunteer</th>
                           <th className="py-3 px-4">Unit &amp; Dept</th>
                           <th className="py-3 px-4">Attendance &amp; Applied</th>
@@ -758,8 +951,25 @@ export default function AdminOdPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E2E8F0]">
-                        {group.items.map((app) => (
-                          <tr key={app.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        {group.items.map((app) => {
+                          const isSelected = selectedIdSet.has(app.id);
+                          return (
+                          <tr
+                            key={app.id}
+                            className={`transition-colors ${
+                              isSelected ? 'bg-[#FEF2F2]/60' : 'hover:bg-[#F8FAFC]'
+                            }`}
+                          >
+                            <td className="py-3.5 pl-4 pr-2 align-top">
+                              <ModernCheckbox
+                                id={`od_app_tbl_${app.id}`}
+                                name={`select_app_tbl_${app.id}`}
+                                checked={isSelected}
+                                onChange={() => toggleAppSelection(app.id)}
+                                ariaLabel={`Select ${app.volunteer_name}`}
+                                className="mt-0.5"
+                              />
+                            </td>
                             <td className="py-3.5 px-4">
                               <div className="font-semibold text-[#172033]">
                                 {app.volunteer_name}
@@ -836,12 +1046,14 @@ export default function AdminOdPage() {
                               </button>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -1100,7 +1312,7 @@ export default function AdminOdPage() {
         </div>
       )}
 
-      {/* ADMIN DECISION MODAL (Approve / Reject + Remarks) */}
+      {/* ADMIN DECISION MODAL (Single or Group Approve / Reject + Remarks) */}
       {decisionModal && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
@@ -1112,7 +1324,11 @@ export default function AdminOdPage() {
           >
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-base font-bold text-[#172033]">
-                {decisionModal.decision === 'approved'
+                {decisionModal.apps.length > 1
+                  ? decisionModal.decision === 'approved'
+                    ? `Approve ${decisionModal.apps.length} OD Applications`
+                    : `Reject ${decisionModal.apps.length} OD Applications`
+                  : decisionModal.decision === 'approved'
                   ? 'Approve OD Application'
                   : 'Reject OD Application'}
               </h2>
@@ -1126,24 +1342,66 @@ export default function AdminOdPage() {
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
-              <div className="font-semibold text-[#172033]">{decisionModal.app.volunteer_name}</div>
-              <div className="font-mono text-[#991B1B]">
-                {decisionModal.app.reg_code} &middot; {decisionModal.app.univ_reg_no}
+            {decisionModal.apps.length === 1 ? (
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
+                <div className="font-semibold text-[#172033]">
+                  {decisionModal.apps[0].volunteer_name}
+                </div>
+                <div className="font-mono text-[#991B1B]">
+                  {decisionModal.apps[0].reg_code} &middot; {decisionModal.apps[0].univ_reg_no}
+                </div>
+                <div className="text-[#64748B]">
+                  Event: {decisionModal.apps[0].event_title} ({decisionModal.apps[0].event_date})
+                </div>
               </div>
-              <div className="text-[#64748B]">
-                Event: {decisionModal.app.event_title} ({decisionModal.app.event_date})
+            ) : (
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-[#172033]">
+                    {decisionModal.apps.length} selected applications
+                  </span>
+                  <span className="text-[#64748B] tabular-nums">
+                    {decisionModal.apps.filter((a) => a.status === 'pending').length} pending
+                    {decisionModal.apps.some((a) => a.status !== 'pending')
+                      ? ` · ${decisionModal.apps.filter((a) => a.status !== 'pending').length} already decided`
+                      : ''}
+                  </span>
+                </div>
+                <div className="max-h-32 overflow-y-auto divide-y divide-[#E2E8F0] bg-white rounded-lg border border-[#E2E8F0]">
+                  {decisionModal.apps.map((app) => (
+                    <div
+                      key={app.id}
+                      className="px-2.5 py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="font-medium text-[#172033] truncate">
+                        {app.volunteer_name}{' '}
+                        <span className="font-mono text-[#64748B]">({app.reg_code})</span>
+                      </span>
+                      <span className="text-[11px] capitalize text-[#64748B] shrink-0">
+                        {app.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <form onSubmit={executeDecision} className="space-y-4">
               <ModernTextarea
                 id="od_admin_remarks"
                 name="admin_remarks"
-                label="Administrative Remarks"
+                label={
+                  decisionModal.apps.length > 1
+                    ? 'Shared Administrative Remarks'
+                    : 'Administrative Remarks'
+                }
                 hint="Optional"
                 rows={3}
-                placeholder="Add remarks for academic/department verification or rejection reason..."
+                placeholder={
+                  decisionModal.apps.length > 1
+                    ? 'Optional remarks applied to all selected volunteers in this batch...'
+                    : 'Add remarks for academic/department verification or rejection reason...'
+                }
                 value={decisionRemarks}
                 onChange={(e) => setDecisionRemarks(e.target.value)}
               />
@@ -1167,7 +1425,13 @@ export default function AdminOdPage() {
                   }`}
                 >
                   {decidingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {decisionModal.decision === 'approved' ? 'Confirm Approval' : 'Confirm Rejection'}
+                  {decisionModal.apps.length > 1
+                    ? decisionModal.decision === 'approved'
+                      ? `Confirm Bulk Approval (${decisionModal.apps.length})`
+                      : `Confirm Bulk Rejection (${decisionModal.apps.length})`
+                    : decisionModal.decision === 'approved'
+                    ? 'Confirm Approval'
+                    : 'Confirm Rejection'}
                 </button>
               </div>
             </form>
