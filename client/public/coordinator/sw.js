@@ -1,12 +1,12 @@
 const CACHE_PREFIX = 'pu-nss-coordinator-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const OFFLINE_URL = '/coordinator/offline.html';
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
   '/coordinator/manifest.webmanifest',
-  '/pwa-icons/coordinator-192.png',
-  '/pwa-icons/coordinator-512.png',
+  '/pwa-icons/unit-leader-192.png',
+  '/pwa-icons/unit-leader-512.png',
   '/images/nsslogo.jpg',
   '/images/pondilogo.png'
 ];

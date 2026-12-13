@@ -132,7 +132,7 @@ const PWA_APP_HEAD = {
   coordinator: {
     manifest: '/coordinator/manifest.webmanifest',
     themeColor: '#15803D',
-    icon: '/pwa-icons/coordinator-192.png',
+    icon: '/pwa-icons/unit-leader-192.png',
     title: 'PU NSS Unit Leader - Pondicherry University'
   },
   admin: {
@@ -162,6 +162,8 @@ if (fs.existsSync(clientDistPath)) {
           res.setHeader('Cache-Control', 'no-cache');
         } else if (filePath.endsWith('sw.js') || filePath.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        } else if (filePath.includes('pwa-icons')) {
+          res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
         }
       }
     })
