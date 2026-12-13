@@ -2,6 +2,7 @@ const QRCode = require('qrcode');
 const db = require('../config/database');
 const EventModel = require('../models/eventModel');
 const VolunteerModel = require('../models/volunteerModel');
+const AttendanceReportModel = require('../models/attendanceReportModel');
 const { generateLiveToken, verifyLiveToken } = require('../utils/qrToken');
 const { exportEventAttendanceToExcel } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
@@ -400,9 +401,27 @@ exports.listMyAttendance = async (req, res) => {
       [volunteer.id]
     );
 
+    const report = await AttendanceReportModel.buildReport(
+      {
+        scopedUnit: volunteer.unit_number,
+        singleVolunteerScopeId: volunteer.id,
+        volunteerId: volunteer.id
+      },
+      { includeHistory: true }
+    );
+    const vRow = report.volunteerReports[0] || {};
+
     return res.json({
       success: true,
       totalHours: parseFloat(volunteer.total_hours || 0),
+      attendanceSummary: {
+        totalEvents: vRow.totalEvents || 0,
+        attendedEvents: vRow.attendedEvents || 0,
+        missedEvents: vRow.missedEvents || 0,
+        notMarkedEvents: vRow.notMarkedEvents || 0,
+        attendancePercentage: vRow.attendancePercentage || 0,
+        hasAttendanceData: Boolean(vRow.hasAttendanceData)
+      },
       records
     });
   } catch (err) {

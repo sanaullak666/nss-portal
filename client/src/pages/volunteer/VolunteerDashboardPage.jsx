@@ -1,9 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CalendarDays, CheckCircle2, Clock, Compass, FileCheck2, Megaphone, QrCode, Send } from 'lucide-react';
+import {
+  Award,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Compass,
+  FileCheck2,
+  Megaphone,
+  Percent,
+  QrCode,
+  RotateCcw,
+  Send,
+  TrendingUp,
+  XCircle
+} from 'lucide-react';
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
+import { CircularGauge, getAttendanceTone } from '../../components/AttendanceReportSection';
+import ModernDatePicker from '../../components/ui/ModernDatePicker';
+import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
@@ -15,28 +43,43 @@ export default function VolunteerDashboardPage() {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [applyingWindowId, setApplyingWindowId] = useState(null);
+  const [attFilters, setAttFilters] = useState({
+    academicYear: '',
+    startDate: '',
+    endDate: ''
+  });
 
-  const loadDashboard = useCallback(({ silent = false } = {}) => {
-    return Promise.all([
-      api
-        .get('/dashboard/volunteer', { background: silent })
-        .then((res) => setData(res.data))
-        .catch(() => {})
-        .finally(() => {
-          if (!silent) setLoading(false);
-        }),
-      api
-        .get('/volunteer/recommendations', { background: silent })
-        .then((res) => setRecommendations(res.data?.recommendations || []))
-        .catch(() => {})
-    ]);
-  }, []);
+  const loadDashboard = useCallback(
+    ({ silent = false, filters = attFilters } = {}) => {
+      return Promise.all([
+        api
+          .get('/dashboard/volunteer', {
+            params: {
+              academicYear: filters.academicYear || undefined,
+              startDate: filters.startDate || undefined,
+              endDate: filters.endDate || undefined
+            },
+            background: silent
+          })
+          .then((res) => setData(res.data))
+          .catch(() => {})
+          .finally(() => {
+            if (!silent) setLoading(false);
+          }),
+        api
+          .get('/volunteer/recommendations', { background: silent })
+          .then((res) => setRecommendations(res.data?.recommendations || []))
+          .catch(() => {})
+      ]);
+    },
+    [attFilters]
+  );
 
   useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+    loadDashboard({ filters: attFilters });
+  }, [loadDashboard, attFilters]);
 
-  useAutoRefresh(() => loadDashboard({ silent: true }));
+  useAutoRefresh(() => loadDashboard({ silent: true, filters: attFilters }));
 
   if (loading) {
     return <DashboardSkeleton variant="volunteer" />;
@@ -46,6 +89,23 @@ export default function VolunteerDashboardPage() {
   const requiredHours = data?.requiredHours || 120;
   const totalHours = vol.total_hours || 0;
   const pct = Math.min(100, Math.round((totalHours / requiredHours) * 100));
+
+  const attReport = data?.attendanceReport || {
+    totalEvents: 0,
+    attendedEvents: 0,
+    missedEvents: 0,
+    notMarkedEvents: 0,
+    attendancePercentage: 0,
+    hasAttendanceData: false,
+    eventHistory: [],
+    attendanceTrend: [],
+    academicYearBreakdown: [],
+    availableAcademicYears: []
+  };
+  const attTone = getAttendanceTone(attReport.attendancePercentage, attReport.hasAttendanceData);
+  const hasAttFilters = Boolean(
+    attFilters.academicYear || attFilters.startDate || attFilters.endDate
+  );
 
   const openOdWindows = data?.odSummary?.eligibleOpenWindows || [];
   const submittedOdApps = data?.odSummary?.myApplications || [];
@@ -72,13 +132,22 @@ export default function VolunteerDashboardPage() {
         badges={[
           ...(vol.unit_number ? [{ label: vol.unit_number }] : []),
           ...(vol.reg_code ? [{ label: vol.reg_code }] : []),
+          {
+            label: attReport.hasAttendanceData
+              ? `${attReport.attendancePercentage}% Attendance`
+              : 'Attendance: No Data',
+            tone:
+              attReport.hasAttendanceData && attReport.attendancePercentage >= 75
+                ? 'success'
+                : 'neutral'
+          },
           { label: `${totalHours} / ${requiredHours} Hrs`, tone: pct >= 100 ? 'success' : 'neutral' }
         ]}
         title={`Welcome, ${vol.name || 'NSS Volunteer'}`}
         subtitle={
           vol.department
-            ? `${vol.department}${vol.year_of_study ? ` (${vol.year_of_study})` : ''} · Track verified service hours, live events, and certificates.`
-            : 'Track verified service hours, live events, and certificates.'
+            ? `${vol.department}${vol.year_of_study ? ` (${vol.year_of_study})` : ''} · Track event attendance percentage, live events, OD applications, and certificates.`
+            : 'Track event attendance percentage, live events, OD applications, and certificates.'
         }
         actions={
           <>
@@ -99,51 +168,279 @@ export default function VolunteerDashboardPage() {
         }
       />
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Percentage Attendance Report Filters */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
+              <ClipboardCheck className="w-3.5 h-3.5" /> My Attendance Report
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-[#172033]">
+              Event Attendance Summary (Percentage-Based)
+            </h2>
+          </div>
+          {hasAttFilters && (
+            <button
+              type="button"
+              onClick={() => setAttFilters({ academicYear: '', startDate: '', endDate: '' })}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <ModernSelect
+            highlightActive
+            value={attFilters.academicYear}
+            onChange={(e) =>
+              setAttFilters((prev) => ({ ...prev, academicYear: e.target.value }))
+            }
+            options={[
+              { value: '', label: 'All Academic Years' },
+              ...(attReport.availableAcademicYears || []).map((ay) => ({
+                value: ay,
+                label: `Academic Year ${ay}`
+              }))
+            ]}
+          />
+          <ModernDatePicker
+            id="vol_att_start"
+            name="startDate"
+            label="From Date (Optional)"
+            minDate="2020-01-01"
+            value={attFilters.startDate}
+            onChange={(e) => setAttFilters((prev) => ({ ...prev, startDate: e.target.value }))}
+          />
+          <ModernDatePicker
+            id="vol_att_end"
+            name="endDate"
+            label="To Date (Optional)"
+            minDate="2020-01-01"
+            value={attFilters.endDate}
+            onChange={(e) => setAttFilters((prev) => ({ ...prev, endDate: e.target.value }))}
+          />
+        </div>
+      </div>
+
+      {/* 4 Primary Percentage Attendance KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label="Verified Service Hours"
-          value={`${totalHours} hrs`}
-          subtext={`Target: ${requiredHours} hours (${pct}%)`}
-          icon={Clock}
-          tone={pct >= 100 ? 'emerald' : 'navy'}
-        />
-        <StatCard
-          label="Upcoming Unit Events"
-          value={(data?.upcomingEvents || []).length}
-          subtext="Scheduled & live events"
+          label="Total Events Conducted"
+          value={attReport.totalEvents}
+          subtext="Finalized eligible unit events"
           icon={CalendarDays}
           tone="navy"
         />
         <StatCard
-          label="Certificates Earned"
-          value={(data?.certificates || []).length}
-          subtext="Event & completion records"
-          icon={Award}
+          label="Events Attended"
+          value={attReport.attendedEvents}
+          subtext="Marked PRESENT"
+          icon={CheckCircle2}
           tone="emerald"
         />
-      </div>
-
-      {/* Hours Progress Card */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
-              <Clock className="w-4 h-4" strokeWidth={1.5} /> NSS Service Hours Progress
+        <StatCard
+          label="Events Missed"
+          value={attReport.missedEvents}
+          subtext="Finalized ABSENT"
+          icon={XCircle}
+          tone="crimson"
+        />
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
+            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
+              {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
             </div>
-            <div className="text-2xl font-bold tabular-nums text-[#0F1F5C] mt-1">
-              {totalHours} / {requiredHours} Hours{' '}
-              <span className="text-sm font-mono text-[#64748B]">({pct}%)</span>
+            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+              {attReport.attendedEvents} / {attReport.totalEvents} events
             </div>
           </div>
-        </div>
-        <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-[width] duration-300 ${
-              pct >= 100 ? 'bg-[#16A34A]' : 'bg-[#0F1F5C]'
-            }`}
-            style={{ width: `${pct}%` }}
+          <CircularGauge
+            percentage={attReport.attendancePercentage}
+            hasData={attReport.hasAttendanceData}
+            size={64}
           />
+        </div>
+      </div>
+
+      {/* Attendance Progress Bar & Service Hours Snapshot */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
+              <Percent className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Attendance Percentage Progress
+            </div>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
+            >
+              {attTone.label}
+            </span>
+          </div>
+          <div className="text-2xl font-bold tabular-nums text-[#172033]">
+            {attReport.hasAttendanceData
+              ? `${attReport.attendancePercentage}% (${attReport.attendedEvents} of ${attReport.totalEvents} events)`
+              : 'No attendance data yet'}
+          </div>
+          <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-[width] duration-300 ${attTone.bar}`}
+              style={{
+                width: `${attReport.hasAttendanceData ? attReport.attendancePercentage : 0}%`
+              }}
+            />
+          </div>
+          {attReport.notMarkedEvents > 0 && (
+            <div className="text-xs text-[#D97706]">
+              {attReport.notMarkedEvents} open/unmarked event
+              {attReport.notMarkedEvents === 1 ? '' : 's'} excluded until attendance is finalized.
+            </div>
+          )}
+        </div>
+
+        {/* Preserved Service Hours Progress Card (Secondary Credit Info) */}
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
+              <Clock className="w-4 h-4" strokeWidth={1.5} /> Verified Service Hours (Certificate Target)
+            </div>
+            <span className="text-xs font-mono text-[#64748B]">Target: {requiredHours} hrs</span>
+          </div>
+          <div className="text-2xl font-bold tabular-nums text-[#0F1F5C]">
+            {totalHours} / {requiredHours} Hours{' '}
+            <span className="text-sm font-mono text-[#64748B]">({pct}%)</span>
+          </div>
+          <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-[width] duration-300 ${
+                pct >= 100 ? 'bg-[#16A34A]' : 'bg-[#0F1F5C]'
+              }`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Attendance Percentage Chart + Academic-Year-Wise Report */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
+          <div className="mb-4">
+            <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[#991B1B]" /> Attendance Trend Chart
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Your attendance outcome across finalized events (100% = Present, 0% = Absent)
+            </p>
+          </div>
+          <div className="h-56">
+            {(attReport.attendanceTrend || []).length === 0 ? (
+              <EmptyState
+                icon={TrendingUp}
+                title="No Chart Data Yet"
+                description="Your chronological attendance trend will appear after finalized events."
+                className="h-full py-4"
+              />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={attReport.attendanceTrend}>
+                  <CartesianGrid vertical={false} stroke="#E5E7EB" />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 11, fill: '#64748B' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    unit="%"
+                    tick={{ fontSize: 12, fill: '#64748B' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(val, _name, item) => [
+                      val === 100 ? 'Present (100%)' : 'Absent (0%)',
+                      item.payload.title
+                    ]}
+                    labelFormatter={(label, payload) =>
+                      payload?.[0]?.payload?.event_date || label
+                    }
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Line
+                    type="monotone"
+                    dataKey="attendancePercentage"
+                    name="Attendance Status %"
+                    stroke="#0F1F5C"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: '#991B1B', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {/* Academic-Year-Wise Attendance Report */}
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#172033] text-base">
+            Academic-Year-Wise Attendance Report
+          </div>
+          {(attReport.academicYearBreakdown || []).length === 0 ? (
+            <EmptyState
+              icon={CalendarDays}
+              title="No Academic Year Data"
+              description="Yearly percentage breakdown appears once events are conducted."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                    <th className="py-3 px-4">Academic Year</th>
+                    <th className="py-3 px-4 text-center">Events</th>
+                    <th className="py-3 px-4 text-center">Attended</th>
+                    <th className="py-3 px-4 text-center">Missed</th>
+                    <th className="py-3 px-4 text-right">Attendance %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {attReport.academicYearBreakdown.map((row) => {
+                    const rowTone = getAttendanceTone(row.attendancePercentage, row.hasAttendanceData);
+                    return (
+                      <tr key={row.academicYear} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="py-3 px-4 font-mono font-semibold text-[#0F1F5C]">
+                          {row.academicYear}
+                        </td>
+                        <td className="py-3 px-4 text-center font-mono tabular-nums">
+                          {row.totalEvents}
+                        </td>
+                        <td className="py-3 px-4 text-center font-mono font-semibold tabular-nums text-[#15803D]">
+                          {row.attended}
+                        </td>
+                        <td className="py-3 px-4 text-center font-mono font-semibold tabular-nums text-[#DC2626]">
+                          {row.missed}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}
+                          >
+                            {row.hasAttendanceData ? `${row.attendancePercentage}%` : 'No data'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
@@ -299,34 +596,52 @@ export default function VolunteerDashboardPage() {
         </div>
       </div>
 
-      {/* Attendance History */}
+      {/* Event-Wise Attendance History */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
-          Recent Attendance History
+        <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+          <div className="font-semibold text-[#0F172A] text-base">
+            Event-Wise Attendance History ({(attReport.eventHistory || []).length})
+          </div>
+          <span className="text-xs text-[#64748B]">
+            Present / Absent counts are based on finalized events only
+          </span>
         </div>
         <div className="divide-y divide-[#E2E8F0] text-sm">
-          {(data?.attendanceHistory || []).length === 0 ? (
-            <EmptyState icon={QrCode} title="No Attendance History Yet" description="Check in at approved live events to log verified service hours." />
+          {(attReport.eventHistory || []).length === 0 ? (
+            <EmptyState
+              icon={QrCode}
+              title="No Attendance History Yet"
+              description="Eligible unit events and your Present/Absent/Not Marked attendance records will appear here."
+            />
           ) : (
-            data.attendanceHistory.map((att) => (
-              <div key={att.id} className="px-6 py-3.5 flex items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors">
-                <div>
-                  <div className="font-semibold text-[#0F172A]">{att.title}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums">
-                    {String(att.event_date).slice(0, 10)} &middot; {att.hours_credit} hrs ({att.method})
-                  </div>
-                </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                    att.verified
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-amber-50 border-amber-200 text-amber-800'
-                  }`}
+            attReport.eventHistory.map((ev) => {
+              const badge =
+                ev.attendanceStatus === 'present'
+                  ? { label: 'Present', cls: 'bg-emerald-50 border-emerald-200 text-[#15803D]' }
+                  : ev.attendanceStatus === 'absent'
+                  ? { label: 'Absent', cls: 'bg-red-50 border-red-200 text-[#DC2626]' }
+                  : { label: 'Not Marked', cls: 'bg-amber-50 border-amber-200 text-[#D97706]' };
+              return (
+                <div
+                  key={ev.event_id}
+                  className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors"
                 >
-                  {att.verified ? 'Verified' : 'Unverified'}
-                </span>
-              </div>
-            ))
+                  <div>
+                    <div className="font-semibold text-[#0F172A]">{ev.title}</div>
+                    <div className="text-xs text-[#64748B] font-mono tabular-nums mt-0.5">
+                      {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot;{' '}
+                      {ev.academicYear}
+                      {ev.method ? ` · ${ev.method.toUpperCase()}` : ''}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}
+                  >
+                    {badge.label}
+                  </span>
+                </div>
+              );
+            })
           )}
         </div>
       </div>

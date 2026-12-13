@@ -4,6 +4,7 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
+import AttendanceReportSection from '../../components/AttendanceReportSection';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 
 export default function CoordinatorDashboardPage() {
@@ -118,6 +119,13 @@ export default function CoordinatorDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Unit-Scoped Percentage-Based Attendance Analytics */}
+      <AttendanceReportSection
+        initialReport={data?.attendanceReport || null}
+        isCoordinator
+        scopedUnit={data?.unit || user?.unit_number}
+      />
 
       <AnalyticsCharts data={data} />
     </div>

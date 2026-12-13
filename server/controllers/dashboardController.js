@@ -3,6 +3,7 @@ const AuditModel = require('../models/auditModel');
 const SettingsModel = require('../models/settingsModel');
 const VolunteerModel = require('../models/volunteerModel');
 const OdModel = require('../models/odModel');
+const AttendanceReportModel = require('../models/attendanceReportModel');
 const { UNITS } = require('../config/constants');
 const {
   exportVolunteerHoursToExcel,
@@ -125,13 +126,49 @@ async function buildAnalyticsPayload(scopedUnit = null) {
   };
 }
 
+function parseAttendanceFilters(req) {
+  const q = req.query || {};
+  return {
+    scopedUnit: req.scopedUnit || null,
+    unit: req.scopedUnit ? req.scopedUnit : q.unit || '',
+    academicYear: q.academicYear || '',
+    eventId: q.eventId || '',
+    volunteerId: q.volunteerId || '',
+    search: q.search || '',
+    startDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.startDate || '')) ? q.startDate : '',
+    endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.endDate || '')) ? q.endDate : ''
+  };
+}
+
+exports.getAttendanceReport = async (req, res) => {
+  try {
+    const filters = parseAttendanceFilters(req);
+    const report = await AttendanceReportModel.buildReport(filters, {
+      includeHistory: Boolean(filters.volunteerId)
+    });
+    return res.json({
+      success: true,
+      scopedUnit: req.scopedUnit || null,
+      ...report
+    });
+  } catch (err) {
+    console.error('Get Attendance Report Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load attendance report.' });
+  }
+};
+
 exports.getAdminDashboard = async (req, res) => {
   try {
-    const analytics = await buildAnalyticsPayload(null);
-    const recentAuditLogs = await AuditModel.getRecentLogs(15);
-    const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations();
-    const requiredHours = parseFloat(await SettingsModel.getSetting('required_hours', '120')) || 120;
-    const odSummary = await OdModel.getAdminSummaryStats();
+    const [analytics, recentAuditLogs, acceptingRegistrations, rawRequiredHours, odSummary, attendanceReport] =
+      await Promise.all([
+        buildAnalyticsPayload(null),
+        AuditModel.getRecentLogs(15),
+        SettingsModel.isAcceptingRegistrations(),
+        SettingsModel.getSetting('required_hours', '120'),
+        OdModel.getAdminSummaryStats(),
+        AttendanceReportModel.buildReport(parseAttendanceFilters(req))
+      ]);
+    const requiredHours = parseFloat(rawRequiredHours) || 120;
 
     return res.json({
       success: true,
@@ -139,7 +176,8 @@ exports.getAdminDashboard = async (req, res) => {
       recentAuditLogs,
       acceptingRegistrations,
       requiredHours,
-      odSummary
+      odSummary,
+      attendanceReport
     });
   } catch (err) {
     console.error('Admin Dashboard Error:', err);
@@ -149,16 +187,21 @@ exports.getAdminDashboard = async (req, res) => {
 
 exports.getCoordinatorDashboard = async (req, res) => {
   try {
-    const analytics = await buildAnalyticsPayload(req.scopedUnit);
-    const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations();
-    const requiredHours = parseFloat(await SettingsModel.getSetting('required_hours', '120')) || 120;
+    const [analytics, acceptingRegistrations, rawRequiredHours, attendanceReport] = await Promise.all([
+      buildAnalyticsPayload(req.scopedUnit),
+      SettingsModel.isAcceptingRegistrations(),
+      SettingsModel.getSetting('required_hours', '120'),
+      AttendanceReportModel.buildReport(parseAttendanceFilters(req))
+    ]);
+    const requiredHours = parseFloat(rawRequiredHours) || 120;
 
     return res.json({
       success: true,
       unit: req.scopedUnit,
       ...analytics,
       acceptingRegistrations,
-      requiredHours
+      requiredHours,
+      attendanceReport
     });
   } catch (err) {
     console.error('Coordinator Dashboard Error:', err);
@@ -220,6 +263,44 @@ exports.getVolunteerDashboard = async (req, res) => {
 
     const odSummary = await OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number);
 
+    const q = req.query || {};
+    const volFilters = {
+      scopedUnit: volunteer.unit_number,
+      singleVolunteerScopeId: volunteer.id,
+      volunteerId: volunteer.id,
+      academicYear: q.academicYear || '',
+      startDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.startDate || '')) ? q.startDate : '',
+      endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.endDate || '')) ? q.endDate : ''
+    };
+
+    const [filteredReport, overallVolunteerReport] = await Promise.all([
+      AttendanceReportModel.buildReport(volFilters, { includeHistory: true }),
+      volFilters.academicYear || volFilters.startDate || volFilters.endDate
+        ? AttendanceReportModel.buildReport(
+            {
+              scopedUnit: volunteer.unit_number,
+              singleVolunteerScopeId: volunteer.id,
+              volunteerId: volunteer.id
+            },
+            { includeHistory: false }
+          )
+        : Promise.resolve(null)
+    ]);
+
+    const volReportRow = filteredReport.volunteerReports[0] || {
+      id: volunteer.id,
+      totalEvents: 0,
+      attendedEvents: 0,
+      missedEvents: 0,
+      notMarkedEvents: 0,
+      attendancePercentage: 0,
+      hasAttendanceData: false,
+      history: []
+    };
+
+    const academicYearBreakdown =
+      overallVolunteerReport?.academicYearBreakdown || filteredReport.academicYearBreakdown || [];
+
     return res.json({
       success: true,
       volunteer: {
@@ -238,7 +319,19 @@ exports.getVolunteerDashboard = async (req, res) => {
       upcomingEvents,
       certificates,
       announcements,
-      odSummary
+      odSummary,
+      attendanceReport: {
+        totalEvents: volReportRow.totalEvents,
+        attendedEvents: volReportRow.attendedEvents,
+        missedEvents: volReportRow.missedEvents,
+        notMarkedEvents: volReportRow.notMarkedEvents,
+        attendancePercentage: volReportRow.attendancePercentage,
+        hasAttendanceData: volReportRow.hasAttendanceData,
+        eventHistory: volReportRow.history || [],
+        attendanceTrend: filteredReport.attendanceTrend || [],
+        academicYearBreakdown,
+        availableAcademicYears: filteredReport.filterOptions?.academicYears || []
+      }
     });
   } catch (err) {
     console.error('Volunteer Dashboard Error:', err);

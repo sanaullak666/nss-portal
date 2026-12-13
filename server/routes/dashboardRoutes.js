@@ -12,6 +12,12 @@ router.use(requireAuth, mustChangePasswordGuard);
 
 router.get('/admin', requireRole('admin'), dashboardController.getAdminDashboard);
 router.get('/coordinator', requireRole('coordinator'), scopeToUnit, dashboardController.getCoordinatorDashboard);
+router.get(
+  '/attendance-report',
+  requireRole('admin', 'coordinator'),
+  scopeToUnit,
+  dashboardController.getAttendanceReport
+);
 router.get('/volunteer', requireRole('volunteer'), dashboardController.getVolunteerDashboard);
 
 module.exports = router;

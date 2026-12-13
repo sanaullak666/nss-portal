@@ -4,6 +4,7 @@ import { Award, ClipboardCheck, ClipboardList, Clock, FileCheck2, FileSpreadshee
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
+import AttendanceReportSection from '../../components/AttendanceReportSection';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 
 export default function AdminDashboardPage() {
@@ -56,7 +57,7 @@ export default function AdminDashboardPage() {
               University Analytics
             </h1>
             <p className="text-sm text-slate-300">
-              All NSS Units &middot; Real-time registrations, verified service hours, and audit activity
+              All NSS Units &middot; Real-time registrations, percentage attendance reporting, and audit activity
             </p>
           </div>
 
@@ -135,6 +136,9 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Percentage-Based Attendance Analytics (Primary Reporting System) */}
+      <AttendanceReportSection initialReport={data?.attendanceReport || null} />
 
       <AnalyticsCharts data={data} />
 
