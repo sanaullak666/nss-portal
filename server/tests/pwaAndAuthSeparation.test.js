@@ -50,9 +50,9 @@ async function runTests() {
 
     console.log('2. Verifying manifests, icons, offline pages, and scoped service workers...');
     const apps = [
-      { key: 'volunteer', name: 'PU NSS Volunteer', startUrl: '/volunteer/', scope: '/volunteer/', theme: '#1D4ED8' },
-      { key: 'coordinator', name: 'PU NSS Unit Leader', startUrl: '/coordinator/', scope: '/coordinator/', theme: '#15803D' },
-      { key: 'admin', name: 'PU NSS Admin', startUrl: '/admin/', scope: '/admin/', theme: '#091442' }
+      { key: 'volunteer', id: '/volunteer/', name: 'PU NSS Volunteer', startUrl: '/volunteer/', scope: '/volunteer/', theme: '#1D4ED8' },
+      { key: 'coordinator', id: '/coordinator/unit-leader', name: 'PU NSS Unit Leader', startUrl: '/coordinator/', scope: '/coordinator/', theme: '#15803D' },
+      { key: 'admin', id: '/admin/', name: 'PU NSS Admin', startUrl: '/admin/', scope: '/admin/', theme: '#091442' }
     ];
 
     for (const a of apps) {
@@ -64,7 +64,7 @@ async function runTests() {
       );
       const manifest = JSON.parse(manRes.text);
       assert.strictEqual(manifest.name, a.name);
-      assert.strictEqual(manifest.id, a.scope);
+      assert.strictEqual(manifest.id, a.id);
       assert.strictEqual(manifest.start_url, a.startUrl);
       assert.strictEqual(manifest.scope, a.scope);
       assert.strictEqual(manifest.theme_color, a.theme);

@@ -1,5 +1,5 @@
 {
-  "id": "/coordinator/",
+  "id": "/coordinator/unit-leader",
   "name": "PU NSS Unit Leader",
   "short_name": "NSS Leader",
   "description": "Pondicherry University NSS Unit Leader App for unit volunteer oversight, live attendance, and unit reports.",

@@ -1,10 +1,9 @@
 const CACHE_PREFIX = 'pu-nss-coordinator-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const OFFLINE_URL = '/coordinator/offline.html';
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
-  '/coordinator/manifest.webmanifest',
   '/pwa-icons/unit-leader-192.png',
   '/pwa-icons/unit-leader-512.png',
   '/images/nsslogo.jpg',
@@ -38,7 +37,6 @@ function isSafeStaticAsset(pathname) {
     pathname.startsWith('/pwa-icons/') ||
     pathname.startsWith('/images/') ||
     pathname === '/favicon.ico' ||
-    pathname === '/coordinator/manifest.webmanifest' ||
     pathname === OFFLINE_URL
   );
 }

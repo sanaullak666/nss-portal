@@ -1,10 +1,9 @@
 const CACHE_PREFIX = 'pu-nss-volunteer-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = '/volunteer/offline.html';
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
-  '/volunteer/manifest.webmanifest',
   '/pwa-icons/volunteer-192.png',
   '/pwa-icons/volunteer-512.png',
   '/images/nsslogo.jpg',
@@ -38,7 +37,6 @@ function isSafeStaticAsset(pathname) {
     pathname.startsWith('/pwa-icons/') ||
     pathname.startsWith('/images/') ||
     pathname === '/favicon.ico' ||
-    pathname === '/volunteer/manifest.webmanifest' ||
     pathname === OFFLINE_URL
   );
 }
