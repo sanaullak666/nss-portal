@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import { getHomePathForRole, getLoginPathForRole, useAuth } from '../context/AuthContext';
 import LoadingIndicator from '../components/ui/LoadingIndicator';
+import ForbiddenPage from '../pages/ForbiddenPage';
 
 export function ProtectedRoute({ allowedRoles, allowMustChangePassword = false }) {
   const { user, loading } = useAuth();
@@ -15,7 +16,8 @@ export function ProtectedRoute({ allowedRoles, allowMustChangePassword = false }
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    const targetRole = allowedRoles && allowedRoles.length === 1 ? allowedRoles[0] : 'volunteer';
+    return <Navigate to={getLoginPathForRole(targetRole)} state={{ from: location }} replace />;
   }
 
   if (user.mustChangePassword && !allowMustChangePassword) {
@@ -23,13 +25,13 @@ export function ProtectedRoute({ allowedRoles, allowMustChangePassword = false }
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/403" replace />;
+    return <ForbiddenPage expectedRole={allowedRoles[0]} />;
   }
 
   return <Outlet />;
 }
 
-export function GuestOnlyRoute({ children }) {
+export function GuestOnlyRoute({ children, targetRole = null }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
@@ -40,6 +42,9 @@ export function GuestOnlyRoute({ children }) {
   }
   if (user) {
     if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
+    if (targetRole && user.role !== targetRole) {
+      return <ForbiddenPage expectedRole={targetRole} />;
+    }
     return <Navigate to={getHomePathForRole(user.role)} replace />;
   }
   return children;

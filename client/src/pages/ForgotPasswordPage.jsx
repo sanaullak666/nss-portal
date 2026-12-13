@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
 import { useToast } from '../context/ToastContext';
+import { getPwaConfig, getPwaKeyFromPath } from '../utils/pwa';
 import AlertBanner from '../components/ui/AlertBanner';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ForgotPasswordPage() {
   const toast = useToast();
+  const location = useLocation();
+  const pwaCfg = getPwaConfig(getPwaKeyFromPath(location.pathname));
+  const loginBackPath = pwaCfg?.loginPath || '/volunteer/login';
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -169,7 +173,7 @@ export default function ForgotPasswordPage() {
                 <span>Your credentials have been updated. Use your new password to sign in.</span>
               </div>
               <Link
-                to="/login"
+                to={loginBackPath}
                 className="flex items-center justify-center w-full min-h-[50px] py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-sm font-semibold transition-colors duration-150"
               >
                 Proceed to Login
@@ -178,8 +182,8 @@ export default function ForgotPasswordPage() {
           )}
 
           <div className="pt-3 border-t border-[#E2E8F0] text-center text-xs">
-            <Link to="/login" className="text-[#0F1F5C] font-semibold hover:underline">
-              &larr; Back to Portal Login
+            <Link to={loginBackPath} className="text-[#0F1F5C] font-semibold hover:underline">
+              &larr; Back to {pwaCfg ? pwaCfg.appName : 'Volunteer'} Login
             </Link>
           </div>
         </div>

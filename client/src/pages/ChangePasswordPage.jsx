@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, LogOut } from 'lucide-react';
 import api from '../api/client';
-import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import { getHomePathForRole, getLoginPathForRole, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
 import FloatingInput from '../components/ui/FloatingInput';
@@ -51,8 +51,9 @@ export default function ChangePasswordPage() {
   };
 
   const handleLogout = async () => {
+    const loginDest = getLoginPathForRole(user?.role);
     await logout();
-    navigate('/login');
+    navigate(loginDest, { replace: true });
   };
 
   return (

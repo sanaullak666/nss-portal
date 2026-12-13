@@ -55,7 +55,7 @@ export default function PublicLayout() {
                 Track Status
               </NavLink>
               <NavLink
-                to="/login"
+                to="/volunteer/login"
                 className={({ isActive }) =>
                   `inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                     isActive
@@ -65,7 +65,7 @@ export default function PublicLayout() {
                 }
               >
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                Portal Login
+                Volunteer Login
               </NavLink>
             </nav>
 
@@ -98,12 +98,12 @@ export default function PublicLayout() {
                 Track Status
               </NavLink>
               <NavLink
-                to="/login"
+                to="/volunteer/login"
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium bg-[#0F1F5C] text-white hover:bg-[#172E7C] transition-colors duration-150"
                 onClick={() => setMobileOpen(false)}
               >
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                Portal Login
+                Volunteer Login
               </NavLink>
             </div>
           )}

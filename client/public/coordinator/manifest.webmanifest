@@ -1,0 +1,33 @@
+{
+  "id": "/coordinator/",
+  "name": "PU NSS Staff",
+  "short_name": "NSS Staff",
+  "description": "Pondicherry University NSS Staff & Unit Coordinator App for unit volunteer oversight, live attendance, and unit reports.",
+  "start_url": "/coordinator/",
+  "scope": "/coordinator/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#15803D",
+  "background_color": "#ECFDF5",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-icons/coordinator-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icons/coordinator-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icons/coordinator-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

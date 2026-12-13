@@ -121,12 +121,49 @@ app.get('/uploads/:filename', async (req, res) => {
 // Static Public Assets (logos, favicon) and Built React SPA Assets
 app.use(express.static(path.join(__dirname, '../public'), { index: false }));
 const clientDistPath = path.join(__dirname, '../client/dist');
+
+const PWA_APP_HEAD = {
+  volunteer: {
+    manifest: '/volunteer/manifest.webmanifest',
+    themeColor: '#1D4ED8',
+    icon: '/pwa-icons/volunteer-192.png',
+    title: 'PU NSS Volunteer - Pondicherry University'
+  },
+  coordinator: {
+    manifest: '/coordinator/manifest.webmanifest',
+    themeColor: '#15803D',
+    icon: '/pwa-icons/coordinator-192.png',
+    title: 'PU NSS Staff - Pondicherry University'
+  },
+  admin: {
+    manifest: '/admin/manifest.webmanifest',
+    themeColor: '#091442',
+    icon: '/pwa-icons/admin-192.png',
+    title: 'PU NSS Admin - Pondicherry University'
+  }
+};
+
+function resolvePwaContext(reqPath) {
+  if (reqPath === '/volunteer' || reqPath.startsWith('/volunteer/')) return 'volunteer';
+  if (reqPath === '/coordinator' || reqPath.startsWith('/coordinator/')) return 'coordinator';
+  if (reqPath === '/admin' || reqPath.startsWith('/admin/')) return 'admin';
+  return null;
+}
+
 if (fs.existsSync(clientDistPath)) {
   app.use(
     express.static(clientDistPath, {
       index: false,
       maxAge: '1y',
-      immutable: true
+      immutable: true,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.webmanifest')) {
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+        } else if (filePath.endsWith('sw.js') || filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+      }
     })
   );
 }
@@ -190,25 +227,47 @@ app.use('/api', (req, res) => {
 });
 
 // Do not serve HTML fallback for missing static assets (prevents strict MIME errors)
+let cachedIndexTemplate = null;
 app.get('*', (req, res) => {
   if (
     req.path.startsWith('/assets/') ||
     req.path.startsWith('/images/') ||
-    /\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|json)$/i.test(req.path)
+    req.path.startsWith('/pwa-icons/') ||
+    /\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|json|webmanifest)$/i.test(req.path)
   ) {
     return res.status(404).type('text/plain').send('Asset not found.');
   }
 
-  const indexHtml = path.join(clientDistPath, 'index.html');
-  if (fs.existsSync(indexHtml)) {
+  const indexHtmlPath = path.join(clientDistPath, 'index.html');
+  if (fs.existsSync(indexHtmlPath)) {
+    if (!cachedIndexTemplate || process.env.NODE_ENV !== 'production') {
+      cachedIndexTemplate = fs.readFileSync(indexHtmlPath, 'utf8');
+    }
+
+    let html = cachedIndexTemplate;
+    const pwaKey = resolvePwaContext(req.path);
+    if (pwaKey && PWA_APP_HEAD[pwaKey]) {
+      const cfg = PWA_APP_HEAD[pwaKey];
+      const injectedMeta = [
+        `<link rel="manifest" href="${cfg.manifest}" />`,
+        `<meta name="apple-mobile-web-app-capable" content="yes" />`,
+        `<meta name="mobile-web-app-capable" content="yes" />`,
+        `<meta name="apple-mobile-web-app-status-bar-style" content="default" />`,
+        `<meta name="apple-mobile-web-app-title" content="${cfg.title.split(' - ')[0]}" />`,
+        `<link rel="apple-touch-icon" href="${cfg.icon}" />`
+      ].join('\n    ');
+
+      html = html
+        .replace(/<meta name="theme-color" content="[^"]*"\s*\/?>/i, `<meta name="theme-color" content="${cfg.themeColor}" />`)
+        .replace(/<title>[^<]*<\/title>/i, `<title>${cfg.title}</title>`)
+        .replace(/<link rel="icon"[^>]*\/?>/i, `<link rel="icon" type="image/png" href="${cfg.icon}" />`)
+        .replace('</head>', `    ${injectedMeta}\n  </head>`);
+    }
+
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    return res.sendFile(indexHtml, {
-      etag: false,
-      lastModified: false,
-      cacheControl: false
-    });
+    return res.type('text/html; charset=utf-8').send(html);
   }
   return res.status(503).send('Frontend build not found. Run `npm run build` first.');
 });
