@@ -28,6 +28,7 @@ import VerifyCertificatePage from './pages/VerifyCertificatePage';
 import VolunteerCertificatesPage from './pages/volunteer/VolunteerCertificatesPage';
 import CertificatesManagePage from './pages/shared/CertificatesManagePage';
 import AnnouncementsPage from './pages/shared/AnnouncementsPage';
+import AttendanceReportPage from './pages/shared/AttendanceReportPage';
 import VolunteerProfilePage from './pages/volunteer/VolunteerProfilePage';
 
 export default function App() {
@@ -76,6 +77,7 @@ export default function App() {
               <Route path="/admin/applicants" element={<ApplicantsPage />} />
               <Route path="/admin/events" element={<EventsManagePage />} />
               <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
+              <Route path="/admin/attendance-report" element={<AttendanceReportPage />} />
               <Route path="/admin/od" element={<AdminOdPage />} />
               <Route path="/admin/certificates" element={<CertificatesManagePage />} />
               <Route path="/admin/announcements" element={<AnnouncementsPage />} />
@@ -90,6 +92,7 @@ export default function App() {
               <Route path="/coordinator/applicants" element={<ApplicantsPage />} />
               <Route path="/coordinator/events" element={<EventsManagePage />} />
               <Route path="/coordinator/events/:id/live" element={<LiveEventAttendancePage />} />
+              <Route path="/coordinator/attendance-report" element={<AttendanceReportPage />} />
               <Route path="/coordinator/certificates" element={<CertificatesManagePage />} />
               <Route path="/coordinator/announcements" element={<AnnouncementsPage />} />
             </Route>
@@ -102,6 +105,7 @@ export default function App() {
               <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
               <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
               <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
+              <Route path="/volunteer/attendance-report" element={<AttendanceReportPage />} />
               <Route path="/volunteer/od" element={<VolunteerOdPage />} />
               <Route path="/volunteer/certificates" element={<VolunteerCertificatesPage />} />
               <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />

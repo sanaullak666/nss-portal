@@ -68,6 +68,8 @@ function computeAttendanceReport({
   const {
     scopedUnit = null,
     unit = '',
+    department = '',
+    standing = '',
     academicYear = '',
     eventId = '',
     volunteerId = '',
@@ -169,12 +171,16 @@ function computeAttendanceReport({
     }
   }
   const academicYears = Array.from(academicYearSet).sort().reverse();
+  const departments = Array.from(
+    new Set(roleScopedVolunteers.map((v) => v.department).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
 
   // 6. Apply interactive filters cleanly so cards, charts, and tables update together
   const searchTerm = String(search || '').trim().toLowerCase();
 
   const filteredVolunteers = roleScopedVolunteers.filter((v) => {
     if (lockedUnit && v.unit_number !== lockedUnit) return false;
+    if (department && v.department !== department) return false;
     if (volunteerId && String(v.id) !== String(volunteerId)) return false;
     if (searchTerm) {
       const hay = [
@@ -367,6 +373,19 @@ function computeAttendanceReport({
   }
 
   // 9. Build volunteer-wise report list
+  const matchesStanding = (row) => {
+    if (!standing) return true;
+    if (standing === 'good') return row.hasAttendanceData && row.attendancePercentage >= 75;
+    if (standing === 'moderate') {
+      return (
+        row.hasAttendanceData && row.attendancePercentage >= 50 && row.attendancePercentage < 75
+      );
+    }
+    if (standing === 'low') return row.hasAttendanceData && row.attendancePercentage < 50;
+    if (standing === 'no_data') return !row.hasAttendanceData;
+    return true;
+  };
+
   const volunteerReports = Array.from(volAccum.values())
     .map((v) => {
       const finalized = v.attendedEvents + v.missedEvents;
@@ -378,6 +397,7 @@ function computeAttendanceReport({
         hasAttendanceData: finalized > 0
       };
     })
+    .filter(matchesStanding)
     .sort((a, b) => {
       if (a.hasAttendanceData !== b.hasAttendanceData) return a.hasAttendanceData ? -1 : 1;
       if (b.attendancePercentage !== a.attendancePercentage) {
@@ -459,6 +479,7 @@ function computeAttendanceReport({
     filterOptions: {
       academicYears,
       units: scopedUnit ? [scopedUnit] : unitsList,
+      departments,
       events: roleScopedEvents
         .map((e) => ({
           id: e.id,

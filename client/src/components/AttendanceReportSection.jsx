@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   BarChart3,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Download,
   Eye,
   Filter,
   Loader2,
@@ -112,6 +116,49 @@ export function CircularGauge({ percentage, hasData = true, size = 68, strokeWid
   );
 }
 
+function compareValues(aVal, bVal, dir = 'desc') {
+  const mult = dir === 'asc' ? 1 : -1;
+  if (aVal == null && bVal == null) return 0;
+  if (aVal == null) return 1;
+  if (bVal == null) return -1;
+  if (typeof aVal === 'number' && typeof bVal === 'number') {
+    return (aVal - bVal) * mult;
+  }
+  return String(aVal).localeCompare(String(bVal), undefined, { numeric: true }) * mult;
+}
+
+function SortIcon({ activeKey, targetKey, dir }) {
+  if (activeKey !== targetKey) {
+    return <ArrowUpDown className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />;
+  }
+  return dir === 'asc' ? (
+    <ArrowUp className="w-3.5 h-3.5 text-[#991B1B] shrink-0" />
+  ) : (
+    <ArrowDown className="w-3.5 h-3.5 text-[#991B1B] shrink-0" />
+  );
+}
+
+const VOL_SORT_OPTIONS = [
+  { value: 'attendancePercentage', label: 'Sort: Attendance %' },
+  { value: 'name', label: 'Sort: Volunteer Name' },
+  { value: 'reg_code', label: 'Sort: Registration ID' },
+  { value: 'unit_number', label: 'Sort: NSS Unit' },
+  { value: 'totalEvents', label: 'Sort: Total Events' },
+  { value: 'attendedEvents', label: 'Sort: Events Attended' },
+  { value: 'missedEvents', label: 'Sort: Events Missed' }
+];
+
+const EV_SORT_OPTIONS = [
+  { value: 'event_date', label: 'Sort: Event Date' },
+  { value: 'title', label: 'Sort: Event Name' },
+  { value: 'unit_number', label: 'Sort: NSS Unit' },
+  { value: 'expectedVolunteers', label: 'Sort: Eligible Volunteers' },
+  { value: 'presentCount', label: 'Sort: Present Count' },
+  { value: 'absentCount', label: 'Sort: Absent Count' },
+  { value: 'notMarkedCount', label: 'Sort: Not Marked Count' },
+  { value: 'attendancePercentage', label: 'Sort: Attendance %' }
+];
+
 const EVENT_STATUS_BADGES = {
   present: {
     label: 'Present',
@@ -137,6 +184,9 @@ export default function AttendanceReportSection({
     search: '',
     academicYear: '',
     unit: scopedUnit || '',
+    department: '',
+    standing: '',
+    eventStatus: '',
     eventId: '',
     volunteerId: '',
     startDate: '',
@@ -144,26 +194,31 @@ export default function AttendanceReportSection({
   });
   const [loading, setLoading] = useState(!initialReport);
   const [activeReportTab, setActiveReportTab] = useState('volunteers'); // 'volunteers' | 'events'
+  const [volSort, setVolSort] = useState({ key: 'attendancePercentage', dir: 'desc' });
+  const [evSort, setEvSort] = useState({ key: 'event_date', dir: 'desc' });
 
   const [detailModal, setDetailModal] = useState(null); // null | { volunteerRow, loading, history }
 
-  const hasActiveFilters = Boolean(
+  const hasBackendFilters = Boolean(
     filters.search ||
       filters.academicYear ||
       (!isCoordinator && filters.unit) ||
+      filters.department ||
+      filters.standing ||
       filters.eventId ||
       filters.volunteerId ||
       filters.startDate ||
       filters.endDate
   );
+  const hasActiveFilters = hasBackendFilters || Boolean(filters.eventStatus);
 
   // Sync fresh dashboard auto-refresh payload only when no interactive filter overrides it
   useEffect(() => {
-    if (initialReport && !hasActiveFilters) {
+    if (initialReport && !hasBackendFilters) {
       setReport(initialReport);
       setLoading(false);
     }
-  }, [initialReport, hasActiveFilters]);
+  }, [initialReport, hasBackendFilters]);
 
   const fetchFilteredReport = useCallback(async (nextFilters) => {
     setLoading(true);
@@ -173,6 +228,8 @@ export default function AttendanceReportSection({
           search: nextFilters.search || undefined,
           academicYear: nextFilters.academicYear || undefined,
           unit: !isCoordinator && nextFilters.unit ? nextFilters.unit : undefined,
+          department: nextFilters.department || undefined,
+          standing: nextFilters.standing || undefined,
           eventId: nextFilters.eventId || undefined,
           volunteerId: nextFilters.volunteerId || undefined,
           startDate: nextFilters.startDate || undefined,
@@ -191,7 +248,7 @@ export default function AttendanceReportSection({
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (hasActiveFilters) {
+      if (hasBackendFilters) {
         fetchFilteredReport(filters);
       } else if (initialReport) {
         setReport(initialReport);
@@ -201,13 +258,16 @@ export default function AttendanceReportSection({
       }
     }, filters.search ? 250 : 0);
     return () => clearTimeout(timer);
-  }, [filters, hasActiveFilters, fetchFilteredReport, initialReport]);
+  }, [filters, hasBackendFilters, fetchFilteredReport, initialReport]);
 
   const resetFilters = () => {
     const cleared = {
       search: '',
       academicYear: '',
       unit: scopedUnit || '',
+      department: '',
+      standing: '',
+      eventStatus: '',
       eventId: '',
       volunteerId: '',
       startDate: '',
@@ -257,8 +317,129 @@ export default function AttendanceReportSection({
   const filterOptions = report?.filterOptions || {
     academicYears: [],
     units: [],
+    departments: [],
     events: [],
     volunteers: []
+  };
+
+  const sortedVolunteerReports = useMemo(() => {
+    const list = [...volunteerReports];
+    list.sort((a, b) => {
+      if (volSort.key === 'attendancePercentage') {
+        if (a.hasAttendanceData !== b.hasAttendanceData) return a.hasAttendanceData ? -1 : 1;
+      }
+      const primary = compareValues(a[volSort.key], b[volSort.key], volSort.dir);
+      if (primary !== 0) return primary;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }, [volunteerReports, volSort]);
+
+  const sortedEventReports = useMemo(() => {
+    const filteredByStatus = eventReports.filter((ev) => {
+      if (!filters.eventStatus) return true;
+      if (filters.eventStatus === 'finalized') return ev.isFinalized;
+      if (filters.eventStatus === 'unmarked') return !ev.isFinalized;
+      return ev.status === filters.eventStatus;
+    });
+    const list = [...filteredByStatus];
+    list.sort((a, b) => {
+      if (evSort.key === 'attendancePercentage') {
+        if (a.hasAttendanceData !== b.hasAttendanceData) return a.hasAttendanceData ? -1 : 1;
+      }
+      const aVal = evSort.key === 'unit_number' ? a.unit_number || 'ALL UNITS' : a[evSort.key];
+      const bVal = evSort.key === 'unit_number' ? b.unit_number || 'ALL UNITS' : b[evSort.key];
+      const primary = compareValues(aVal, bVal, evSort.dir);
+      if (primary !== 0) return primary;
+      return b.id - a.id;
+    });
+    return list;
+  }, [eventReports, filters.eventStatus, evSort]);
+
+  const toggleVolSort = (key) => {
+    setVolSort((prev) => ({
+      key,
+      dir: prev.key === key ? (prev.dir === 'desc' ? 'asc' : 'desc') : key === 'name' || key === 'reg_code' || key === 'unit_number' ? 'asc' : 'desc'
+    }));
+  };
+
+  const toggleEvSort = (key) => {
+    setEvSort((prev) => ({
+      key,
+      dir: prev.key === key ? (prev.dir === 'desc' ? 'asc' : 'desc') : key === 'title' || key === 'unit_number' ? 'asc' : 'desc'
+    }));
+  };
+
+  const downloadCsvReport = () => {
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    let headers = [];
+    let rowsData = [];
+    let filename = 'NSS_Attendance_Report.csv';
+
+    if (activeReportTab === 'volunteers') {
+      headers = [
+        'Volunteer Name',
+        'Registration ID',
+        'Univ Reg No',
+        'NSS Unit',
+        'Department',
+        'Total Events',
+        'Attended',
+        'Missed',
+        'Not Marked',
+        'Attendance %'
+      ];
+      rowsData = sortedVolunteerReports.map((v) => [
+        v.name,
+        v.reg_code,
+        v.univ_reg_no || '',
+        v.unit_number,
+        v.department,
+        v.totalEvents,
+        v.attendedEvents,
+        v.missedEvents,
+        v.notMarkedEvents,
+        v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No attendance data'
+      ]);
+      filename = `NSS_Volunteer_Attendance_${filters.academicYear || 'All'}.csv`;
+    } else {
+      headers = [
+        'Event Title',
+        'Event Date',
+        'NSS Unit',
+        'Academic Year',
+        'Status',
+        'Eligible',
+        'Present',
+        'Absent',
+        'Not Marked',
+        'Attendance %'
+      ];
+      rowsData = sortedEventReports.map((ev) => [
+        ev.title,
+        ev.event_date,
+        ev.unit_number || 'ALL UNITS',
+        ev.academicYear,
+        ev.status,
+        ev.expectedVolunteers,
+        ev.presentCount,
+        ev.absentCount,
+        ev.notMarkedCount,
+        ev.hasAttendanceData ? `${ev.attendancePercentage}%` : 'No attendance data'
+      ]);
+      filename = `NSS_Event_Attendance_${filters.academicYear || 'All'}.csv`;
+    }
+
+    const csv = [headers, ...rowsData].map((r) => r.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const overallTone = getAttendanceTone(
@@ -355,7 +536,31 @@ export default function AttendanceReportSection({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <ModernSelect
+            highlightActive
+            searchable
+            value={filters.department}
+            onChange={(e) => setFilters((prev) => ({ ...prev, department: e.target.value }))}
+            options={[
+              { value: '', label: 'All Departments' },
+              ...(filterOptions.departments || []).map((d) => ({ value: d, label: d }))
+            ]}
+          />
+
+          <ModernSelect
+            highlightActive
+            value={filters.standing}
+            onChange={(e) => setFilters((prev) => ({ ...prev, standing: e.target.value }))}
+            options={[
+              { value: '', label: 'All Attendance Standing' },
+              { value: 'good', label: 'Good Standing (>= 75%)' },
+              { value: 'moderate', label: 'Moderate (50% - 74.9%)' },
+              { value: 'low', label: 'Low Attendance (< 50%)' },
+              { value: 'no_data', label: 'No Attendance Data' }
+            ]}
+          />
+
           <ModernSelect
             highlightActive
             searchable
@@ -370,6 +575,19 @@ export default function AttendanceReportSection({
             ]}
           />
 
+          <ModernSelect
+            highlightActive
+            value={filters.eventStatus}
+            onChange={(e) => setFilters((prev) => ({ ...prev, eventStatus: e.target.value }))}
+            options={[
+              { value: '', label: 'All Event States' },
+              { value: 'finalized', label: 'Finalized Events Only' },
+              { value: 'unmarked', label: 'Open / Unmarked Only' }
+            ]}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <ModernDatePicker
             id="att_start_date"
             name="startDate"
@@ -618,7 +836,7 @@ export default function AttendanceReportSection({
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              Volunteer-Wise Report ({volunteerReports.length})
+              Volunteer-Wise Report ({sortedVolunteerReports.length})
             </button>
             <button
               type="button"
@@ -630,15 +848,68 @@ export default function AttendanceReportSection({
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5" />
-              Event-Wise Report ({eventReports.length})
+              Event-Wise Report ({sortedEventReports.length})
             </button>
           </div>
 
-          {loading && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Updating report...
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {loading && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Updating...
+              </span>
+            )}
+
+            <div className="w-48">
+              <ModernSelect
+                value={activeReportTab === 'volunteers' ? volSort.key : evSort.key}
+                onChange={(e) => {
+                  const key = e.target.value;
+                  if (activeReportTab === 'volunteers') {
+                    setVolSort((prev) => ({ ...prev, key }));
+                  } else {
+                    setEvSort((prev) => ({ ...prev, key }));
+                  }
+                }}
+                options={activeReportTab === 'volunteers' ? VOL_SORT_OPTIONS : EV_SORT_OPTIONS}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (activeReportTab === 'volunteers') {
+                  setVolSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }));
+                } else {
+                  setEvSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }));
+                }
+              }}
+              className="inline-flex items-center gap-1 h-[42px] px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] cursor-pointer"
+              title="Toggle sort direction"
+            >
+              {(activeReportTab === 'volunteers' ? volSort.dir : evSort.dir) === 'asc' ? (
+                <>
+                  <ArrowUp className="w-3.5 h-3.5 text-[#991B1B]" /> Asc
+                </>
+              ) : (
+                <>
+                  <ArrowDown className="w-3.5 h-3.5 text-[#991B1B]" /> Desc
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={downloadCsvReport}
+              disabled={
+                activeReportTab === 'volunteers'
+                  ? sortedVolunteerReports.length === 0
+                  : sortedEventReports.length === 0
+              }
+              className="inline-flex items-center gap-1.5 h-[42px] px-3.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          </div>
         </div>
 
         {/* TAB A: VOLUNTEER-WISE REPORT */}
@@ -646,7 +917,7 @@ export default function AttendanceReportSection({
           <>
             {loading ? (
               <TableSkeleton rows={5} columns={6} />
-            ) : volunteerReports.length === 0 ? (
+            ) : sortedVolunteerReports.length === 0 ? (
               <EmptyState
                 icon={Users}
                 title="No Volunteer Attendance Records"
@@ -656,7 +927,7 @@ export default function AttendanceReportSection({
               <>
                 {/* Mobile Cards */}
                 <div className="md:hidden divide-y divide-[#E2E8F0]">
-                  {volunteerReports.map((v) => {
+                  {sortedVolunteerReports.map((v) => {
                     const tone = getAttendanceTone(v.attendancePercentage, v.hasAttendanceData);
                     return (
                       <div key={v.id} className="p-4 space-y-3">
@@ -715,17 +986,65 @@ export default function AttendanceReportSection({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                        <th className="py-3 px-4">Volunteer</th>
-                        <th className="py-3 px-4">NSS Unit</th>
-                        <th className="py-3 px-4 text-center">Total Events</th>
-                        <th className="py-3 px-4 text-center">Attended</th>
-                        <th className="py-3 px-4 text-center">Missed</th>
-                        <th className="py-3 px-4">Attendance %</th>
+                        <th className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => toggleVolSort('name')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Volunteer <SortIcon activeKey={volSort.key} targetKey="name" dir={volSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => toggleVolSort('unit_number')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            NSS Unit <SortIcon activeKey={volSort.key} targetKey="unit_number" dir={volSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleVolSort('totalEvents')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Total Events <SortIcon activeKey={volSort.key} targetKey="totalEvents" dir={volSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleVolSort('attendedEvents')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Attended <SortIcon activeKey={volSort.key} targetKey="attendedEvents" dir={volSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleVolSort('missedEvents')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Missed <SortIcon activeKey={volSort.key} targetKey="missedEvents" dir={volSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => toggleVolSort('attendancePercentage')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Attendance % <SortIcon activeKey={volSort.key} targetKey="attendancePercentage" dir={volSort.dir} />
+                          </button>
+                        </th>
                         <th className="py-3 px-4 text-right">Details</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
-                      {volunteerReports.map((v) => {
+                      {sortedVolunteerReports.map((v) => {
                         const tone = getAttendanceTone(v.attendancePercentage, v.hasAttendanceData);
                         return (
                           <tr key={v.id} className="hover:bg-[#F8FAFC] transition-colors">
@@ -795,7 +1114,7 @@ export default function AttendanceReportSection({
           <>
             {loading ? (
               <TableSkeleton rows={5} columns={7} />
-            ) : eventReports.length === 0 ? (
+            ) : sortedEventReports.length === 0 ? (
               <EmptyState
                 icon={CalendarDays}
                 title="No Event Attendance Data"
@@ -805,7 +1124,7 @@ export default function AttendanceReportSection({
               <>
                 {/* Mobile Cards */}
                 <div className="md:hidden divide-y divide-[#E2E8F0]">
-                  {eventReports.map((ev) => {
+                  {sortedEventReports.map((ev) => {
                     const tone = getAttendanceTone(ev.attendancePercentage, ev.hasAttendanceData);
                     return (
                       <div key={ev.id} className="p-4 space-y-2.5">
@@ -852,17 +1171,73 @@ export default function AttendanceReportSection({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                        <th className="py-3 px-4">Event Name &amp; Date</th>
-                        <th className="py-3 px-4">Unit / Year</th>
-                        <th className="py-3 px-4 text-center">Eligible</th>
-                        <th className="py-3 px-4 text-center">Present</th>
-                        <th className="py-3 px-4 text-center">Absent</th>
-                        <th className="py-3 px-4 text-center">Not Marked</th>
-                        <th className="py-3 px-4">Attendance % (Finalized)</th>
+                        <th className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('event_date')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Event Name &amp; Date <SortIcon activeKey={evSort.key} targetKey="event_date" dir={evSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('unit_number')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Unit / Year <SortIcon activeKey={evSort.key} targetKey="unit_number" dir={evSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('expectedVolunteers')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Eligible <SortIcon activeKey={evSort.key} targetKey="expectedVolunteers" dir={evSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('presentCount')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Present <SortIcon activeKey={evSort.key} targetKey="presentCount" dir={evSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('absentCount')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Absent <SortIcon activeKey={evSort.key} targetKey="absentCount" dir={evSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('notMarkedCount')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Not Marked <SortIcon activeKey={evSort.key} targetKey="notMarkedCount" dir={evSort.dir} />
+                          </button>
+                        </th>
+                        <th className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => toggleEvSort('attendancePercentage')}
+                            className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]"
+                          >
+                            Attendance % <SortIcon activeKey={evSort.key} targetKey="attendancePercentage" dir={evSort.dir} />
+                          </button>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
-                      {eventReports.map((ev) => {
+                      {sortedEventReports.map((ev) => {
                         const tone = getAttendanceTone(ev.attendancePercentage, ev.hasAttendanceData);
                         return (
                           <tr key={ev.id} className="hover:bg-[#F8FAFC] transition-colors">

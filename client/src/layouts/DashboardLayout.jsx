@@ -5,6 +5,7 @@ import {
   BarChart3,
   CalendarDays,
   CheckSquare,
+  ClipboardCheck,
   ExternalLink,
   FileCheck2,
   KeyRound,
@@ -25,6 +26,7 @@ function getNavItems(role) {
       { to: '/admin/applicants', label: 'Applicants & Selection', icon: CheckSquare },
       { to: '/admin/coordinators', label: 'Unit Coordinators', icon: Users },
       { to: '/admin/events', label: 'Events Overview', icon: CalendarDays },
+      { to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck },
       { to: '/admin/od', label: 'OD Management', icon: FileCheck2 },
       { to: '/admin/certificates', label: 'Certificates', icon: Award },
       { to: '/admin/announcements', label: 'Announcements', icon: Megaphone }
@@ -35,6 +37,7 @@ function getNavItems(role) {
       { to: '/coordinator/dashboard', label: 'Unit Dashboard', icon: BarChart3 },
       { to: '/coordinator/applicants', label: 'Unit Applicants', icon: CheckSquare },
       { to: '/coordinator/events', label: 'Unit Events', icon: CalendarDays },
+      { to: '/coordinator/attendance-report', label: 'Attendance Report', icon: ClipboardCheck },
       { to: '/coordinator/certificates', label: 'Certificates', icon: Award },
       { to: '/coordinator/announcements', label: 'Unit Announcements', icon: Megaphone }
     ];
@@ -43,6 +46,7 @@ function getNavItems(role) {
     { to: '/volunteer/dashboard', label: 'My Dashboard', icon: BarChart3 },
     { to: '/volunteer/events', label: 'Events & Sign Up', icon: CalendarDays },
     { to: '/volunteer/checkin', label: 'QR Attendance', icon: QrCode },
+    { to: '/volunteer/attendance-report', label: 'Attendance Report', icon: ClipboardCheck },
     { to: '/volunteer/od', label: 'On-Duty (OD)', icon: FileCheck2 },
     { to: '/volunteer/certificates', label: 'My Certificates', icon: Award },
     { to: '/volunteer/profile', label: 'My Profile', icon: UserCircle }

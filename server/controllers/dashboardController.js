@@ -131,6 +131,8 @@ function parseAttendanceFilters(req) {
   return {
     scopedUnit: req.scopedUnit || null,
     unit: req.scopedUnit ? req.scopedUnit : q.unit || '',
+    department: q.department || '',
+    standing: q.standing || '',
     academicYear: q.academicYear || '',
     eventId: q.eventId || '',
     volunteerId: q.volunteerId || '',

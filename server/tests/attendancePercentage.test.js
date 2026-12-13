@@ -132,6 +132,17 @@ async function runTests() {
   assert.strictEqual(ay2025.summary.totalMissedInstances, 0);
   assert.strictEqual(ay2025.summary.overallAttendancePercentage, 100);
 
+  // Department & standing filters check
+  const deptFiltered = computeAttendanceReport({
+    volunteers: unitVolunteers,
+    events: unitEvents,
+    attendanceRows: unitAtt,
+    signupRows: [],
+    filters: { department: 'CS', standing: 'moderate' }
+  });
+  assert.strictEqual(deptFiltered.volunteerReports.length, 1);
+  assert.strictEqual(deptFiltered.volunteerReports[0].id, 1);
+
   console.log('2. Running DB-backed dashboard controller consistency tests (Admin / Coordinator / Volunteer)...');
 
   const [adminUsers] = await db.query(
