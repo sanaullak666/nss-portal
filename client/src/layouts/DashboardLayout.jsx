@@ -31,7 +31,7 @@ function getNavItems(role) {
     return [
       { to: '/admin/dashboard', label: 'Analytics Dashboard', shortLabel: 'Home', icon: BarChart3 },
       { to: '/admin/applicants', label: 'Applicants & Selection', shortLabel: 'Applicants', icon: CheckSquare },
-      { to: '/admin/coordinators', label: 'Unit Coordinators', shortLabel: 'Staff', icon: Users },
+      { to: '/admin/coordinators', label: 'Unit Leaders', shortLabel: 'Leaders', icon: Users },
       { to: '/admin/events', label: 'Events Overview', shortLabel: 'Events', icon: CalendarDays },
       { to: '/admin/attendance-report', label: 'Attendance Report', shortLabel: 'Reports', icon: ClipboardCheck },
       { to: '/admin/od', label: 'OD Management', shortLabel: 'OD', icon: FileCheck2 },
@@ -93,7 +93,7 @@ export default function DashboardLayout() {
     user?.role === 'admin'
       ? 'Administrator'
       : user?.role === 'coordinator'
-      ? 'Unit Coordinator'
+      ? 'Unit Leader'
       : 'Volunteer';
 
   const SidebarContent = () => (

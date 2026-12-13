@@ -133,7 +133,7 @@ const PWA_APP_HEAD = {
     manifest: '/coordinator/manifest.webmanifest',
     themeColor: '#15803D',
     icon: '/pwa-icons/coordinator-192.png',
-    title: 'PU NSS Staff - Pondicherry University'
+    title: 'PU NSS Unit Leader - Pondicherry University'
   },
   admin: {
     manifest: '/admin/manifest.webmanifest',

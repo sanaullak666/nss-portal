@@ -101,7 +101,7 @@ export default function LoginPage({ portalRole = 'volunteer' }) {
     portalRole === 'admin'
       ? 'Restricted Administrative Console — All Units, Approvals, Reports & Audit Oversight'
       : portalRole === 'coordinator'
-      ? 'NSS Staff Portal — Manage Your Assigned Unit Volunteers, Events & Attendance'
+      ? 'NSS Unit Leader App — Manage Your Assigned Unit Volunteers, Events & Attendance'
       : 'Student Volunteer App — Track Attendance %, Campus Events, QR Check-In & OD Status';
 
   return (
@@ -165,7 +165,7 @@ export default function LoginPage({ portalRole = 'volunteer' }) {
                   : portalRole === 'volunteer'
                   ? 'Sign in with your volunteer university email and password.'
                   : portalRole === 'coordinator'
-                  ? 'Sign in with your Unit Coordinator email or username.'
+                  ? 'Sign in with your Unit Leader email or username.'
                   : 'Authorized NSS Administrator credentials required.'}
               </p>
             </div>

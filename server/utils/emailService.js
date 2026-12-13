@@ -368,11 +368,11 @@ async function sendCoordinatorCredentialsEmail({ name, email, username, unitNumb
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
       <div style="background-color: #0F2042; color: #ffffff; padding: 22px; text-align: center;">
         <h2 style="margin: 0; font-size: 20px;">Pondicherry University - NSS Portal</h2>
-        <p style="margin: 6px 0 0 0; font-size: 13px; color: #e2e8f0;">NSS Unit Coordinator Account Credentials</p>
+        <p style="margin: 6px 0 0 0; font-size: 13px; color: #e2e8f0;">NSS Unit Leader Account Credentials</p>
       </div>
       <div style="padding: 28px; background-color: #ffffff; color: #1e293b; line-height: 1.6;">
         <p>Dear <strong>${name}</strong>,</p>
-        <p>An NSS Unit Coordinator account has been created/reset for you on the Pondicherry University NSS Portal.</p>
+        <p>An NSS Unit Leader account has been created/reset for you on the Pondicherry University NSS Portal.</p>
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0F2042; padding: 16px; border-radius: 8px; margin: 18px 0; font-size: 14px;">
           <p style="margin: 4px 0;"><strong>Assigned Unit:</strong> ${unitNumber}</p>
           <p style="margin: 4px 0;"><strong>Username:</strong> ${username || email}</p>
@@ -388,7 +388,7 @@ async function sendCoordinatorCredentialsEmail({ name, email, username, unitNumb
   await transporter.sendMail({
     from: `"PU NSS Portal" <${gmailUser}>`,
     to: email,
-    subject: `[PU NSS Portal] Coordinator Account Credentials (${unitNumber})`,
+    subject: `[PU NSS Portal] Unit Leader Account Credentials (${unitNumber})`,
     html: htmlContent
   });
   return true;

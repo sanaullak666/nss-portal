@@ -75,11 +75,11 @@ export default function CoordinatorsPage() {
       const res = await api.post('/admin/coordinators', form);
       const data = res.data;
       if (data.emailSent) {
-        const msg = `Coordinator created for ${form.unit_number} and temporary password emailed.`;
+        const msg = `Unit Leader created for ${form.unit_number} and temporary password emailed.`;
         setNotice(msg);
-        toast.success(msg, 'Coordinator Created');
+        toast.success(msg, 'Unit Leader Created');
       } else {
-        const msg = `Coordinator created, but email failed (${data.emailError}). Temporary password: ${data.temporaryPassword}`;
+        const msg = `Unit Leader created, but email failed (${data.emailError}). Temporary password: ${data.temporaryPassword}`;
         setNotice(msg);
         toast.warning(msg, 'Email Delivery Failed');
       }
@@ -119,11 +119,11 @@ export default function CoordinatorsPage() {
     const nextStatus = coord.status === 'active' ? 'inactive' : 'active';
     setConfirmState({
       variant: coord.status === 'active' ? 'warning' : 'primary',
-      title: `${coord.status === 'active' ? 'Deactivate' : 'Activate'} Coordinator Account?`,
+      title: `${coord.status === 'active' ? 'Deactivate' : 'Activate'} Unit Leader Account?`,
       description:
         coord.status === 'active'
-          ? 'Deactivating this account immediately blocks Programme Officer dashboard login for this coordinator.'
-          : 'Activating this account restores dashboard access for this NSS unit coordinator.',
+          ? 'Deactivating this account immediately blocks Unit Leader dashboard login for this account.'
+          : 'Activating this account restores dashboard access for this NSS Unit Leader.',
       confirmLabel: coord.status === 'active' ? 'Deactivate Account' : 'Activate Account',
       details: (
         <div>
@@ -164,9 +164,9 @@ export default function CoordinatorsPage() {
   const handleResetPassword = (coord) => {
     setConfirmState({
       variant: 'warning',
-      title: 'Reset Coordinator Temporary Password?',
+      title: 'Reset Unit Leader Temporary Password?',
       description:
-        'A new temporary password will be generated and emailed to the coordinator. They will be required to change it on next sign-in.',
+        'A new temporary password will be generated and emailed to the Unit Leader. They will be required to change it on next sign-in.',
       confirmLabel: 'Reset & Email Password',
       details: (
         <div>
@@ -201,7 +201,7 @@ export default function CoordinatorsPage() {
     setSavingEdit(true);
     try {
       await api.put(`/admin/coordinators/${editingCoord.id}`, editForm);
-      const msg = `Coordinator "${editForm.name}" updated successfully.`;
+      const msg = `Unit Leader "${editForm.name}" updated successfully.`;
       setNotice(msg);
       toast.success(msg, 'Changes Saved');
       setEditingCoord(null);
@@ -221,9 +221,9 @@ export default function CoordinatorsPage() {
     setConfirmLoading(true);
     try {
       await api.delete(`/admin/coordinators/${coord.id}`);
-      const msg = `Deleted coordinator "${coord.name}".`;
+      const msg = `Deleted Unit Leader "${coord.name}".`;
       setNotice(msg);
-      toast.success(msg, 'Coordinator Deleted');
+      toast.success(msg, 'Unit Leader Deleted');
       setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
@@ -238,10 +238,10 @@ export default function CoordinatorsPage() {
   const handleDelete = (coord) => {
     setConfirmState({
       variant: 'danger',
-      title: 'Delete Coordinator Account?',
+      title: 'Delete Unit Leader Account?',
       description:
-        'This permanently deletes the coordinator user account. Historical events, attendance verifications, and announcements created by them will be preserved without an owner link.',
-      confirmLabel: 'Delete Coordinator',
+        'This permanently deletes the Unit Leader user account. Historical events, attendance verifications, and announcements created by them will be preserved without an owner link.',
+      confirmLabel: 'Delete Unit Leader',
       details: (
         <div>
           <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
@@ -262,17 +262,17 @@ export default function CoordinatorsPage() {
             tone: 'success'
           }
         ]}
-        title="NSS Unit Coordinators"
-        subtitle="Create, edit, manage status, reset temporary passwords, or remove unit-scoped Programme Officer accounts."
+        title="NSS Unit Leaders"
+        subtitle="Create, edit, manage status, reset temporary passwords, or remove unit-scoped Unit Leader accounts."
       />
 
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
-      {/* Create Coordinator Form */}
+      {/* Create Unit Leader Form */}
       <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6">
         <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Add New Unit Coordinator
+          <UserPlus className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Add New Unit Leader
         </h2>
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
           <FloatingInput
@@ -338,7 +338,7 @@ export default function CoordinatorsPage() {
           ) : coordinators.length === 0 ? (
             <EmptyState
               icon={UserPlus}
-              title="No Coordinators Created Yet"
+              title="No Unit Leaders Created Yet"
               description="Use the form above to add Programme Officer accounts for NSS units."
             />
           ) : (
@@ -394,7 +394,7 @@ export default function CoordinatorsPage() {
                     type="button"
                     onClick={() => openEditModal(c)}
                     className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                    title="Edit coordinator"
+                    title="Edit Unit Leader"
                   >
                     <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
@@ -402,7 +402,7 @@ export default function CoordinatorsPage() {
                     type="button"
                     onClick={() => handleDelete(c)}
                     className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
-                    title="Delete coordinator"
+                    title="Delete Unit Leader"
                   >
                     <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
@@ -417,7 +417,7 @@ export default function CoordinatorsPage() {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                <th className="py-3 px-4">Coordinator</th>
+                <th className="py-3 px-4">Unit Leader</th>
                 <th className="py-3 px-4">Unit</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Last Login</th>
@@ -436,7 +436,7 @@ export default function CoordinatorsPage() {
                   <td colSpan={5}>
                     <EmptyState
                       icon={UserPlus}
-                      title="No Coordinators Created Yet"
+                      title="No Unit Leaders Created Yet"
                       description="Use the form above to add Programme Officer accounts for NSS units."
                     />
                   </td>
@@ -494,7 +494,7 @@ export default function CoordinatorsPage() {
                         type="button"
                         onClick={() => openEditModal(c)}
                         className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer align-middle transition-colors duration-150"
-                        title="Edit coordinator"
+                        title="Edit Unit Leader"
                       >
                         <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -502,7 +502,7 @@ export default function CoordinatorsPage() {
                         type="button"
                         onClick={() => handleDelete(c)}
                         className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer align-middle transition-colors duration-150"
-                        title="Delete coordinator"
+                        title="Delete Unit Leader"
                       >
                         <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -520,7 +520,7 @@ export default function CoordinatorsPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] border border-[#E2E8F0] p-6">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 mb-4">
-              <h2 className="text-lg font-bold text-[#0F172A]">Edit Coordinator</h2>
+              <h2 className="text-lg font-bold text-[#0F172A]">Edit Unit Leader</h2>
               <button
                 type="button"
                 onClick={() => setEditingCoord(null)}

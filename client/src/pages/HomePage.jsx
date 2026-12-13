@@ -277,7 +277,7 @@ export default function HomePage() {
             </h2>
           </div>
           <p className="text-sm text-[#64748B] max-w-md">
-            Built for Pondicherry University students, unit coordinators, and NSS administrators.
+            Built for Pondicherry University students, unit leaders, and NSS administrators.
           </p>
         </div>
 

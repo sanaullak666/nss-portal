@@ -23,8 +23,9 @@ export const PWA_APPS = {
   coordinator: {
     key: 'coordinator',
     role: 'coordinator',
-    appName: 'PU NSS Staff',
-    shortName: 'NSS Staff',
+    roleLabel: 'Unit Leader',
+    appName: 'PU NSS Unit Leader',
+    shortName: 'NSS Leader',
     tagline: 'Unit Management, Live Attendance & Unit Analytics',
     scope: '/coordinator/',
     manifest: '/coordinator/manifest.webmanifest',

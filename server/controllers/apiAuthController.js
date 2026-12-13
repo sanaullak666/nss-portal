@@ -60,9 +60,9 @@ function syncLegacyAdminSession(req, sessionUser) {
 
 const ROLE_PORTAL_MESSAGES = {
   volunteer:
-    'Access denied: This Volunteer app (PU NSS Volunteer) accepts volunteer accounts only. Please use your dedicated Staff or Admin application.',
+    'Access denied: This Volunteer app (PU NSS Volunteer) accepts volunteer accounts only. Please use your dedicated Unit Leader or Admin application.',
   coordinator:
-    'Access denied: This Staff app (PU NSS Staff) is restricted to NSS Unit Coordinators.',
+    'Access denied: This Unit Leader app (PU NSS Unit Leader) is restricted to NSS Unit Leaders.',
   admin:
     'Access denied: This Admin console (PU NSS Admin) is restricted to NSS Administrators.'
 };

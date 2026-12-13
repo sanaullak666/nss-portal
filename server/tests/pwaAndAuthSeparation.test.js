@@ -51,7 +51,7 @@ async function runTests() {
     console.log('2. Verifying manifests, icons, offline pages, and scoped service workers...');
     const apps = [
       { key: 'volunteer', name: 'PU NSS Volunteer', startUrl: '/volunteer/', scope: '/volunteer/', theme: '#1D4ED8' },
-      { key: 'coordinator', name: 'PU NSS Staff', startUrl: '/coordinator/', scope: '/coordinator/', theme: '#15803D' },
+      { key: 'coordinator', name: 'PU NSS Unit Leader', startUrl: '/coordinator/', scope: '/coordinator/', theme: '#15803D' },
       { key: 'admin', name: 'PU NSS Admin', startUrl: '/admin/', scope: '/admin/', theme: '#091442' }
     ];
 

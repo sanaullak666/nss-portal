@@ -44,7 +44,7 @@ export default function CoordinatorDashboardPage() {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
-                {user?.unit_number} &middot; COORDINATOR PORTAL
+                {user?.unit_number} &middot; UNIT LEADER PORTAL
               </span>
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
                 ATTENDANCE: {attSummary.hasAttendanceData ? `${attSummary.overallAttendancePercentage}%` : 'NO DATA'}
@@ -54,7 +54,7 @@ export default function CoordinatorDashboardPage() {
               {user?.unit_number} Overview
             </h1>
             <p className="text-sm text-slate-300">
-              Unit Coordinator &middot; {user?.name}
+              Unit Leader &middot; {user?.name}
             </p>
           </div>
 
