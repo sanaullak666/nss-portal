@@ -163,7 +163,16 @@ exports.login = async (req, res) => {
       mustChangePassword: !!user.must_change_password
     };
 
-    await sendLoginOTPEmail(otpRecipient, otpCode, user.username || user.name);
+    try {
+      await sendLoginOTPEmail(otpRecipient, otpCode, user.username || user.name);
+    } catch (mailErr) {
+      console.error('API Login OTP Email Error:', mailErr.message);
+      return res.status(503).json({
+        success: false,
+        error:
+          'Unable to send login OTP email because the mail server rejected credentials or is unavailable. Please update the Gmail App Password (GMAIL_PASS) in server/Vercel settings.'
+      });
+    }
 
     return req.session.save((err) => {
       if (err) {
@@ -287,7 +296,16 @@ exports.resendLoginOtp = async (req, res) => {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     await AdminModel.saveOTP(pending.userId, otpTargetEmail, otpCode, expiresAt);
-    await sendLoginOTPEmail(otpTargetEmail, otpCode, pending.username || pending.name);
+    try {
+      await sendLoginOTPEmail(otpTargetEmail, otpCode, pending.username || pending.name);
+    } catch (mailErr) {
+      console.error('API Resend Login OTP Email Error:', mailErr.message);
+      return res.status(503).json({
+        success: false,
+        error:
+          'Unable to send login OTP email because mail server credentials were rejected. Please update GMAIL_PASS in environment settings.'
+      });
+    }
 
     return res.json({
       success: true,
@@ -426,7 +444,16 @@ exports.forgotPassword = async (req, res) => {
     const otpRecipient = getOtpRecipient(targetEmail);
 
     await AdminModel.saveOTP(user.id, otpRecipient, otpCode, expiresAt);
-    await sendOTPEmail(otpRecipient, otpCode);
+    try {
+      await sendOTPEmail(otpRecipient, otpCode);
+    } catch (mailErr) {
+      console.error('API Forgot Password Email Error:', mailErr.message);
+      return res.status(503).json({
+        success: false,
+        error:
+          'Unable to send password reset OTP email because mail server credentials were rejected. Please update GMAIL_PASS in environment settings.'
+      });
+    }
 
     return res.json({
       success: true,
