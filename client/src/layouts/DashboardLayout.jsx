@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   Award,
   BarChart3,
-  Bot,
   CalendarDays,
   CheckSquare,
   ClipboardCheck,
@@ -28,7 +27,6 @@ function getNavItems(role) {
       { to: '/admin/coordinators', label: 'Unit Coordinators', icon: Users },
       { to: '/admin/events', label: 'Events Overview', icon: CalendarDays },
       { to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck },
-      { to: '/admin/ai-assistant', label: 'NSS AI Assistant', icon: Bot },
       { to: '/admin/od', label: 'OD Management', icon: FileCheck2 },
       { to: '/admin/certificates', label: 'Certificates', icon: Award },
       { to: '/admin/announcements', label: 'Announcements', icon: Megaphone }

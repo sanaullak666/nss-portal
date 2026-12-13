@@ -56,14 +56,6 @@ const qrCheckinLimiter = rateLimit({
   legacyHeaders: false
 });
 
-const aiAssistantLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000, // 10 minutes
-  max: 40, // Limit each IP to 40 AI assistant calls per 10 minutes
-  message: 'Too many AI Assistant requests. Please wait a few minutes before sending more queries.',
-  standardHeaders: true,
-  legacyHeaders: false
-});
-
 module.exports = {
   loginLimiter,
   volunteerLoginLimiter,
@@ -71,6 +63,5 @@ module.exports = {
   otpLimiter,
   pdfLimiter,
   trackingLimiter,
-  qrCheckinLimiter,
-  aiAssistantLimiter
+  qrCheckinLimiter
 };

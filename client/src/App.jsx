@@ -15,7 +15,6 @@ import ForbiddenPage from './pages/ForbiddenPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminOdPage from './pages/admin/AdminOdPage';
-import AiAssistantPage from './pages/admin/AiAssistantPage';
 import CoordinatorsPage from './pages/admin/CoordinatorsPage';
 import CoordinatorDashboardPage from './pages/coordinator/CoordinatorDashboardPage';
 import VolunteerDashboardPage from './pages/volunteer/VolunteerDashboardPage';
@@ -79,7 +78,6 @@ export default function App() {
               <Route path="/admin/events" element={<EventsManagePage />} />
               <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/admin/attendance-report" element={<AttendanceReportPage />} />
-              <Route path="/admin/ai-assistant" element={<AiAssistantPage />} />
               <Route path="/admin/od" element={<AdminOdPage />} />
               <Route path="/admin/certificates" element={<CertificatesManagePage />} />
               <Route path="/admin/announcements" element={<AnnouncementsPage />} />

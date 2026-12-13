@@ -147,7 +147,6 @@ const exportsRoutes = require('./routes/exportsRoutes');
 const volunteerProfileRoutes = require('./routes/volunteerProfileRoutes');
 const recommendationsRoutes = require('./routes/recommendationsRoutes');
 const odRoutes = require('./routes/odRoutes');
-const aiAssistantRoutes = require('./routes/aiAssistantRoutes');
 
 app.use('/api', publicApiRoutes);
 app.use('/api/auth', apiAuthRoutes);
@@ -164,7 +163,6 @@ app.use('/api/announcements', announcementsRoutes);
 app.use('/api/exports', exportsRoutes);
 app.use('/api/volunteer/profile', volunteerProfileRoutes);
 app.use('/api/od', odRoutes);
-app.use('/api/admin/ai-assistant', aiAssistantRoutes);
 
 // Vercel Cron & Supabase Keep-Alive Health Endpoint
 app.get('/api/ping', async (req, res) => {
