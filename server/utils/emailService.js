@@ -14,7 +14,7 @@ function createMailTransporter() {
   } catch (e) {}
 
   const gmailUser = (process.env.GMAIL_USER || '').trim();
-  const gmailPass = (process.env.GMAIL_PASS || process.env.SMTP_PASS || '').trim();
+  const gmailPass = (process.env.GMAIL_PASS || process.env.SMTP_PASS || '').replace(/\s+/g, '').trim();
 
   if (!gmailUser || !gmailPass) {
     throw new Error('GMAIL_USER and GMAIL_PASS (or SMTP_PASS) must be configured in environment.');
