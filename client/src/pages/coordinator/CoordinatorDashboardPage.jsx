@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, ClipboardList, Clock, FileSpreadsheet, UserCheck } from 'lucide-react';
+import { Award, ClipboardList, FileSpreadsheet, Percent, UserCheck } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -33,15 +33,24 @@ export default function CoordinatorDashboardPage() {
   }
 
   const stats = data?.stats || {};
+  const attSummary = data?.attendanceReport?.summary || {};
+  const unitAttLabel = attSummary.hasAttendanceData
+    ? `${attSummary.overallAttendancePercentage}%`
+    : 'No data';
 
   return (
     <div className="space-y-6">
       <div className="rounded-2xl bg-[#091442] text-white p-6 sm:p-7 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.16)] border border-white/10">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-2">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
-              {user?.unit_number} &middot; COORDINATOR PORTAL
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
+                {user?.unit_number} &middot; COORDINATOR PORTAL
+              </span>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
+                ATTENDANCE: {attSummary.hasAttendanceData ? `${attSummary.overallAttendancePercentage}%` : 'NO DATA'}
+              </span>
+            </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {user?.unit_number} Overview
             </h1>
@@ -94,15 +103,17 @@ export default function CoordinatorDashboardPage() {
         </div>
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Unit Service Hours</div>
-            <span className="w-8 h-8 rounded-lg bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4" strokeWidth={1.5} />
+            <div className="text-xs font-semibold text-[#64748B]">Unit Attendance %</div>
+            <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
+              <Percent className="w-4 h-4" strokeWidth={1.6} />
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalHours || 0}
+            {unitAttLabel}
           </div>
-          <div className="text-xs text-[#64748B] mt-1">Verified hours</div>
+          <div className="text-xs text-[#64748B] tabular-nums mt-1">
+            {attSummary.totalAttendedInstances || 0} / {attSummary.totalAttendanceRecords || 0} finalized events
+          </div>
         </div>
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <div className="flex items-center justify-between gap-2">

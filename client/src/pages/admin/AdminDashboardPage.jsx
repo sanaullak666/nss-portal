@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, ClipboardCheck, ClipboardList, Clock, FileCheck2, FileSpreadsheet, Plus, UserCheck } from 'lucide-react';
+import { Award, ClipboardCheck, ClipboardList, FileCheck2, FileSpreadsheet, Percent, Plus, UserCheck } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
@@ -32,6 +32,10 @@ export default function AdminDashboardPage() {
   }
 
   const stats = data?.stats || {};
+  const attSummary = data?.attendanceReport?.summary || {};
+  const overallAttLabel = attSummary.hasAttendanceData
+    ? `${attSummary.overallAttendancePercentage}%`
+    : 'No data';
 
   return (
     <div className="space-y-6">
@@ -50,14 +54,14 @@ export default function AdminDashboardPage() {
                 PORTAL: {data?.acceptingRegistrations ? 'OPEN' : 'CLOSED'}
               </span>
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
-                TARGET: {data?.requiredHours} HRS
+                ATTENDANCE: {attSummary.hasAttendanceData ? `${attSummary.overallAttendancePercentage}%` : 'NO DATA'}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               University Analytics
             </h1>
             <p className="text-sm text-slate-300">
-              All NSS Units &middot; Real-time registrations, percentage attendance reporting, and audit activity
+              All NSS Units &middot; Real-time registrations, event attendance percentages, and audit activity
             </p>
           </div>
 
@@ -110,15 +114,17 @@ export default function AdminDashboardPage() {
 
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Verified Hours</div>
-            <span className="w-8 h-8 rounded-lg bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4" strokeWidth={1.5} />
+            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
+            <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
+              <Percent className="w-4 h-4" strokeWidth={1.6} />
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalHours || 0}
+            {overallAttLabel}
           </div>
-          <div className="text-xs text-[#64748B] mt-1">Across all NSS units</div>
+          <div className="text-xs text-[#64748B] tabular-nums mt-1">
+            {attSummary.totalAttendedInstances || 0} / {attSummary.totalAttendanceRecords || 0} finalized events
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">

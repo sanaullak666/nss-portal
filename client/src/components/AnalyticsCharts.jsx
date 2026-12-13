@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
+import { getAttendanceTone } from './AttendanceReportSection';
 import EmptyState from './ui/EmptyState';
 
 const SELECTION_TONES = {
@@ -21,10 +22,12 @@ export default function AnalyticsCharts({ data }) {
   const {
     registrationsPerUnit = [],
     selectedVsRejected = [],
-    hoursPerUnit = [],
     eventsPerMonth = [],
-    topVolunteers = []
+    attendanceReport = {}
   } = data || {};
+
+  const unitMetrics = attendanceReport?.unitComparisons || [];
+  const topAttendanceVolunteers = (attendanceReport?.volunteerReports || []).slice(0, 10);
 
   const totalSelection = selectedVsRejected.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
@@ -35,16 +38,16 @@ export default function AnalyticsCharts({ data }) {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
           <div className="flex items-baseline justify-between mb-4">
             <h2 className="text-base font-semibold text-[#0F172A]">
-              Service Hours &amp; Volunteers by Unit
+              Active Volunteers &amp; Conducted Events by Unit
             </h2>
-            <span className="text-xs text-[#64748B]">Cumulative verified totals</span>
+            <span className="text-xs text-[#64748B]">Event-count participation totals</span>
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={hoursPerUnit}>
+              <BarChart data={unitMetrics}>
                 <CartesianGrid vertical={false} stroke="#E5E7EB" />
                 <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: '12px',
@@ -54,8 +57,8 @@ export default function AnalyticsCharts({ data }) {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="hours" name="Service Hours" fill="#0F1F5C" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="volunteers" name="Volunteers" fill="#94A3B8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="volunteers" name="Active Volunteers" fill="#0F1F5C" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="conductedEvents" name="Events Conducted" fill="#991B1B" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -152,10 +155,10 @@ export default function AnalyticsCharts({ data }) {
         </div>
       </div>
 
-      {/* Top Volunteers */}
+      {/* Top Volunteers by Attendance Percentage */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
-          Top Volunteers by Service Hours
+          Top Volunteers by Attendance %
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
@@ -164,42 +167,53 @@ export default function AnalyticsCharts({ data }) {
                 <th className="py-2.5 px-4">#</th>
                 <th className="py-2.5 px-4">Volunteer</th>
                 <th className="py-2.5 px-4">Unit &amp; Department</th>
-                <th className="py-2.5 px-4 text-right">Total Hours</th>
+                <th className="py-2.5 px-4 text-center">Events Attended</th>
+                <th className="py-2.5 px-4 text-right">Attendance %</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {topVolunteers.length === 0 ? (
+              {topAttendanceVolunteers.length === 0 ? (
                 <tr>
-                  <td colSpan={4}>
+                  <td colSpan={5}>
                     <EmptyState
                       icon={Award}
                       title="No Active Volunteers Yet"
-                      description="Leaderboard rankings appear once verified event service hours are logged."
+                      description="Rankings appear once finalized event attendance records are available."
                       className="py-8"
                     />
                   </td>
                 </tr>
               ) : (
-                topVolunteers.map((v, idx) => (
-                  <tr key={v.id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-3 px-4 font-mono tabular-nums text-xs">
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-semibold">
-                        {idx + 1}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-4">
-                      <div className="font-semibold text-[#0F172A]">{v.name}</div>
-                      <div className="font-mono text-xs text-[#64748B]">{v.reg_code}</div>
-                    </td>
-                    <td className="py-2.5 px-4 text-xs text-[#475569]">
-                      <span className="font-mono font-medium text-[#0F1F5C]">{v.unit_number}</span>{' '}
-                      &middot; {v.department}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-emerald-700">
-                      {v.total_hours} hrs
-                    </td>
-                  </tr>
-                ))
+                topAttendanceVolunteers.map((v, idx) => {
+                  const tone = getAttendanceTone(v.attendancePercentage, v.hasAttendanceData);
+                  return (
+                    <tr key={v.id} className="hover:bg-[#F8FAFC] transition-colors">
+                      <td className="py-3 px-4 font-mono tabular-nums text-xs">
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-semibold">
+                          {idx + 1}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <div className="font-semibold text-[#0F172A]">{v.name}</div>
+                        <div className="font-mono text-xs text-[#64748B]">{v.reg_code}</div>
+                      </td>
+                      <td className="py-2.5 px-4 text-xs text-[#475569]">
+                        <span className="font-mono font-medium text-[#0F1F5C]">{v.unit_number}</span>{' '}
+                        &middot; {v.department}
+                      </td>
+                      <td className="py-2.5 px-4 text-center font-mono tabular-nums text-xs text-[#172033]">
+                        {v.attendedEvents} / {v.totalEvents}
+                      </td>
+                      <td className="py-2.5 px-4 text-right">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                        >
+                          {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

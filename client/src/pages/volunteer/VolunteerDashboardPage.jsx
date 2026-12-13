@@ -5,7 +5,6 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
-  Clock,
   Compass,
   FileCheck2,
   Megaphone,
@@ -86,9 +85,6 @@ export default function VolunteerDashboardPage() {
   }
 
   const vol = data?.volunteer || {};
-  const requiredHours = data?.requiredHours || 120;
-  const totalHours = vol.total_hours || 0;
-  const pct = Math.min(100, Math.round((totalHours / requiredHours) * 100));
 
   const attReport = data?.attendanceReport || {
     totalEvents: 0,
@@ -140,8 +136,7 @@ export default function VolunteerDashboardPage() {
               attReport.hasAttendanceData && attReport.attendancePercentage >= 75
                 ? 'success'
                 : 'neutral'
-          },
-          { label: `${totalHours} / ${requiredHours} Hrs`, tone: pct >= 100 ? 'success' : 'neutral' }
+          }
         ]}
         title={`Welcome, ${vol.name || 'NSS Volunteer'}`}
         subtitle={
@@ -265,61 +260,37 @@ export default function VolunteerDashboardPage() {
         </div>
       </div>
 
-      {/* Attendance Progress Bar & Service Hours Snapshot */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
-              <Percent className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Attendance Percentage Progress
-            </div>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
-            >
-              {attTone.label}
-            </span>
+      {/* Attendance Progress Bar */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
+            <Percent className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Attendance Percentage Progress
           </div>
-          <div className="text-2xl font-bold tabular-nums text-[#172033]">
-            {attReport.hasAttendanceData
-              ? `${attReport.attendancePercentage}% (${attReport.attendedEvents} of ${attReport.totalEvents} events)`
-              : 'No attendance data yet'}
-          </div>
-          <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-[width] duration-300 ${attTone.bar}`}
-              style={{
-                width: `${attReport.hasAttendanceData ? attReport.attendancePercentage : 0}%`
-              }}
-            />
-          </div>
-          {attReport.notMarkedEvents > 0 && (
-            <div className="text-xs text-[#D97706]">
-              {attReport.notMarkedEvents} open/unmarked event
-              {attReport.notMarkedEvents === 1 ? '' : 's'} excluded until attendance is finalized.
-            </div>
-          )}
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
+          >
+            {attTone.label}
+          </span>
         </div>
-
-        {/* Preserved Service Hours Progress Card (Secondary Credit Info) */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
-              <Clock className="w-4 h-4" strokeWidth={1.5} /> Verified Service Hours (Certificate Target)
-            </div>
-            <span className="text-xs font-mono text-[#64748B]">Target: {requiredHours} hrs</span>
-          </div>
-          <div className="text-2xl font-bold tabular-nums text-[#0F1F5C]">
-            {totalHours} / {requiredHours} Hours{' '}
-            <span className="text-sm font-mono text-[#64748B]">({pct}%)</span>
-          </div>
-          <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-[width] duration-300 ${
-                pct >= 100 ? 'bg-[#16A34A]' : 'bg-[#0F1F5C]'
-              }`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+        <div className="text-2xl font-bold tabular-nums text-[#172033]">
+          {attReport.hasAttendanceData
+            ? `${attReport.attendancePercentage}% (${attReport.attendedEvents} of ${attReport.totalEvents} finalized events attended)`
+            : 'No attendance data yet'}
         </div>
+        <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${attTone.bar}`}
+            style={{
+              width: `${attReport.hasAttendanceData ? attReport.attendancePercentage : 0}%`
+            }}
+          />
+        </div>
+        {attReport.notMarkedEvents > 0 && (
+          <div className="text-xs text-[#D97706]">
+            {attReport.notMarkedEvents} open/unmarked event
+            {attReport.notMarkedEvents === 1 ? '' : 's'} excluded until attendance is finalized.
+          </div>
+        )}
       </div>
 
       {/* Attendance Percentage Chart + Academic-Year-Wise Report */}
