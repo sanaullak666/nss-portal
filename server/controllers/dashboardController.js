@@ -2,6 +2,7 @@ const db = require('../config/database');
 const AuditModel = require('../models/auditModel');
 const SettingsModel = require('../models/settingsModel');
 const VolunteerModel = require('../models/volunteerModel');
+const OdModel = require('../models/odModel');
 const { UNITS } = require('../config/constants');
 const {
   exportVolunteerHoursToExcel,
@@ -130,13 +131,15 @@ exports.getAdminDashboard = async (req, res) => {
     const recentAuditLogs = await AuditModel.getRecentLogs(15);
     const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations();
     const requiredHours = parseFloat(await SettingsModel.getSetting('required_hours', '120')) || 120;
+    const odSummary = await OdModel.getAdminSummaryStats();
 
     return res.json({
       success: true,
       ...analytics,
       recentAuditLogs,
       acceptingRegistrations,
-      requiredHours
+      requiredHours,
+      odSummary
     });
   } catch (err) {
     console.error('Admin Dashboard Error:', err);
@@ -215,6 +218,8 @@ exports.getVolunteerDashboard = async (req, res) => {
       [volunteer.unit_number]
     );
 
+    const odSummary = await OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number);
+
     return res.json({
       success: true,
       volunteer: {
@@ -232,7 +237,8 @@ exports.getVolunteerDashboard = async (req, res) => {
       attendanceHistory,
       upcomingEvents,
       certificates,
-      announcements
+      announcements,
+      odSummary
     });
   } catch (err) {
     console.error('Volunteer Dashboard Error:', err);

@@ -13,9 +13,11 @@ import ChangePasswordPage from './pages/ChangePasswordPage';
 import ForbiddenPage from './pages/ForbiddenPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminOdPage from './pages/admin/AdminOdPage';
 import CoordinatorsPage from './pages/admin/CoordinatorsPage';
 import CoordinatorDashboardPage from './pages/coordinator/CoordinatorDashboardPage';
 import VolunteerDashboardPage from './pages/volunteer/VolunteerDashboardPage';
+import VolunteerOdPage from './pages/volunteer/VolunteerOdPage';
 import ApplicantsPage from './pages/shared/ApplicantsPage';
 import EventsManagePage from './pages/shared/EventsManagePage';
 import VolunteerEventsPage from './pages/volunteer/VolunteerEventsPage';
@@ -73,6 +75,7 @@ export default function App() {
               <Route path="/admin/applicants" element={<ApplicantsPage />} />
               <Route path="/admin/events" element={<EventsManagePage />} />
               <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
+              <Route path="/admin/od" element={<AdminOdPage />} />
               <Route path="/admin/certificates" element={<CertificatesManagePage />} />
               <Route path="/admin/announcements" element={<AnnouncementsPage />} />
             </Route>
@@ -98,6 +101,7 @@ export default function App() {
               <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
               <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
               <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
+              <Route path="/volunteer/od" element={<VolunteerOdPage />} />
               <Route path="/volunteer/certificates" element={<VolunteerCertificatesPage />} />
               <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
             </Route>

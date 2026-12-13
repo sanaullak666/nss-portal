@@ -1,0 +1,439 @@
+const db = require('../config/database');
+const EventModel = require('../models/eventModel');
+const VolunteerModel = require('../models/volunteerModel');
+const OdModel = require('../models/odModel');
+const { computeWindowState, parseIstDateTime } = require('../utils/odHelper');
+const { logAudit } = require('../utils/auditLogger');
+
+exports.listSelectableEvents = async (req, res) => {
+  try {
+    const events = await OdModel.listSelectableEvents({
+      search: req.query.search || ''
+    });
+    return res.json({ success: true, events });
+  } catch (err) {
+    console.error('OD List Selectable Events Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load existing events.' });
+  }
+};
+
+exports.getEventEligibility = async (req, res) => {
+  const eventId = Number(req.params.eventId);
+  if (!Number.isInteger(eventId) || eventId <= 0) {
+    return res.status(400).json({ success: false, error: 'Valid event ID is required.' });
+  }
+
+  try {
+    const details = await OdModel.getEventEligibilityDetails(eventId);
+    if (!details) {
+      return res.status(404).json({ success: false, error: 'Selected event not found.' });
+    }
+    return res.json({ success: true, ...details });
+  } catch (err) {
+    console.error('OD Event Eligibility Error:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve event and attendance details.'
+    });
+  }
+};
+
+exports.listAdminWindows = async (req, res) => {
+  try {
+    const [windows, summary] = await Promise.all([
+      OdModel.listAdminWindows(),
+      OdModel.getAdminSummaryStats()
+    ]);
+    return res.json({ success: true, windows, summary });
+  } catch (err) {
+    console.error('List Admin OD Windows Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load OD application windows.' });
+  }
+};
+
+exports.createOdWindow = async (req, res) => {
+  const {
+    event_id,
+    open_date,
+    open_time,
+    close_date,
+    close_time,
+    instructions = '',
+    action = 'publish'
+  } = req.body || {};
+
+  const eventId = Number(event_id);
+  if (!Number.isInteger(eventId) || eventId <= 0) {
+    return res.status(400).json({ success: false, error: 'Please select an existing valid event.' });
+  }
+
+  const openingAt = parseIstDateTime(open_date, open_time);
+  const closingAt = parseIstDateTime(close_date, close_time);
+  if (!openingAt) {
+    return res.status(400).json({
+      success: false,
+      error: 'Valid Application Opening Date and Time (IST) are required.'
+    });
+  }
+  if (!closingAt) {
+    return res.status(400).json({
+      success: false,
+      error: 'Valid Application Closing Date and Time (IST) are required.'
+    });
+  }
+  if (closingAt.getTime() <= openingAt.getTime()) {
+    return res.status(400).json({
+      success: false,
+      error: 'Application closing date/time must be strictly after the opening date/time.'
+    });
+  }
+
+  try {
+    const event = await EventModel.findById(eventId);
+    if (!event || event.status === 'cancelled') {
+      return res.status(404).json({
+        success: false,
+        error: 'Selected event does not exist or has been cancelled.'
+      });
+    }
+
+    const existing = await OdModel.findWindowByEventId(eventId);
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        error: 'An OD application window is already configured for this event. Edit the existing window instead.'
+      });
+    }
+
+    const storedStatus =
+      action === 'draft'
+        ? 'draft'
+        : action === 'manually_closed'
+        ? 'manually_closed'
+        : computeWindowState({ status: 'open', opening_at: openingAt, closing_at: closingAt });
+
+    const newId = await OdModel.createWindow({
+      eventId,
+      openingAt,
+      closingAt,
+      instructions,
+      status: storedStatus,
+      createdBy: req.user.id
+    });
+
+    const created = await OdModel.findWindowById(newId);
+    await logAudit(
+      'CREATE_OD_WINDOW',
+      req.user.username || req.user.email,
+      `Configured OD window #${newId} for existing event #${eventId} (${event.title}) [${created.effective_status}]`
+    );
+
+    return res.status(201).json({ success: true, window: created });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        error: 'An OD window already exists for this event.'
+      });
+    }
+    console.error('Create OD Window Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to create OD application window.' });
+  }
+};
+
+exports.updateOdWindow = async (req, res) => {
+  const windowId = Number(req.params.id);
+  if (!Number.isInteger(windowId) || windowId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD window ID.' });
+  }
+
+  const {
+    open_date,
+    open_time,
+    close_date,
+    close_time,
+    instructions = '',
+    action = 'publish'
+  } = req.body || {};
+
+  const openingAt = parseIstDateTime(open_date, open_time);
+  const closingAt = parseIstDateTime(close_date, close_time);
+  if (!openingAt || !closingAt) {
+    return res.status(400).json({
+      success: false,
+      error: 'Valid Application Opening and Closing Dates/Times (IST) are required.'
+    });
+  }
+  if (closingAt.getTime() <= openingAt.getTime()) {
+    return res.status(400).json({
+      success: false,
+      error: 'Application closing date/time must be strictly after the opening date/time.'
+    });
+  }
+
+  try {
+    const existing = await OdModel.findWindowById(windowId);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'OD application window not found.' });
+    }
+
+    const storedStatus =
+      action === 'draft'
+        ? 'draft'
+        : action === 'manually_closed'
+        ? 'manually_closed'
+        : computeWindowState({ status: 'open', opening_at: openingAt, closing_at: closingAt });
+
+    await OdModel.updateWindow(windowId, {
+      openingAt,
+      closingAt,
+      instructions,
+      status: storedStatus
+    });
+
+    const updated = await OdModel.findWindowById(windowId);
+    await logAudit(
+      'UPDATE_OD_WINDOW',
+      req.user.username || req.user.email,
+      `Updated OD window #${windowId} (${updated.event_title}) [${updated.effective_status}]`
+    );
+
+    return res.json({ success: true, window: updated });
+  } catch (err) {
+    console.error('Update OD Window Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update OD application window.' });
+  }
+};
+
+exports.updateOdWindowStatus = async (req, res) => {
+  const windowId = Number(req.params.id);
+  const { status: requestedAction } = req.body || {};
+  if (!Number.isInteger(windowId) || windowId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD window ID.' });
+  }
+
+  const allowedActions = ['draft', 'publish', 'reopen', 'manually_closed', 'open', 'scheduled', 'closed'];
+  if (!allowedActions.includes(requestedAction)) {
+    return res.status(400).json({ success: false, error: 'Invalid OD window status action.' });
+  }
+
+  try {
+    const existing = await OdModel.findWindowById(windowId);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'OD application window not found.' });
+    }
+
+    let nextStored;
+    if (requestedAction === 'draft') {
+      nextStored = 'draft';
+    } else if (requestedAction === 'manually_closed') {
+      nextStored = 'manually_closed';
+    } else {
+      nextStored = computeWindowState({
+        status: 'open',
+        opening_at: existing.opening_at,
+        closing_at: existing.closing_at
+      });
+    }
+
+    await OdModel.updateWindowStatus(windowId, nextStored);
+    const updated = await OdModel.findWindowById(windowId);
+
+    await logAudit(
+      'STATUS_OD_WINDOW',
+      req.user.username || req.user.email,
+      `Changed OD window #${windowId} (${updated.event_title}) status to ${updated.effective_status}`
+    );
+
+    return res.json({ success: true, window: updated });
+  } catch (err) {
+    console.error('Update OD Window Status Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update OD window status.' });
+  }
+};
+
+exports.listAdminApplications = async (req, res) => {
+  try {
+    const applications = await OdModel.listAdminApplications({
+      eventId: req.query.eventId || '',
+      status: req.query.status || '',
+      search: req.query.search || ''
+    });
+    return res.json({ success: true, applications });
+  } catch (err) {
+    console.error('List Admin OD Applications Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load OD applications.' });
+  }
+};
+
+exports.decideOdApplication = async (req, res) => {
+  const appId = Number(req.params.id);
+  const { decision, admin_remarks = '' } = req.body || {};
+
+  if (!Number.isInteger(appId) || appId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD application ID.' });
+  }
+  if (!['approved', 'rejected'].includes(decision)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Decision must be either "approved" or "rejected".'
+    });
+  }
+
+  try {
+    const existing = await OdModel.findApplicationById(appId);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'OD application not found.' });
+    }
+
+    await OdModel.decideApplication(appId, {
+      status: decision,
+      adminRemarks: admin_remarks,
+      decidedBy: req.user.id
+    });
+
+    await logAudit(
+      'OD_APPLICATION_DECISION',
+      req.user.username || req.user.email,
+      `${decision.toUpperCase()} OD application #${appId} (event #${existing.event_id}, volunteer #${existing.volunteer_id})`
+    );
+
+    return res.json({
+      success: true,
+      message: `OD application ${decision === 'approved' ? 'approved' : 'rejected'} successfully.`
+    });
+  } catch (err) {
+    console.error('Decide OD Application Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to save OD application decision.' });
+  }
+};
+
+exports.listVolunteerOpportunities = async (req, res) => {
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer) {
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+    const data = await OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number);
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    console.error('Volunteer OD Opportunities Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load OD opportunities.' });
+  }
+};
+
+exports.applyForOd = async (req, res) => {
+  const windowId = Number(req.params.windowId);
+  const { reason = '' } = req.body || {};
+  if (!Number.isInteger(windowId) || windowId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid OD application window.' });
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows: winRows } = await client.query(
+      `SELECT w.*, e.title AS event_title, e.unit_number AS event_unit_number
+       FROM od_windows w
+       JOIN events e ON e.id = w.event_id
+       WHERE w.id = $1
+       FOR UPDATE OF w`,
+      [windowId]
+    );
+    if (winRows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'OD application window not found.' });
+    }
+    const win = winRows[0];
+
+    const effectiveStatus = computeWindowState(win, new Date());
+    if (effectiveStatus !== 'open') {
+      await client.query('ROLLBACK');
+      const statusMsgMap = {
+        draft: 'This OD window has not been published yet.',
+        scheduled: 'This OD application window has not opened yet.',
+        closed: 'This OD application window has closed automatically at the configured deadline.',
+        manually_closed: 'This OD application window has been closed by the administrator.'
+      };
+      return res.status(400).json({
+        success: false,
+        window_status: effectiveStatus,
+        error: statusMsgMap[effectiveStatus] || 'OD application window is not open.'
+      });
+    }
+
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+
+    if (win.event_unit_number && win.event_unit_number !== volunteer.unit_number) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({
+        success: false,
+        error: `This event belongs to ${win.event_unit_number}, not your assigned unit.`
+      });
+    }
+
+    const { rows: attRows } = await client.query(
+      'SELECT id, verified FROM attendance WHERE event_id = $1 AND volunteer_id = $2 LIMIT 1',
+      [win.event_id, volunteer.id]
+    );
+    const att = attRows[0];
+    if (!att || att.verified !== true) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({
+        success: false,
+        error:
+          'You are not eligible for OD on this event. Only volunteers with verified PRESENT attendance may apply.'
+      });
+    }
+
+    const { rows: existingApp } = await client.query(
+      'SELECT id FROM od_applications WHERE od_window_id = $1 AND volunteer_id = $2 LIMIT 1',
+      [win.id, volunteer.id]
+    );
+    if (existingApp.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        error: 'You have already submitted an OD application for this event.'
+      });
+    }
+
+    const { rows: inserted } = await client.query(
+      `INSERT INTO od_applications (od_window_id, event_id, volunteer_id, attendance_id, reason, status)
+       VALUES ($1, $2, $3, $4, $5, 'pending')
+       RETURNING id`,
+      [win.id, win.event_id, volunteer.id, att.id, reason ? String(reason).trim() : null]
+    );
+
+    await client.query('COMMIT');
+
+    await logAudit(
+      'OD_APPLICATION_SUBMIT',
+      req.user.email,
+      `Volunteer #${volunteer.id} (${volunteer.reg_code}) submitted OD application #${inserted[0].id} for event "${win.event_title}"`
+    );
+
+    return res.status(201).json({
+      success: true,
+      applicationId: inserted[0].id,
+      message: `OD application submitted for "${win.event_title}".`
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    if (err.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        error: 'You have already submitted an OD application for this event.'
+      });
+    }
+    console.error('Apply For OD Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to submit OD application.' });
+  } finally {
+    client.release();
+  }
+};

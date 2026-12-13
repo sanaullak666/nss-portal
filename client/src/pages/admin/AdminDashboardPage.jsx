@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, ClipboardList, Clock, FileSpreadsheet, UserCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Award, ClipboardCheck, ClipboardList, Clock, FileCheck2, FileSpreadsheet, Plus, UserCheck } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
@@ -136,6 +137,66 @@ export default function AdminDashboardPage() {
       </div>
 
       <AnalyticsCharts data={data} />
+
+      {/* On-Duty (OD) Management Section */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
+              <FileCheck2 className="w-5 h-5" strokeWidth={1.6} />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-[#172033]">On-Duty (OD) Management</h2>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Configure OD application windows using existing NSS events and review PRESENT-verified volunteer requests.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link
+              to="/admin/od?tab=applications"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
+            >
+              <ClipboardCheck className="w-4 h-4 text-[#0F1F5C]" /> Review Applications (
+              {data?.odSummary?.pendingApplications || 0})
+            </Link>
+            <Link
+              to="/admin/od?action=create"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors shadow-xs"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} /> Create OD Application Window
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
+            <div className="text-[11px] font-semibold text-[#64748B]">Open OD Windows</div>
+            <div className="text-xl font-bold tabular-nums text-[#15803D] mt-0.5">
+              {data?.odSummary?.openWindows || 0}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
+            <div className="text-[11px] font-semibold text-[#64748B]">Scheduled Windows</div>
+            <div className="text-xl font-bold tabular-nums text-[#2563EB] mt-0.5">
+              {data?.odSummary?.scheduledWindows || 0}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
+            <div className="text-[11px] font-semibold text-[#64748B]">Pending Review</div>
+            <div className="text-xl font-bold tabular-nums text-[#D97706] mt-0.5">
+              {data?.odSummary?.pendingApplications || 0}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
+            <div className="text-[11px] font-semibold text-[#64748B]">Approved ODs</div>
+            <div className="text-xl font-bold tabular-nums text-[#172033] mt-0.5">
+              {data?.odSummary?.approvedApplications || 0}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Recent Audit Log */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">

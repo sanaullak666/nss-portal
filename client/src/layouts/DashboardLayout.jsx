@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckSquare,
   ExternalLink,
+  FileCheck2,
   KeyRound,
   LogOut,
   Megaphone,
@@ -24,6 +25,7 @@ function getNavItems(role) {
       { to: '/admin/applicants', label: 'Applicants & Selection', icon: CheckSquare },
       { to: '/admin/coordinators', label: 'Unit Coordinators', icon: Users },
       { to: '/admin/events', label: 'Events Overview', icon: CalendarDays },
+      { to: '/admin/od', label: 'OD Management', icon: FileCheck2 },
       { to: '/admin/certificates', label: 'Certificates', icon: Award },
       { to: '/admin/announcements', label: 'Announcements', icon: Megaphone }
     ];
@@ -41,6 +43,7 @@ function getNavItems(role) {
     { to: '/volunteer/dashboard', label: 'My Dashboard', icon: BarChart3 },
     { to: '/volunteer/events', label: 'Events & Sign Up', icon: CalendarDays },
     { to: '/volunteer/checkin', label: 'QR Attendance', icon: QrCode },
+    { to: '/volunteer/od', label: 'On-Duty (OD)', icon: FileCheck2 },
     { to: '/volunteer/certificates', label: 'My Certificates', icon: Award },
     { to: '/volunteer/profile', label: 'My Profile', icon: UserCircle }
   ];

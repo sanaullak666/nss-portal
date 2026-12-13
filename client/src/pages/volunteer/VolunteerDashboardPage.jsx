@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CalendarDays, Clock, Compass, Megaphone, QrCode } from 'lucide-react';
+import { Award, CalendarDays, CheckCircle2, Clock, Compass, FileCheck2, Megaphone, QrCode, Send } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
@@ -9,9 +10,11 @@ import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
 
 export default function VolunteerDashboardPage() {
+  const toast = useToast();
   const [data, setData] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [applyingWindowId, setApplyingWindowId] = useState(null);
 
   const loadDashboard = useCallback(({ silent = false } = {}) => {
     return Promise.all([
@@ -43,6 +46,25 @@ export default function VolunteerDashboardPage() {
   const requiredHours = data?.requiredHours || 120;
   const totalHours = vol.total_hours || 0;
   const pct = Math.min(100, Math.round((totalHours / requiredHours) * 100));
+
+  const openOdWindows = data?.odSummary?.eligibleOpenWindows || [];
+  const submittedOdApps = data?.odSummary?.myApplications || [];
+
+  const handleQuickOdApply = async (winId) => {
+    setApplyingWindowId(winId);
+    try {
+      const res = await api.post(`/od/volunteer/windows/${winId}/apply`, {});
+      toast.success(
+        res.data?.message || 'OD application submitted successfully.',
+        'OD Application Submitted'
+      );
+      await loadDashboard({ silent: true });
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Unable to submit OD application.', 'Apply Failed');
+    } finally {
+      setApplyingWindowId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -209,6 +231,71 @@ export default function VolunteerDashboardPage() {
               ))
             )}
           </div>
+        </div>
+      </div>
+
+      {/* On-Duty (OD) Section */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-[#172033] text-base flex items-center gap-2">
+            <FileCheck2 className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> On-Duty (OD) Applications
+          </h2>
+          <Link to="/volunteer/od" className="text-xs font-semibold text-[#991B1B] hover:underline">
+            Open OD Portal &amp; History ({submittedOdApps.length}) &rarr;
+          </Link>
+        </div>
+
+        <div className="divide-y divide-[#E2E8F0]">
+          {openOdWindows.length === 0 ? (
+            <EmptyState
+              icon={FileCheck2}
+              title="No Open Eligible OD Windows"
+              description={
+                submittedOdApps.length > 0
+                  ? `You have ${submittedOdApps.length} submitted OD application${submittedOdApps.length === 1 ? '' : 's'} tracked in your OD Portal.`
+                  : 'Published open OD windows for events where your attendance is marked PRESENT will appear here.'
+              }
+            />
+          ) : (
+            openOdWindows.map((item) => (
+              <div
+                key={item.window_id}
+                className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="font-semibold text-sm text-[#172033]">{item.event_title}</div>
+                  <div className="text-xs text-[#64748B] tabular-nums">
+                    Event Date: {item.event_date} &middot; Deadline:{' '}
+                    <span className="font-medium text-[#991B1B]">{item.closing_display}</span>
+                  </div>
+                </div>
+
+                {item.application ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold capitalize border shrink-0 ${
+                      item.application.status === 'approved'
+                        ? 'bg-emerald-50 border-emerald-200 text-[#15803D]'
+                        : item.application.status === 'rejected'
+                        ? 'bg-red-50 border-red-200 text-[#DC2626]'
+                        : 'bg-amber-50 border-amber-200 text-[#D97706]'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Status: {item.application.status}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={applyingWindowId === item.window_id}
+                    onClick={() => handleQuickOdApply(item.window_id)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    {applyingWindowId === item.window_id ? 'Applying...' : 'Apply for OD'}
+                  </button>
+                )}
+              </div>
+            ))
+          )}
         </div>
       </div>
 
