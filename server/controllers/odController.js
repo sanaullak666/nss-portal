@@ -329,6 +329,7 @@ exports.applyForOd = async (req, res) => {
     return res.status(400).json({ success: false, error: 'Invalid OD application window.' });
   }
 
+  let outcome = null;
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
@@ -363,7 +364,15 @@ exports.applyForOd = async (req, res) => {
       });
     }
 
-    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    const { rows: volRows } = await client.query(
+      `SELECT v.id, v.unit_number, r.registration_id AS reg_code
+       FROM volunteers v
+       JOIN registrations r ON r.id = v.registration_id
+       WHERE v.user_id = $1
+       LIMIT 1`,
+      [req.user.id]
+    );
+    const volunteer = volRows[0];
     if (!volunteer) {
       await client.query('ROLLBACK');
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
@@ -411,20 +420,16 @@ exports.applyForOd = async (req, res) => {
     );
 
     await client.query('COMMIT');
-
-    await logAudit(
-      'OD_APPLICATION_SUBMIT',
-      req.user.email,
-      `Volunteer #${volunteer.id} (${volunteer.reg_code}) submitted OD application #${inserted[0].id} for event "${win.event_title}"`
-    );
-
-    return res.status(201).json({
-      success: true,
+    outcome = {
       applicationId: inserted[0].id,
-      message: `OD application submitted for "${win.event_title}".`
-    });
+      volunteerId: volunteer.id,
+      regCode: volunteer.reg_code,
+      eventTitle: win.event_title
+    };
   } catch (err) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (rbErr) {}
     if (err.code === '23505') {
       return res.status(409).json({
         success: false,
@@ -436,4 +441,20 @@ exports.applyForOd = async (req, res) => {
   } finally {
     client.release();
   }
+
+  try {
+    await logAudit(
+      'OD_APPLICATION_SUBMIT',
+      req.user.email,
+      `Volunteer #${outcome.volunteerId} (${outcome.regCode}) submitted OD application #${outcome.applicationId} for event "${outcome.eventTitle}"`
+    );
+  } catch (auditErr) {
+    console.error('OD Audit Log Error:', auditErr.message);
+  }
+
+  return res.status(201).json({
+    success: true,
+    applicationId: outcome.applicationId,
+    message: `OD application submitted for "${outcome.eventTitle}".`
+  });
 };
