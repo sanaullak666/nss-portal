@@ -48,7 +48,7 @@ export default function SuccessPage() {
           <h1 className="text-xl font-bold text-[#0F172A] mb-2">Registration Not Found</h1>
           <p className="text-sm text-[#475569] mb-6">{error}</p>
           <Link
-            to="/"
+            to="/register"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-semibold hover:bg-[#172E7C] transition-colors duration-150"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Registration Form

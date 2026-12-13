@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, X, FileText, Search, ShieldCheck } from 'lucide-react';
+import { Menu, X, Home, FileText, Search, ShieldCheck } from 'lucide-react';
 
 export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -43,6 +43,10 @@ export default function PublicLayout() {
 
             <nav className="hidden md:flex items-center gap-1.5">
               <NavLink to="/" end className={navLinkClass}>
+                <Home className="w-4 h-4" strokeWidth={1.5} />
+                Home
+              </NavLink>
+              <NavLink to="/register" className={navLinkClass}>
                 <FileText className="w-4 h-4" strokeWidth={1.5} />
                 Register
               </NavLink>
@@ -78,6 +82,10 @@ export default function PublicLayout() {
           {mobileOpen && (
             <div className="md:hidden pb-4 pt-2 border-t border-[#E2E8F0] flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                <Home className="w-4 h-4" strokeWidth={1.5} />
+                Home
+              </NavLink>
+              <NavLink to="/register" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 <FileText className="w-4 h-4" strokeWidth={1.5} />
                 Register
               </NavLink>

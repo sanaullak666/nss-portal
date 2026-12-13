@@ -175,7 +175,7 @@ export default function LoginPage() {
                 <Link to="/forgot-password" className="font-semibold text-[#991B1B] hover:underline">
                   Forgot password?
                 </Link>
-                <Link to="/" className="text-[#475569] hover:text-[#172033] font-medium">
+                <Link to="/register" className="text-[#475569] hover:text-[#172033] font-medium">
                   New volunteer? Register &rarr;
                 </Link>
               </div>

@@ -4,6 +4,7 @@ import { ToastProvider } from './context/ToastContext';
 import { GuestOnlyRoute, ProtectedRoute } from './routes/ProtectedRoute';
 import PublicLayout from './layouts/PublicLayout';
 import DashboardLayout from './layouts/DashboardLayout';
+import HomePage from './pages/HomePage';
 import RegisterPage from './pages/RegisterPage';
 import SuccessPage from './pages/SuccessPage';
 import TrackPage from './pages/TrackPage';
@@ -37,7 +38,7 @@ export default function App() {
         <Routes>
           {/* Public Routes */}
           <Route element={<PublicLayout />}>
-            <Route path="/" element={<RegisterPage />} />
+            <Route path="/" element={<HomePage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/success/:registrationId" element={<SuccessPage />} />
             <Route path="/track-registration" element={<TrackPage />} />
