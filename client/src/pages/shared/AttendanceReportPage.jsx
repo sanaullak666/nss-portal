@@ -199,6 +199,47 @@ function VolunteerAttendanceReportView() {
         subtitle="Filter, sort, and review your percentage-based event attendance across academic years."
       />
 
+      {/* 4 Summary Cards (Displayed First) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Total Events Conducted"
+          value={attReport.totalEvents}
+          subtext="Finalized eligible events"
+          icon={CalendarDays}
+          tone="navy"
+        />
+        <StatCard
+          label="Events Attended"
+          value={attReport.attendedEvents}
+          subtext="Marked PRESENT"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
+        <StatCard
+          label="Events Missed"
+          value={attReport.missedEvents}
+          subtext="Finalized ABSENT"
+          icon={XCircle}
+          tone="crimson"
+        />
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
+            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
+              {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
+            </div>
+            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+              {attReport.attendedEvents} / {attReport.totalEvents} events
+            </div>
+          </div>
+          <CircularGauge
+            percentage={attReport.attendancePercentage}
+            hasData={attReport.hasAttendanceData}
+            size={64}
+          />
+        </div>
+      </div>
+
       {/* Filter Toolbar */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -297,47 +338,6 @@ function VolunteerAttendanceReportView() {
             minDate="2020-01-01"
             value={filters.endDate}
             onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
-          />
-        </div>
-      </div>
-
-      {/* 4 Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Total Events Conducted"
-          value={attReport.totalEvents}
-          subtext="Finalized eligible events"
-          icon={CalendarDays}
-          tone="navy"
-        />
-        <StatCard
-          label="Events Attended"
-          value={attReport.attendedEvents}
-          subtext="Marked PRESENT"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-        <StatCard
-          label="Events Missed"
-          value={attReport.missedEvents}
-          subtext="Finalized ABSENT"
-          icon={XCircle}
-          tone="crimson"
-        />
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
-            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
-              {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
-            </div>
-            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
-              {attReport.attendedEvents} / {attReport.totalEvents} events
-            </div>
-          </div>
-          <CircularGauge
-            percentage={attReport.attendancePercentage}
-            hasData={attReport.hasAttendanceData}
-            size={64}
           />
         </div>
       </div>

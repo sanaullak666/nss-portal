@@ -4,7 +4,6 @@ import { Award, ClipboardCheck, ClipboardList, FileCheck2, FileSpreadsheet, Perc
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
-import AttendanceReportSection from '../../components/AttendanceReportSection';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 
 export default function AdminDashboardPage() {
@@ -142,9 +141,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
-
-      {/* Percentage-Based Attendance Analytics (Primary Reporting System) */}
-      <AttendanceReportSection initialReport={data?.attendanceReport || null} />
 
       <AnalyticsCharts data={data} />
 

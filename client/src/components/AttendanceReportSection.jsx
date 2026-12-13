@@ -449,12 +449,82 @@ export default function AttendanceReportSection({
 
   return (
     <div className="space-y-6">
+      {/* OVERALL ATTENDANCE SUMMARY KPI CARDS (Displayed First) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-2 col-span-2 md:col-span-1 xl:col-span-2">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance %</div>
+            <div className={`text-2xl font-bold tabular-nums mt-1 ${overallTone.text}`}>
+              {summary.hasAttendanceData
+                ? `${summary.overallAttendancePercentage}%`
+                : 'No attendance data'}
+            </div>
+            <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
+              {summary.totalAttendedInstances} / {summary.totalAttendanceRecords} finalized marks
+            </div>
+          </div>
+          <CircularGauge
+            percentage={summary.overallAttendancePercentage}
+            hasData={summary.hasAttendanceData}
+            size={64}
+          />
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#64748B]">Events Conducted</span>
+            <CalendarDays className="w-4 h-4 text-[#2563EB] shrink-0" />
+          </div>
+          <div className="text-2xl font-bold tabular-nums text-[#172033] mt-1.5">
+            {summary.totalEventsConducted}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
+            {summary.totalVolunteers} volunteer{summary.totalVolunteers === 1 ? '' : 's'}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#64748B]">Finalized Records</span>
+            <Filter className="w-4 h-4 text-[#0F1F5C] shrink-0" />
+          </div>
+          <div className="text-2xl font-bold tabular-nums text-[#172033] mt-1.5">
+            {summary.totalAttendanceRecords}
+          </div>
+          <div className="text-[11px] text-[#D97706] mt-0.5 tabular-nums">
+            {summary.totalUnmarkedInstances} unmarked excluded
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#64748B]">Attended Instances</span>
+            <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+          </div>
+          <div className="text-2xl font-bold tabular-nums text-[#15803D] mt-1.5">
+            {summary.totalAttendedInstances}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Verified PRESENT</div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#64748B]">Missed Instances</span>
+            <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
+          </div>
+          <div className="text-2xl font-bold tabular-nums text-[#DC2626] mt-1.5">
+            {summary.totalMissedInstances}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Finalized ABSENT</div>
+        </div>
+      </div>
+
       {/* SECTION HEADER & GLOBAL INTERACTIVE FILTERS */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
-              <ClipboardCheck className="w-3.5 h-3.5" /> Percentage-Based Attendance Analytics
+              <ClipboardCheck className="w-3.5 h-3.5" /> Filter Attendance Report
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-[#172033] mt-0.5">
               {isCoordinator
@@ -605,76 +675,6 @@ export default function AttendanceReportSection({
             value={filters.endDate}
             onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
           />
-        </div>
-      </div>
-
-      {/* OVERALL ATTENDANCE SUMMARY KPI CARDS */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-2 col-span-2 md:col-span-1 xl:col-span-2">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance %</div>
-            <div className={`text-2xl font-bold tabular-nums mt-1 ${overallTone.text}`}>
-              {summary.hasAttendanceData
-                ? `${summary.overallAttendancePercentage}%`
-                : 'No attendance data'}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
-              {summary.totalAttendedInstances} / {summary.totalAttendanceRecords} finalized marks
-            </div>
-          </div>
-          <CircularGauge
-            percentage={summary.overallAttendancePercentage}
-            hasData={summary.hasAttendanceData}
-            size={64}
-          />
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Events Conducted</span>
-            <CalendarDays className="w-4 h-4 text-[#2563EB] shrink-0" />
-          </div>
-          <div className="text-2xl font-bold tabular-nums text-[#172033] mt-1.5">
-            {summary.totalEventsConducted}
-          </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
-            {summary.totalVolunteers} volunteer{summary.totalVolunteers === 1 ? '' : 's'}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Finalized Records</span>
-            <Filter className="w-4 h-4 text-[#0F1F5C] shrink-0" />
-          </div>
-          <div className="text-2xl font-bold tabular-nums text-[#172033] mt-1.5">
-            {summary.totalAttendanceRecords}
-          </div>
-          <div className="text-[11px] text-[#D97706] mt-0.5 tabular-nums">
-            {summary.totalUnmarkedInstances} unmarked excluded
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Attended Instances</span>
-            <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
-          </div>
-          <div className="text-2xl font-bold tabular-nums text-[#15803D] mt-1.5">
-            {summary.totalAttendedInstances}
-          </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">Verified PRESENT</div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Missed Instances</span>
-            <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
-          </div>
-          <div className="text-2xl font-bold tabular-nums text-[#DC2626] mt-1.5">
-            {summary.totalMissedInstances}
-          </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">Finalized ABSENT</div>
         </div>
       </div>
 
