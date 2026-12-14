@@ -1,52 +1,37 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  NSS_PU_APP,
   detectIosBrowser,
   detectStandaloneMode,
-  getPwaConfig,
-  getPwaKeyFromPath,
-  registerScopedServiceWorker,
-  syncHeadForPwa
+  registerUnifiedServiceWorker
 } from '../utils/pwa';
 
 const PwaContext = createContext(null);
 
 export function PwaProvider({ children }) {
-  const location = useLocation();
-  const pwaKey = useMemo(() => getPwaKeyFromPath(location.pathname), [location.pathname]);
-  const appConfig = useMemo(() => getPwaConfig(pwaKey), [pwaKey]);
-
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isStandalone, setIsStandalone] = useState(() => detectStandaloneMode());
   const [isIos] = useState(() => detectIosBrowser());
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine !== false : true
   );
-  const [dismissedKeys, setDismissedKeys] = useState(() => {
+  const [dismissed, setDismissed] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('pu_nss_pwa_dismissed') || '{}');
+      return localStorage.getItem('nss_pu_pwa_dismissed') === '1';
     } catch {
-      return {};
+      return false;
     }
   });
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
 
-  // Sync <head> metadata & register ONLY this app's scoped Service Worker
   useEffect(() => {
-    syncHeadForPwa(pwaKey);
-    if (pwaKey) {
-      registerScopedServiceWorker(pwaKey);
-    }
-  }, [pwaKey]);
+    registerUnifiedServiceWorker();
+  }, []);
 
-  // Listen for browser install events, standalone display-mode changes, and connectivity
   useEffect(() => {
     const handleBeforeInstall = (e) => {
       e.preventDefault();
-      // Capture install prompt strictly when user is inside one of the 3 app scopes
-      if (getPwaKeyFromPath(window.location.pathname)) {
-        setDeferredPrompt(e);
-      }
+      setDeferredPrompt(e);
     };
 
     const handleInstalled = () => {
@@ -76,24 +61,15 @@ export function PwaProvider({ children }) {
     };
   }, []);
 
-  // Reset captured prompt when switching across app scopes so it reflects the current scope
-  useEffect(() => {
-    setIosGuideOpen(false);
-  }, [pwaKey]);
-
   const dismissPromptBanner = useCallback(() => {
-    if (!pwaKey) return;
-    setDismissedKeys((prev) => {
-      const next = { ...prev, [pwaKey]: true };
-      try {
-        localStorage.setItem('pu_nss_pwa_dismissed', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  }, [pwaKey]);
+    setDismissed(true);
+    try {
+      localStorage.setItem('nss_pu_pwa_dismissed', '1');
+    } catch {}
+  }, []);
 
   const triggerInstall = useCallback(async () => {
-    if (!appConfig || isStandalone) return { status: 'unavailable' };
+    if (isStandalone) return { status: 'unavailable' };
 
     if (deferredPrompt) {
       deferredPrompt.prompt();
@@ -112,16 +88,15 @@ export function PwaProvider({ children }) {
     }
 
     return { status: 'unavailable' };
-  }, [appConfig, deferredPrompt, isIos, isStandalone]);
+  }, [deferredPrompt, isIos, isStandalone]);
 
-  const canInstall = Boolean(appConfig && !isStandalone && (deferredPrompt || isIos));
-  const showBanner = Boolean(canInstall && pwaKey && !dismissedKeys[pwaKey]);
+  const canInstall = Boolean(!isStandalone && (deferredPrompt || isIos));
+  const showBanner = Boolean(canInstall && !dismissed);
 
   return (
     <PwaContext.Provider
       value={{
-        pwaKey,
-        appConfig,
+        appConfig: NSS_PU_APP,
         isStandalone,
         isIos,
         isOnline,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, X, Home, FileText, Search, ShieldCheck } from 'lucide-react';
+import { PwaHeaderInstallButton, PwaOfflineNotice } from '../components/pwa/PwaInstallControl';
 
 export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -15,6 +16,7 @@ export default function PublicLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#0F172A]">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0]">
+        <PwaOfflineNotice />
         <div className="h-[3px] w-full bg-[#0F1F5C]" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
@@ -54,8 +56,9 @@ export default function PublicLayout() {
                 <Search className="w-4 h-4" strokeWidth={1.5} />
                 Track Status
               </NavLink>
+              <PwaHeaderInstallButton />
               <NavLink
-                to="/volunteer/login"
+                to="/login"
                 className={({ isActive }) =>
                   `inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                     isActive
@@ -65,7 +68,7 @@ export default function PublicLayout() {
                 }
               >
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                Volunteer Login
+                Portal Login
               </NavLink>
             </nav>
 
@@ -98,13 +101,16 @@ export default function PublicLayout() {
                 Track Status
               </NavLink>
               <NavLink
-                to="/volunteer/login"
+                to="/login"
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium bg-[#0F1F5C] text-white hover:bg-[#172E7C] transition-colors duration-150"
                 onClick={() => setMobileOpen(false)}
               >
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                Volunteer Login
+                Portal Login
               </NavLink>
+              <div className="pt-1">
+                <PwaHeaderInstallButton />
+              </div>
             </div>
           )}
         </div>

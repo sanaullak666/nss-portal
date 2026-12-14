@@ -15,9 +15,7 @@ const setNoCache = (req, res, next) => {
 router.use(setNoCache);
 
 router.post('/login', loginLimiter, csrfProtection, apiAuthController.login);
-router.post('/volunteer-login', volunteerLoginLimiter, csrfProtection, apiAuthController.volunteerLogin);
-router.post('/coordinator-login', loginLimiter, csrfProtection, apiAuthController.coordinatorLogin);
-router.post('/admin-login', loginLimiter, csrfProtection, apiAuthController.adminLogin);
+router.post('/volunteer-login', volunteerLoginLimiter, csrfProtection, apiAuthController.login);
 router.post('/verify-login-otp', otpLimiter, csrfProtection, apiAuthController.verifyLoginOtp);
 router.post('/resend-login-otp', otpLimiter, csrfProtection, apiAuthController.resendLoginOtp);
 router.post('/logout', csrfProtection, apiAuthController.logout);

@@ -194,11 +194,11 @@ export default function HomePage() {
                 </Link>
 
                 <Link
-                  to="/volunteer/login"
+                  to="/login"
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 text-sm font-semibold transition-colors duration-150"
                 >
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
-                  Volunteer Login
+                  Portal Login
                 </Link>
               </div>
             </div>
@@ -327,7 +327,7 @@ export default function HomePage() {
           </Link>
 
           <Link
-            to="/volunteer/login"
+            to="/login"
             className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-emerald-700/40 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
@@ -349,7 +349,7 @@ export default function HomePage() {
           </Link>
 
           <Link
-            to="/volunteer/login"
+            to="/login"
             className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-amber-600/40 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
@@ -548,7 +548,7 @@ export default function HomePage() {
             <p className="text-sm text-[#64748B]">
               {acceptingRegistrations
                 ? 'Complete your online volunteer application in a few minutes and download your registration slip.'
-                : 'Registrations are currently closed, or sign in with your existing volunteer portal credentials.'}
+                : 'Registrations are currently closed, or sign in with your existing NSS PU portal credentials.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -559,10 +559,10 @@ export default function HomePage() {
               Register Now <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              to="/volunteer/login"
+              to="/login"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#091442] hover:bg-[#172E7C] text-white text-sm font-semibold transition-colors"
             >
-              Volunteer Login
+              Portal Login
             </Link>
           </div>
         </div>

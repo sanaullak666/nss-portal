@@ -1,0 +1,33 @@
+{
+  "id": "/nss-pu",
+  "name": "NSS PU",
+  "short_name": "NSS PU",
+  "description": "Pondicherry University NSS Portal — Volunteer Registration, Attendance, Events, On-Duty Management & Certificates.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#091442",
+  "background_color": "#F8FAFC",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "/pwa-icons/nss-pu-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icons/nss-pu-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icons/nss-pu-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

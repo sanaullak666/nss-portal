@@ -41,14 +41,25 @@ export default function App() {
           <PwaProvider>
             <PwaIosInstallModal />
             <Routes>
-              {/* Public Portal Website Routes */}
+              {/* Public Website & Unified Portal Login */}
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/success/:registrationId" element={<SuccessPage />} />
                 <Route path="/track-registration" element={<TrackPage />} />
                 <Route path="/verify/:code" element={<VerifyCertificatePage />} />
-                <Route path="/login" element={<Navigate to="/volunteer/login" replace />} />
+                <Route
+                  path="/login"
+                  element={
+                    <GuestOnlyRoute>
+                      <LoginPage />
+                    </GuestOnlyRoute>
+                  }
+                />
+                <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+                <Route path="/admin/pu-secret-login" element={<Navigate to="/login" replace />} />
+                <Route path="/coordinator/login" element={<Navigate to="/login" replace />} />
+                <Route path="/volunteer/login" element={<Navigate to="/login" replace />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               </Route>
 
@@ -57,39 +68,23 @@ export default function App() {
                 <Route path="/change-password" element={<ChangePasswordPage />} />
               </Route>
 
-              {/* Volunteer PWA (/volunteer/) */}
-              <Route
-                path="/volunteer/login"
-                element={
-                  <GuestOnlyRoute targetRole="volunteer">
-                    <LoginPage portalRole="volunteer" />
-                  </GuestOnlyRoute>
-                }
-              />
-              <Route path="/volunteer/forgot-password" element={<ForgotPasswordPage />} />
-              <Route element={<ProtectedRoute allowedRoles={['volunteer']} />}>
+              {/* Admin Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
                 <Route element={<DashboardLayout />}>
-                  <Route path="/volunteer" element={<Navigate to="/volunteer/dashboard" replace />} />
-                  <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
-                  <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
-                  <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
-                  <Route path="/volunteer/attendance-report" element={<AttendanceReportPage />} />
-                  <Route path="/volunteer/od" element={<VolunteerOdPage />} />
-                  <Route path="/volunteer/certificates" element={<VolunteerCertificatesPage />} />
-                  <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
+                  <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+                  <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                  <Route path="/admin/coordinators" element={<CoordinatorsPage />} />
+                  <Route path="/admin/applicants" element={<ApplicantsPage />} />
+                  <Route path="/admin/events" element={<EventsManagePage />} />
+                  <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
+                  <Route path="/admin/attendance-report" element={<AttendanceReportPage />} />
+                  <Route path="/admin/od" element={<AdminOdPage />} />
+                  <Route path="/admin/certificates" element={<CertificatesManagePage />} />
+                  <Route path="/admin/announcements" element={<AnnouncementsPage />} />
                 </Route>
               </Route>
 
-              {/* Coordinator / Staff PWA (/coordinator/) */}
-              <Route
-                path="/coordinator/login"
-                element={
-                  <GuestOnlyRoute targetRole="coordinator">
-                    <LoginPage portalRole="coordinator" />
-                  </GuestOnlyRoute>
-                }
-              />
-              <Route path="/coordinator/forgot-password" element={<ForgotPasswordPage />} />
+              {/* Unit Leader (Coordinator) Routes */}
               <Route element={<ProtectedRoute allowedRoles={['coordinator']} />}>
                 <Route element={<DashboardLayout />}>
                   <Route path="/coordinator" element={<Navigate to="/coordinator/dashboard" replace />} />
@@ -103,28 +98,17 @@ export default function App() {
                 </Route>
               </Route>
 
-              {/* Admin PWA (/admin/) — Secret login path not linked on public pages */}
-              <Route
-                path="/admin/pu-secret-login"
-                element={
-                  <GuestOnlyRoute targetRole="admin">
-                    <LoginPage portalRole="admin" />
-                  </GuestOnlyRoute>
-                }
-              />
-              <Route path="/admin/forgot-password" element={<ForgotPasswordPage />} />
-              <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+              {/* Volunteer Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['volunteer']} />}>
                 <Route element={<DashboardLayout />}>
-                  <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-                  <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-                  <Route path="/admin/coordinators" element={<CoordinatorsPage />} />
-                  <Route path="/admin/applicants" element={<ApplicantsPage />} />
-                  <Route path="/admin/events" element={<EventsManagePage />} />
-                  <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
-                  <Route path="/admin/attendance-report" element={<AttendanceReportPage />} />
-                  <Route path="/admin/od" element={<AdminOdPage />} />
-                  <Route path="/admin/certificates" element={<CertificatesManagePage />} />
-                  <Route path="/admin/announcements" element={<AnnouncementsPage />} />
+                  <Route path="/volunteer" element={<Navigate to="/volunteer/dashboard" replace />} />
+                  <Route path="/volunteer/dashboard" element={<VolunteerDashboardPage />} />
+                  <Route path="/volunteer/events" element={<VolunteerEventsPage />} />
+                  <Route path="/volunteer/checkin" element={<VolunteerCheckinPage />} />
+                  <Route path="/volunteer/attendance-report" element={<AttendanceReportPage />} />
+                  <Route path="/volunteer/od" element={<VolunteerOdPage />} />
+                  <Route path="/volunteer/certificates" element={<VolunteerCertificatesPage />} />
+                  <Route path="/volunteer/profile" element={<VolunteerProfilePage />} />
                 </Route>
               </Route>
 

@@ -108,7 +108,7 @@ exports.createCoordinator = async (req, res) => {
     });
 
     const coordinator = await UserModel.findById(newId);
-    const loginUrl = `${req.protocol}://${req.get('host')}/coordinator/login`;
+    const loginUrl = `${req.protocol}://${req.get('host')}/login`;
 
     let emailSent = false;
     let emailError = null;
@@ -283,7 +283,7 @@ exports.resetCoordinatorPassword = async (req, res) => {
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     await UserModel.setTempPassword(target.id, passwordHash);
 
-    const loginUrl = `${req.protocol}://${req.get('host')}/coordinator/login`;
+    const loginUrl = `${req.protocol}://${req.get('host')}/login`;
     let emailSent = false;
     let emailError = null;
     try {

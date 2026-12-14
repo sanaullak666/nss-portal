@@ -118,9 +118,6 @@ api.interceptors.response.use(
     if (
       typeof window !== 'undefined' &&
       !reqUrl.includes('/auth/login') &&
-      !reqUrl.includes('/auth/volunteer-login') &&
-      !reqUrl.includes('/auth/coordinator-login') &&
-      !reqUrl.includes('/auth/admin-login') &&
       !reqUrl.includes('/auth/verify-login-otp') &&
       !reqUrl.includes('/auth/me') &&
       (status === 401 || (status === 403 && msg.includes('inactive')))

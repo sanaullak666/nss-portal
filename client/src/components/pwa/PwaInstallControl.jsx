@@ -3,7 +3,7 @@ import { usePwa } from '../../context/PwaContext';
 
 export function PwaOfflineNotice() {
   const { isOnline, appConfig } = usePwa();
-  if (isOnline || !appConfig) return null;
+  if (isOnline) return null;
 
   return (
     <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs flex items-center justify-center gap-2">
@@ -17,7 +17,7 @@ export function PwaOfflineNotice() {
 
 export function PwaHeaderInstallButton() {
   const { appConfig, canInstall, isStandalone, triggerInstall } = usePwa();
-  if (!appConfig || isStandalone || !canInstall) return null;
+  if (isStandalone || !canInstall) return null;
 
   return (
     <button
@@ -34,7 +34,7 @@ export function PwaHeaderInstallButton() {
 export function PwaInstallBanner({ compact = false }) {
   const { appConfig, canInstall, isStandalone, showBanner, isIos, triggerInstall, dismissPromptBanner } = usePwa();
 
-  if (!appConfig || isStandalone || !canInstall) return null;
+  if (isStandalone || !canInstall) return null;
   if (!compact && !showBanner) return null;
 
   return (
@@ -47,12 +47,12 @@ export function PwaInstallBanner({ compact = false }) {
         />
         <div className="min-w-0">
           <div className="text-xs sm:text-sm font-bold text-[#172033] truncate">
-            Install {appConfig.appName}
+            Install {appConfig.appName} App
           </div>
           <div className="text-[11px] sm:text-xs text-[#64748B] truncate">
             {isIos
-              ? 'Add to iPhone/iPad Home Screen for standalone app access.'
-              : 'Launch directly from your home screen with its dedicated app icon.'}
+              ? 'Add NSS PU to your iPhone/iPad Home Screen.'
+              : 'Add NSS PU to your home screen for quick standalone access.'}
           </div>
         </div>
       </div>
@@ -83,7 +83,7 @@ export function PwaInstallBanner({ compact = false }) {
 
 export function PwaIosInstallModal() {
   const { appConfig, iosGuideOpen, setIosGuideOpen } = usePwa();
-  if (!iosGuideOpen || !appConfig) return null;
+  if (!iosGuideOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
@@ -118,7 +118,7 @@ export function PwaIosInstallModal() {
           </li>
           <li className="flex items-start gap-2">
             <span className="w-5 h-5 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">3</span>
-            <span>Tap <strong className="text-[#172033]">Add</strong> to install {appConfig.shortName} as an independent app.</span>
+            <span>Tap <strong className="text-[#172033]">Add</strong> to install {appConfig.shortName} on your home screen.</span>
           </li>
         </ol>
 

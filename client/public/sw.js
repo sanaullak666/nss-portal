@@ -1,11 +1,11 @@
-const CACHE_PREFIX = 'pu-nss-admin-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
-const OFFLINE_URL = '/admin/offline.html';
+const CACHE_PREFIX = 'nss-pu-static-';
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
-  '/pwa-icons/admin-192.png',
-  '/pwa-icons/admin-512.png',
+  '/pwa-icons/nss-pu-192.png',
+  '/pwa-icons/nss-pu-512.png',
   '/images/nsslogo.jpg',
   '/images/pondilogo.png'
 ];
@@ -23,7 +23,11 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .filter(
+              (key) =>
+                (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) ||
+                key.startsWith('pu-nss-')
+            )
             .map((key) => caches.delete(key))
         )
       )
@@ -48,14 +52,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
+  // Never intercept or cache API, auth, session, OTP, uploads, or manifest
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/uploads/') ||
+    url.pathname.endsWith('.webmanifest')
+  ) {
     return;
   }
 
+  // Page navigations always hit network first; offline notice shown only if network fails
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(() => caches.match(OFFLINE_URL))
-    );
+    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
     return;
   }
 

@@ -17,9 +17,9 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { getLoginPathForRole, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { usePwa } from '../context/PwaContext';
-import { getPwaConfig } from '../utils/pwa';
+import { NSS_PU_APP, getRoleDisplayLabel } from '../utils/pwa';
 import {
   PwaHeaderInstallButton,
   PwaInstallBanner,
@@ -69,17 +69,16 @@ export default function DashboardLayout() {
 
   const navItems = getNavItems(user?.role);
   const mobileBottomItems = navItems.slice(0, 4);
-  const appCfg = getPwaConfig(user?.role) || getPwaConfig('volunteer');
+  const roleLabel = getRoleDisplayLabel(user?.role);
 
   const activeNav = navItems.find((item) => location.pathname.startsWith(item.to));
   const contextTitle = location.pathname.includes('/live')
     ? 'Live Event Attendance'
-    : activeNav?.label || appCfg.appName;
+    : activeNav?.label || `${NSS_PU_APP.appName} Portal`;
 
   const handleLogout = async () => {
-    const loginDest = getLoginPathForRole(user?.role);
     await logout();
-    navigate(loginDest, { replace: true });
+    navigate('/login', { replace: true });
   };
 
   const linkClass = ({ isActive }) =>
@@ -89,24 +88,17 @@ export default function DashboardLayout() {
         : 'text-slate-200/90 hover:bg-white/[0.08] hover:text-white'
     }`;
 
-  const roleLabel =
-    user?.role === 'admin'
-      ? 'Administrator'
-      : user?.role === 'coordinator'
-      ? 'Unit Leader'
-      : 'Volunteer';
-
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="p-4 border-b border-white/10 flex items-center gap-3">
         <img
-          src={appCfg.icon}
-          alt={appCfg.appName}
-          className="w-9 h-9 rounded-xl border border-white/20 shrink-0"
+          src={NSS_PU_APP.icon}
+          alt={NSS_PU_APP.appName}
+          className="w-9 h-9 rounded-xl border border-white/20 bg-white shrink-0"
         />
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-white truncate">{appCfg.appName}</div>
-          <div className="text-xs text-slate-200/80 truncate">
+          <div className="text-sm font-semibold text-white truncate">{NSS_PU_APP.appName}</div>
+          <div className="text-xs text-slate-300 truncate">
             {roleLabel}
             {user?.unit_number ? ` · ${user.unit_number}` : ''}
           </div>
@@ -136,7 +128,7 @@ export default function DashboardLayout() {
       <div className="p-3 border-t border-white/10 space-y-1">
         <div className="px-3 py-2 rounded-lg bg-white/5 text-xs mb-1">
           <div className="font-medium text-white truncate">{user?.name}</div>
-          <div className="text-slate-200/80 truncate">{user?.email}</div>
+          <div className="text-slate-300 truncate">{user?.email}</div>
         </div>
         <NavLink
           to="/change-password"
@@ -161,7 +153,7 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen flex bg-[#F4F6FA] text-[#0F172A]">
       {/* Desktop Sidebar */}
-      <aside className={`hidden lg:block w-64 ${appCfg.brandPanelClass} text-white shrink-0 border-r border-white/10`}>
+      <aside className="hidden lg:block w-64 bg-[#091442] text-white shrink-0 border-r border-white/10">
         <div className="sticky top-0 h-screen">
           <SidebarContent />
         </div>
@@ -174,7 +166,7 @@ export default function DashboardLayout() {
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className={`relative w-72 max-w-xs ${appCfg.brandPanelClass} text-white h-full z-10 shadow-[0_12px_32px_rgba(15,23,42,0.28)] pb-[env(safe-area-inset-bottom)]`}>
+          <aside className="relative w-72 max-w-xs bg-[#091442] text-white h-full z-10 shadow-[0_12px_32px_rgba(15,23,42,0.28)] pb-[env(safe-area-inset-bottom)]">
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -195,7 +187,7 @@ export default function DashboardLayout() {
         {/* Desktop Top Context Bar */}
         <header className="hidden lg:flex sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0] px-8 items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-[#64748B] min-w-0">
-            <span className="font-semibold text-[#172033]">{appCfg.appName}</span>
+            <span className="font-semibold text-[#172033]">Pondicherry University · {NSS_PU_APP.appName}</span>
             <span>/</span>
             <span className="font-semibold text-[#0F172A] truncate">
               {contextTitle}
@@ -203,7 +195,7 @@ export default function DashboardLayout() {
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <PwaHeaderInstallButton />
-            <span className={`px-2.5 py-1 rounded-full border text-xs font-semibold ${appCfg.badgeClass}`}>
+            <span className="px-2.5 py-1 rounded-full bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] text-xs font-semibold">
               {roleLabel}
               {user?.unit_number ? ` · ${user.unit_number}` : ''}
             </span>
@@ -219,7 +211,7 @@ export default function DashboardLayout() {
         </header>
 
         {/* Mobile App Header */}
-        <header className={`lg:hidden sticky top-0 z-30 ${appCfg.brandPanelClass} text-white px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-white/10`}>
+        <header className="lg:hidden sticky top-0 z-30 bg-[#091442] text-white px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-white/10">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -229,10 +221,12 @@ export default function DashboardLayout() {
             >
               <Menu className="w-4 h-4" strokeWidth={1.75} />
             </button>
-            <img src={appCfg.icon} alt={appCfg.shortName} className="w-7 h-7 rounded-lg shrink-0" />
+            <img src={NSS_PU_APP.icon} alt={NSS_PU_APP.appName} className="w-7 h-7 rounded-lg bg-white shrink-0" />
             <div className="min-w-0">
-              <div className="font-semibold text-sm truncate leading-tight">{appCfg.shortName}</div>
-              <div className="text-[11px] text-slate-200/85 truncate leading-tight">
+              <div className="font-semibold text-sm truncate leading-tight">
+                {NSS_PU_APP.appName} &middot; {roleLabel}
+              </div>
+              <div className="text-[11px] text-slate-300 truncate leading-tight">
                 {user?.unit_number ? `${user.unit_number} · ` : ''}
                 {contextTitle}
               </div>

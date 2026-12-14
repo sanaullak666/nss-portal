@@ -11,11 +11,8 @@ export function getHomePathForRole(role) {
   return '/';
 }
 
-export function getLoginPathForRole(role) {
-  if (role === 'admin') return '/admin/pu-secret-login';
-  if (role === 'coordinator') return '/coordinator/login';
-  if (role === 'volunteer') return '/volunteer/login';
-  return '/volunteer/login';
+export function getLoginPathForRole() {
+  return '/login';
 }
 
 export function AuthProvider({ children }) {
@@ -53,25 +50,16 @@ export function AuthProvider({ children }) {
     pollIntervalMs: 30000
   });
 
-  const login = async (identifier, password, portalRole = 'volunteer') => {
-    const endpoint =
-      portalRole === 'admin'
-        ? '/auth/admin-login'
-        : portalRole === 'coordinator'
-        ? '/auth/coordinator-login'
-        : '/auth/volunteer-login';
-    const res = await api.post(endpoint, { identifier, password, portalRole });
+  const login = async (identifier, password) => {
+    const res = await api.post('/auth/login', { identifier, password });
     if (res.data?.user) {
       setUser(res.data.user);
     }
     return res.data;
   };
 
-  const verifyOtp = async (otpCode, portalRole = null) => {
-    const res = await api.post('/auth/verify-login-otp', {
-      otp_code: otpCode,
-      ...(portalRole ? { portalRole } : {})
-    });
+  const verifyOtp = async (otpCode) => {
+    const res = await api.post('/auth/verify-login-otp', { otp_code: otpCode });
     if (res.data?.user) {
       setUser(res.data.user);
     }

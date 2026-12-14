@@ -58,19 +58,9 @@ function syncLegacyAdminSession(req, sessionUser) {
   }
 }
 
-const ROLE_PORTAL_MESSAGES = {
-  volunteer:
-    'Access denied: This Volunteer app (PU NSS Volunteer) accepts volunteer accounts only. Please use your dedicated Unit Leader or Admin application.',
-  coordinator:
-    'Access denied: This Unit Leader app (PU NSS Unit Leader) is restricted to NSS Unit Leaders.',
-  admin:
-    'Access denied: This Admin console (PU NSS Admin) is restricted to NSS Administrators.'
-};
-
-async function handleRoleScopedLogin(req, res, enforcedRole = null) {
-  const { identifier, email, username, password, portalRole } = req.body || {};
+exports.login = async (req, res) => {
+  const { identifier, email, username, password } = req.body || {};
   const loginId = (identifier || email || username || '').trim();
-  const expectedRole = enforcedRole || (['volunteer', 'coordinator', 'admin'].includes(portalRole) ? portalRole : 'volunteer');
 
   if (!loginId || !password) {
     return res.status(400).json({
@@ -95,24 +85,6 @@ async function handleRoleScopedLogin(req, res, enforcedRole = null) {
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return res.status(401).json({ success: false, error: 'Invalid credentials.' });
-    }
-
-    if (user.role !== expectedRole) {
-      try {
-        await logAudit(
-          'LOGIN_ROLE_MISMATCH',
-          user.username || user.email,
-          `Blocked ${user.role} login attempt on ${expectedRole} portal`
-        );
-      } catch (e) {}
-
-      return res.status(403).json({
-        success: false,
-        code: 'ROLE_MISMATCH',
-        actualRole: user.role === 'admin' ? null : user.role,
-        expectedRole,
-        error: ROLE_PORTAL_MESSAGES[expectedRole] || 'Access denied for this portal.'
-      });
     }
 
     // Volunteers log in directly with email + password (no OTP)
@@ -186,7 +158,6 @@ async function handleRoleScopedLogin(req, res, enforcedRole = null) {
       otpEmail: otpRecipient,
       username: user.username,
       role: user.role,
-      portalRole: expectedRole,
       unit_number: user.unit_number || null,
       status: user.status,
       mustChangePassword: !!user.must_change_password
@@ -221,12 +192,7 @@ async function handleRoleScopedLogin(req, res, enforcedRole = null) {
       error: 'Login failed due to a server error. Please try again.'
     });
   }
-}
-
-exports.login = (req, res) => handleRoleScopedLogin(req, res, null);
-exports.volunteerLogin = (req, res) => handleRoleScopedLogin(req, res, 'volunteer');
-exports.coordinatorLogin = (req, res) => handleRoleScopedLogin(req, res, 'coordinator');
-exports.adminLogin = (req, res) => handleRoleScopedLogin(req, res, 'admin');
+};
 
 exports.verifyLoginOtp = async (req, res) => {
   if (!req.session || !req.session.pendingAuth) {
@@ -236,16 +202,8 @@ exports.verifyLoginOtp = async (req, res) => {
     });
   }
 
-  const { otp_code, portalRole } = req.body || {};
+  const { otp_code } = req.body || {};
   const pending = req.session.pendingAuth;
-
-  if (portalRole && pending.role !== portalRole) {
-    return res.status(403).json({
-      success: false,
-      code: 'ROLE_MISMATCH',
-      error: ROLE_PORTAL_MESSAGES[portalRole] || 'Verification denied for this portal.'
-    });
-  }
 
   if (!otp_code || String(otp_code).trim().length !== 6) {
     return res.status(400).json({

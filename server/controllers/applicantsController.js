@@ -646,7 +646,7 @@ exports.updateStatus = async (req, res) => {
   }
 
   try {
-    const loginUrl = `${req.protocol}://${req.get('host')}/volunteer/login`;
+    const loginUrl = `${req.protocol}://${req.get('host')}/login`;
     const result = await applySelectionStatusTransition({
       regId: req.params.id,
       status,
@@ -682,7 +682,7 @@ exports.bulkUpdateStatus = async (req, res) => {
     return res.status(400).json({ success: false, error: 'Invalid status value.' });
   }
 
-  const loginUrl = `${req.protocol}://${req.get('host')}/volunteer/login`;
+  const loginUrl = `${req.protocol}://${req.get('host')}/login`;
   const results = [];
   let succeeded = 0;
   let failed = 0;
@@ -743,7 +743,7 @@ exports.resendCredentials = async (req, res) => {
     );
     await db.query("UPDATE volunteers SET status = 'active' WHERE id = ?", [volunteer.id]);
 
-    const loginUrl = `${req.protocol}://${req.get('host')}/volunteer/login`;
+    const loginUrl = `${req.protocol}://${req.get('host')}/login`;
     let emailSent = false;
     let emailError = null;
     try {
