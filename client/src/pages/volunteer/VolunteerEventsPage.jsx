@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CalendarDays,
   Clock,
   Compass,
+  Loader2,
   MapPin,
+  QrCode,
+  Search,
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
@@ -11,15 +15,27 @@ import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
+import FloatingInput from '../../components/ui/FloatingInput';
+import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+
+const FILTER_TABS = [
+  { id: 'all', label: 'All Events' },
+  { id: 'open', label: 'Open to Join' },
+  { id: 'live', label: 'Live Now' },
+  { id: 'mine', label: 'My Sign-Ups' }
+];
 
 export default function VolunteerEventsPage() {
   const toast = useToast();
   const [events, setEvents] = useState([]);
   const [recommendedIds, setRecommendedIds] = useState(new Map());
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterTab, setFilterTab] = useState('all');
+  const [signingUpId, setSigningUpId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
@@ -51,11 +67,27 @@ export default function VolunteerEventsPage() {
     loadEvents();
   }, [loadEvents]);
 
-  useAutoRefresh(() => loadEvents({ silent: true }));
+  useAutoRefresh(() => loadEvents({ silent: true }), { enabled: !signingUpId && !cancelling });
+
+  const filteredEvents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return events.filter((ev) => {
+      if (filterTab === 'open' && ev.status !== 'open') return false;
+      if (filterTab === 'live' && ev.status !== 'live') return false;
+      if (filterTab === 'mine' && !ev.signup_id) return false;
+      if (!q) return true;
+      return (
+        String(ev.title || '').toLowerCase().includes(q) ||
+        String(ev.venue || '').toLowerCase().includes(q) ||
+        String(ev.unit_number || 'ALL UNITS').toLowerCase().includes(q)
+      );
+    });
+  }, [events, filterTab, searchQuery]);
 
   const handleSignup = async (ev) => {
     setError('');
     setNotice('');
+    setSigningUpId(ev.id);
     try {
       const res = await api.post(`/volunteer/events/${ev.id}/signup`);
       const msg = res.data?.message || 'Signed up successfully.';
@@ -66,6 +98,8 @@ export default function VolunteerEventsPage() {
       const msg = err.response?.data?.error || 'Failed to sign up.';
       setError(msg);
       toast.error(msg, 'Sign-Up Failed');
+    } finally {
+      setSigningUpId(null);
     }
   };
 
@@ -90,10 +124,6 @@ export default function VolunteerEventsPage() {
     }
   };
 
-  const handleCancel = (ev) => {
-    setCancelTarget(ev);
-  };
-
   return (
     <div className="space-y-6">
       <PageHero
@@ -110,6 +140,38 @@ export default function VolunteerEventsPage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
+      {/* Search & Quick Status Filters */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {FILTER_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setFilterTab(t.id)}
+              className={`px-3 min-h-[38px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                filterTab === t.id
+                  ? 'bg-[#0F1F5C] text-white'
+                  : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="w-full md:w-72">
+          <FloatingInput
+            id="vol_event_search"
+            name="searchQuery"
+            type="text"
+            label="Search Events"
+            placeholder="Title, venue, or unit..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            icon={Search}
+          />
+        </div>
+      </div>
+
       {loading ? (
         <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
           <TableSkeleton rows={4} columns={3} />
@@ -122,10 +184,23 @@ export default function VolunteerEventsPage() {
             description="No upcoming events are open for your unit right now. Check back soon."
           />
         </div>
+      ) : filteredEvents.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <NoSearchResults
+            title="No Matching Events"
+            description="No NSS events match your current search or tab filter."
+            onReset={() => {
+              setSearchQuery('');
+              setFilterTab('all');
+            }}
+            resetLabel="Show All Events"
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {events.map((ev) => {
+          {filteredEvents.map((ev) => {
             const reasons = recommendedIds.get(ev.id);
+            const isSigning = signingUpId === ev.id;
             return (
               <div
                 key={ev.id}
@@ -186,21 +261,31 @@ export default function VolunteerEventsPage() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
+                <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-end gap-2">
+                  {ev.status === 'live' && ev.signup_status === 'approved' && (
+                    <Link
+                      to="/volunteer/checkin"
+                      className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
+                    >
+                      <QrCode className="w-4 h-4" strokeWidth={1.75} /> Go to QR Check-In
+                    </Link>
+                  )}
                   {!ev.signup_id && ev.status === 'open' && (
                     <button
                       type="button"
+                      disabled={isSigning}
                       onClick={() => handleSignup(ev)}
-                      className="px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                      className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
                     >
-                      Sign Up for Event
+                      {isSigning && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      {isSigning ? 'Signing Up...' : 'Sign Up for Event'}
                     </button>
                   )}
                   {ev.signup_id && ['open', 'draft'].includes(ev.status) && (
                     <button
                       type="button"
-                      onClick={() => handleCancel(ev)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer transition-colors duration-150"
+                      onClick={() => setCancelTarget(ev)}
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer transition-colors duration-150"
                     >
                       <XCircle className="w-4 h-4" strokeWidth={1.5} /> Cancel Sign-up
                     </button>

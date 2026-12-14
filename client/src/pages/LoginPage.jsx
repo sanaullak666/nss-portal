@@ -119,7 +119,7 @@ export default function LoginPage() {
 
           <div className="inline-flex items-center gap-2 self-start px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-xs font-medium text-slate-100">
             <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
-            Protected by Role RBAC &amp; Email OTP 2FA
+            Protected by Secure Role Access &amp; Email OTP
           </div>
         </div>
 

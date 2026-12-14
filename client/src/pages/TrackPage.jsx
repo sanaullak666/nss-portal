@@ -111,10 +111,10 @@ export default function TrackPage() {
       <PageHero
         badges={[
           { label: 'PU NSS Application Registry' },
-          { label: 'Privacy Verified · 2-Step Lookup' }
+          { label: 'Privacy-Protected 2-Step Lookup' }
         ]}
         title="Track Application Status"
-        subtitle="Enter your Registration ID, University Register Number, Email, Mobile, or Aadhaar Number to check selection updates and download your receipt."
+        subtitle="Search using your Registration ID, University Register Number, Email, Mobile, or Aadhaar Number, then verify with your Date of Birth or Email."
       />
 
       <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6 sm:p-8 space-y-6">

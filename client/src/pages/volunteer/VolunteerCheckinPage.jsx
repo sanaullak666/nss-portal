@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Link } from 'react-router-dom';
 import {
+  CalendarDays,
   Camera,
   CameraOff,
   ImageUp,
@@ -215,7 +216,7 @@ export default function VolunteerCheckinPage() {
           { label: `${attendanceHistory.length} Recorded Check-ins` }
         ]}
         title="QR Attendance Check-in"
-        subtitle="Scan your Programme Officer's rotating live QR code, upload a captured QR photo, or enter the 6-digit event code."
+        subtitle="Scan your Unit Leader's rotating live QR code, upload a captured QR photo, or enter the 6-digit event code."
         actions={
           <button
             type="button"
@@ -229,6 +230,23 @@ export default function VolunteerCheckinPage() {
 
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{success}</AlertBanner>
+
+      {liveEvents.length === 0 && (
+        <div className="rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="text-sm font-bold text-[#0F1F5C]">No Live Approved Events Right Now</div>
+            <p className="text-xs text-[#475569]">
+              To check in, first sign up for an Open event (and wait for Unit Leader approval), then wait until the event is marked Live.
+            </p>
+          </div>
+          <Link
+            to="/volunteer/events"
+            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold shrink-0 transition-colors"
+          >
+            <CalendarDays className="w-4 h-4" /> Browse Open Events
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Camera Scanner */}

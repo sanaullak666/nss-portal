@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, ClipboardCheck, ClipboardList, FileCheck2, FileSpreadsheet, Percent, Plus, UserCheck } from 'lucide-react';
+import { Award, CalendarDays, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileSpreadsheet, Megaphone, Percent, Plus, UserCheck, Users } from 'lucide-react';
 import api from '../../api/client';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
@@ -142,6 +142,37 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* Quick Admin Tasks */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3">
+          Quick Tasks
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {[
+            { to: '/admin/applicants', label: 'Review Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
+            { to: '/admin/events', label: 'Manage Events', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
+            { to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
+            { to: '/admin/coordinators', label: 'Unit Leaders', icon: Users, tone: 'bg-sky-50 text-sky-700' },
+            { to: '/admin/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
+            { to: '/admin/announcements', label: 'Send Notice', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#0F1F5C]/30 transition-all min-h-[48px]"
+              >
+                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tone}`}>
+                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+                </span>
+                <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
       <AnalyticsCharts data={data} />
 
       {/* On-Duty (OD) Management Section */}
@@ -214,14 +245,14 @@ export default function AdminDashboardPage() {
             <div className="p-6 text-center text-[#64748B]">No audit entries yet</div>
           ) : (
             data.recentAuditLogs.map((log) => (
-              <div key={log.id} className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors">
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] font-mono text-xs font-medium text-[#0F1F5C] mr-2">
-                    {log.action}
+              <div key={log.id} className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 hover:bg-[#F8FAFC] transition-colors">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] font-semibold text-[11px] text-[#0F1F5C] capitalize">
+                    {String(log.action || 'activity').toLowerCase().replace(/_/g, ' ')}
                   </span>
                   <span className="text-[#475569]">{log.details}</span>
                 </div>
-                <div className="text-[#64748B] tabular-nums">
+                <div className="text-[#64748B] tabular-nums shrink-0">
                   {log.performed_by} &middot; {new Date(log.created_at).toLocaleString('en-IN')}
                 </div>
               </div>

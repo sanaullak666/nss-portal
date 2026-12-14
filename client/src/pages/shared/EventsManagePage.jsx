@@ -7,6 +7,7 @@ import {
   MapPin,
   Plus,
   QrCode,
+  Search,
   Trash2,
   Users,
   X
@@ -50,6 +51,7 @@ export default function EventsManagePage() {
 
   const [events, setEvents] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -224,6 +226,16 @@ export default function EventsManagePage() {
     }
   };
 
+  const filteredEvents = events.filter((ev) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(ev.title || '').toLowerCase().includes(q) ||
+      String(ev.venue || '').toLowerCase().includes(q) ||
+      String(ev.unit_number || 'ALL UNITS').toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-6">
       <PageHero
@@ -255,12 +267,12 @@ export default function EventsManagePage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setStatusFilter('')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3 min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               statusFilter === ''
                 ? 'bg-[#0F1F5C] text-white'
                 : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
@@ -273,7 +285,7 @@ export default function EventsManagePage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
+              className={`px-3 min-h-[36px] rounded-xl text-xs font-semibold capitalize transition-colors cursor-pointer ${
                 statusFilter === st
                   ? 'bg-[#0F1F5C] text-white'
                   : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
@@ -283,9 +295,23 @@ export default function EventsManagePage() {
             </button>
           ))}
         </div>
-        <span className="text-xs font-mono text-[#64748B] tabular-nums">
-          Showing {events.length} event{events.length === 1 ? '' : 's'}
-        </span>
+        <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
+          <div className="w-full sm:w-64">
+            <FloatingInput
+              id="events_manage_search"
+              name="searchQuery"
+              type="text"
+              label="Search Events"
+              placeholder="Title, venue, or unit..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              icon={Search}
+            />
+          </div>
+          <span className="text-xs font-mono text-[#64748B] tabular-nums whitespace-nowrap">
+            Showing {filteredEvents.length} event{filteredEvents.length === 1 ? '' : 's'}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -293,14 +319,17 @@ export default function EventsManagePage() {
           <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
             <TableSkeleton rows={4} columns={4} />
           </div>
-        ) : events.length === 0 ? (
+        ) : filteredEvents.length === 0 ? (
           <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-            {statusFilter ? (
+            {statusFilter || searchQuery.trim() ? (
               <NoSearchResults
-                title={`No "${statusFilter}" NSS Events`}
-                description="No events match this status filter right now."
-                onReset={() => setStatusFilter('')}
-                resetLabel="Show All Events"
+                title="No Matching NSS Events"
+                description="No events match your current search or status filter."
+                onReset={() => {
+                  setStatusFilter('');
+                  setSearchQuery('');
+                }}
+                resetLabel="Reset Filters"
               />
             ) : (
               <EmptyState
@@ -311,7 +340,7 @@ export default function EventsManagePage() {
             )}
           </div>
         ) : (
-          events.map((ev) => (
+          filteredEvents.map((ev) => (
             <div
               key={ev.id}
               className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"

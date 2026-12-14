@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, ClipboardList, FileSpreadsheet, Percent, UserCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Award, CalendarDays, CheckSquare, ClipboardCheck, ClipboardList, FileSpreadsheet, Megaphone, Percent, UserCheck } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -127,6 +128,35 @@ export default function CoordinatorDashboardPage() {
           <div className="text-xs text-[#64748B] tabular-nums mt-1">
             {stats.totalCertificates || 0} certificates issued
           </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3">
+          Quick Unit Actions
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          {[
+            { to: '/coordinator/applicants', label: 'Unit Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
+            { to: '/coordinator/events', label: 'Unit Events & QR', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
+            { to: '/coordinator/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
+            { to: '/coordinator/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
+            { to: '/coordinator/announcements', label: 'Unit Notices', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#0F1F5C]/30 transition-all min-h-[48px]"
+              >
+                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tone}`}>
+                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+                </span>
+                <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+              </Link>
+            );
+          })}
         </div>
       </div>
 

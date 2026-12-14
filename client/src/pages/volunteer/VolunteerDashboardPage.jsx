@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Send,
   TrendingUp,
+  UserCircle,
   XCircle
 } from 'lucide-react';
 import {
@@ -163,15 +164,87 @@ export default function VolunteerDashboardPage() {
         }
       />
 
+      {/* Quick Volunteer Actions */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3">
+          Quick Actions
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {[
+            { to: '/volunteer/events', label: 'Browse Events', icon: CalendarDays, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
+            { to: '/volunteer/checkin', label: 'QR Check-In', icon: QrCode, tone: 'bg-emerald-50 text-[#15803D]' },
+            { to: '/volunteer/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
+            { to: '/volunteer/od', label: 'On-Duty (OD)', icon: FileCheck2, tone: 'bg-sky-50 text-sky-700' },
+            { to: '/volunteer/certificates', label: 'My Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
+            { to: '/volunteer/profile', label: 'My Profile', icon: UserCircle, tone: 'bg-slate-100 text-[#172033]' }
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#0F1F5C]/30 transition-all min-h-[48px]"
+              >
+                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tone}`}>
+                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+                </span>
+                <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 4 Primary Percentage Attendance KPI Cards (Stats First) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Total Events Conducted"
+          value={attReport.totalEvents}
+          subtext="Finalized eligible unit events"
+          icon={CalendarDays}
+          tone="navy"
+        />
+        <StatCard
+          label="Events Attended"
+          value={attReport.attendedEvents}
+          subtext="Marked PRESENT"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
+        <StatCard
+          label="Events Missed"
+          value={attReport.missedEvents}
+          subtext="Finalized ABSENT"
+          icon={XCircle}
+          tone="crimson"
+        />
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
+            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
+              {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
+            </div>
+            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+              {attReport.attendedEvents} / {attReport.totalEvents} events
+            </div>
+          </div>
+          <CircularGauge
+            percentage={attReport.attendancePercentage}
+            hasData={attReport.hasAttendanceData}
+            size={64}
+          />
+        </div>
+      </div>
+
       {/* Percentage Attendance Report Filters */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
-              <ClipboardCheck className="w-3.5 h-3.5" /> My Attendance Report
+              <ClipboardCheck className="w-3.5 h-3.5" /> Filter Attendance History
             </div>
             <h2 className="text-base sm:text-lg font-bold text-[#172033]">
-              Event Attendance Summary (Percentage-Based)
+              Academic Year &amp; Date Range
             </h2>
           </div>
           {hasAttFilters && (
@@ -215,47 +288,6 @@ export default function VolunteerDashboardPage() {
             minDate="2020-01-01"
             value={attFilters.endDate}
             onChange={(e) => setAttFilters((prev) => ({ ...prev, endDate: e.target.value }))}
-          />
-        </div>
-      </div>
-
-      {/* 4 Primary Percentage Attendance KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Total Events Conducted"
-          value={attReport.totalEvents}
-          subtext="Finalized eligible unit events"
-          icon={CalendarDays}
-          tone="navy"
-        />
-        <StatCard
-          label="Events Attended"
-          value={attReport.attendedEvents}
-          subtext="Marked PRESENT"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-        <StatCard
-          label="Events Missed"
-          value={attReport.missedEvents}
-          subtext="Finalized ABSENT"
-          icon={XCircle}
-          tone="crimson"
-        />
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
-            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
-              {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
-            </div>
-            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
-              {attReport.attendedEvents} / {attReport.totalEvents} events
-            </div>
-          </div>
-          <CircularGauge
-            percentage={attReport.attendancePercentage}
-            hasData={attReport.hasAttendanceData}
-            size={64}
           />
         </div>
       </div>

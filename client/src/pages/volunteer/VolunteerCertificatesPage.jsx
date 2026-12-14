@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Download, ExternalLink } from 'lucide-react';
+import { Award, Download, ExternalLink, Loader2 } from 'lucide-react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -19,6 +19,8 @@ export default function VolunteerCertificatesPage() {
     eligibleEvents: []
   });
   const [loading, setLoading] = useState(true);
+  const [claimingEventId, setClaimingEventId] = useState(null);
+  const [claimingCompletion, setClaimingCompletion] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -45,6 +47,7 @@ export default function VolunteerCertificatesPage() {
   const claimEventCert = async (eventId) => {
     setError('');
     setNotice('');
+    setClaimingEventId(eventId);
     try {
       await api.post(`/certificates/claim/event/${eventId}`);
       const msg = 'Event certificate issued! You can now download it.';
@@ -55,12 +58,15 @@ export default function VolunteerCertificatesPage() {
       const msg = err.response?.data?.error || 'Failed to generate event certificate.';
       setError(msg);
       toast.error(msg, 'Generation Failed');
+    } finally {
+      setClaimingEventId(null);
     }
   };
 
   const claimCompletionCert = async () => {
     setError('');
     setNotice('');
+    setClaimingCompletion(true);
     try {
       await api.post('/certificates/claim/completion');
       const msg = 'NSS Completion Certificate issued!';
@@ -71,6 +77,8 @@ export default function VolunteerCertificatesPage() {
       const msg = err.response?.data?.error || 'Failed to generate completion certificate.';
       setError(msg);
       toast.error(msg, 'Generation Failed');
+    } finally {
+      setClaimingCompletion(false);
     }
   };
 
@@ -103,10 +111,12 @@ export default function VolunteerCertificatesPage() {
           {data.completionEligible && (
             <button
               type="button"
+              disabled={claimingCompletion}
               onClick={claimCompletionCert}
-              className="px-4 py-2 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
             >
-              Generate Completion Certificate
+              {claimingCompletion && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {claimingCompletion ? 'Generating...' : 'Generate Completion Certificate'}
             </button>
           )}
         </div>
@@ -140,10 +150,12 @@ export default function VolunteerCertificatesPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={claimingEventId === ev.id}
                   onClick={() => claimEventCert(ev.id)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors duration-150"
                 >
-                  Generate
+                  {claimingEventId === ev.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {claimingEventId === ev.id ? 'Generating...' : 'Generate'}
                 </button>
               </div>
             ))}
