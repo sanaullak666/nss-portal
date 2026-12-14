@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const EventModel = require('./eventModel');
 const {
   STATUS_LABELS,
   computeWindowState,
@@ -62,6 +63,7 @@ function enrichWindow(row, now = new Date()) {
 
 class OdModel {
   static async listSelectableEvents({ search = '' } = {}) {
+    await EventModel.syncScheduledStatuses();
     const where = ["e.status <> 'cancelled'"];
     const params = [];
 

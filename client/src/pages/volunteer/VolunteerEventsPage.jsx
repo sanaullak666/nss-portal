@@ -212,7 +212,15 @@ export default function VolunteerEventsPage() {
                       <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
                         {ev.unit_number || 'ALL UNITS'}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-xs font-semibold capitalize">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
+                          ev.status === 'scheduled'
+                            ? 'bg-blue-50 border-blue-200 text-[#2563EB]'
+                            : ev.status === 'live'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]'
+                        }`}
+                      >
                         {ev.status}
                       </span>
                     </div>
@@ -261,7 +269,15 @@ export default function VolunteerEventsPage() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-end gap-2">
+                <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                  {ev.status === 'scheduled' && ev.signup_opening_display ? (
+                    <span className="text-xs font-medium text-[#2563EB]">
+                      Sign-ups open automatically: {ev.signup_opening_display}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
                   {ev.status === 'live' && ev.signup_status === 'approved' && (
                     <Link
                       to="/volunteer/checkin"
@@ -281,7 +297,7 @@ export default function VolunteerEventsPage() {
                       {isSigning ? 'Signing Up...' : 'Sign Up for Event'}
                     </button>
                   )}
-                  {ev.signup_id && ['open', 'draft'].includes(ev.status) && (
+                  {ev.signup_id && ['open', 'draft', 'scheduled'].includes(ev.status) && (
                     <button
                       type="button"
                       onClick={() => setCancelTarget(ev)}
@@ -290,6 +306,7 @@ export default function VolunteerEventsPage() {
                       <XCircle className="w-4 h-4" strokeWidth={1.5} /> Cancel Sign-up
                     </button>
                   )}
+                  </div>
                 </div>
               </div>
             );

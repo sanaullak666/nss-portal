@@ -2,20 +2,34 @@ const EventModel = require('../models/eventModel');
 const VolunteerModel = require('../models/volunteerModel');
 const { UNITS } = require('../config/constants');
 const { logAudit } = require('../utils/auditLogger');
+const {
+  computeEventScheduledStatus,
+  formatIstParts,
+  parseIstDateTime
+} = require('../utils/eventScheduleHelper');
 
-const VALID_EVENT_STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
+const VALID_EVENT_STATUSES = ['draft', 'scheduled', 'open', 'live', 'closed', 'cancelled'];
 const VALID_SIGNUP_STATUSES = ['pending', 'approved', 'rejected'];
 
 function getTodayYMD() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
+  return formatIstParts(new Date()).date;
 }
 
 function validateEventPayload(body, isAdmin, scopedUnit) {
-  const { title, event_date, start_time, end_time, venue, hours_credit, unit_number, status } =
-    body || {};
+  const {
+    title,
+    event_date,
+    start_time,
+    end_time,
+    venue,
+    hours_credit,
+    unit_number,
+    status,
+    schedule_mode,
+    open_date,
+    open_time,
+    signup_opening_at
+  } = body || {};
   const errors = [];
 
   if (!title || !String(title).trim()) errors.push('Event title is required.');
@@ -28,7 +42,10 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
   if (!end_time || !/^\d{2}:\d{2}(:\d{2})?$/.test(String(end_time))) {
     errors.push('Valid end time is required.');
   }
-  if (start_time && end_time && String(end_time).slice(0, 5) <= String(start_time).slice(0, 5)) {
+
+  const startDt = parseIstDateTime(event_date, start_time);
+  const endDt = parseIstDateTime(event_date, end_time);
+  if (start_time && end_time && startDt && endDt && endDt <= startDt) {
     errors.push('End time must be after start time.');
   }
   if (!venue || !String(venue).trim()) errors.push('Venue is required.');
@@ -49,12 +66,47 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
     }
   }
 
-  const effectiveStatus = status || 'open';
-  if (!VALID_EVENT_STATUSES.includes(effectiveStatus)) {
-    errors.push('Invalid event status.');
+  let parsedSignupOpeningAt = null;
+  const wantsScheduledOpen =
+    schedule_mode === 'scheduled' ||
+    (schedule_mode !== 'immediate' && Boolean(open_date && open_time));
+
+  if (wantsScheduledOpen) {
+    const openDt = parseIstDateTime(open_date, open_time);
+    if (!openDt) {
+      errors.push('Valid Sign-Up Opening Date & Time (IST) are required when scheduling auto-open.');
+    } else if (startDt && openDt >= startDt) {
+      errors.push('Scheduled sign-up opening time must be before the event start time.');
+    } else {
+      parsedSignupOpeningAt = openDt;
+    }
+  } else if (schedule_mode !== 'immediate' && signup_opening_at) {
+    const existingOpen = new Date(signup_opening_at);
+    if (!Number.isNaN(existingOpen.getTime())) {
+      parsedSignupOpeningAt = existingOpen;
+    }
   }
 
-  return { errors, hours, effectiveUnit, effectiveStatus };
+  let effectiveStatus = status || (parsedSignupOpeningAt ? 'scheduled' : 'open');
+  if (!VALID_EVENT_STATUSES.includes(effectiveStatus)) {
+    errors.push('Invalid event status.');
+  } else if (['scheduled', 'open', 'live'].includes(effectiveStatus)) {
+    effectiveStatus = computeEventScheduledStatus({
+      event_date,
+      start_time,
+      end_time,
+      signup_opening_at: parsedSignupOpeningAt,
+      status: effectiveStatus
+    });
+  }
+
+  return {
+    errors,
+    hours,
+    effectiveUnit,
+    effectiveStatus,
+    signupOpeningAt: parsedSignupOpeningAt
+  };
 }
 
 function assertEventManageScope(event, req) {
@@ -92,7 +144,7 @@ exports.listManagerEvents = async (req, res) => {
 
 exports.createEvent = async (req, res) => {
   const isAdmin = req.user.role === 'admin';
-  const { errors, hours, effectiveUnit, effectiveStatus } = validateEventPayload(
+  const { errors, hours, effectiveUnit, effectiveStatus, signupOpeningAt } = validateEventPayload(
     req.body,
     isAdmin,
     req.scopedUnit
@@ -112,11 +164,12 @@ exports.createEvent = async (req, res) => {
       venue: req.body.venue,
       hours_credit: hours,
       unit_number: effectiveUnit,
+      signup_opening_at: signupOpeningAt,
       status: effectiveStatus,
       created_by: req.user.id
     });
 
-    const event = await EventModel.findById(newId);
+    const event = await EventModel.findById(newId, { skipSync: true });
     await logAudit(
       'CREATE_EVENT',
       req.user.username || req.user.email,
@@ -139,7 +192,7 @@ exports.updateEvent = async (req, res) => {
       return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
     }
 
-    const { errors, hours, effectiveUnit, effectiveStatus } = validateEventPayload(
+    const { errors, hours, effectiveUnit, effectiveStatus, signupOpeningAt } = validateEventPayload(
       { ...existing, ...req.body },
       isAdmin,
       req.scopedUnit
@@ -157,10 +210,11 @@ exports.updateEvent = async (req, res) => {
       venue: req.body.venue ?? existing.venue,
       hours_credit: hours,
       unit_number: effectiveUnit,
+      signup_opening_at: signupOpeningAt,
       status: effectiveStatus
     });
 
-    const updated = await EventModel.findById(existing.id);
+    const updated = await EventModel.findById(existing.id, { skipSync: true });
     await logAudit(
       'UPDATE_EVENT',
       req.user.username || req.user.email,
@@ -180,10 +234,26 @@ exports.updateEventStatus = async (req, res) => {
   }
 
   try {
-    const existing = await EventModel.findById(req.params.id);
+    const existing = await EventModel.findById(req.params.id, { skipSync: true });
     const scopeCheck = assertEventManageScope(existing, req);
     if (!scopeCheck.ok) {
       return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
+    }
+
+    if (['scheduled', 'open', 'live'].includes(status)) {
+      const evaluated = computeEventScheduledStatus({ ...existing, status });
+      if (evaluated === 'closed') {
+        return res.status(400).json({
+          success: false,
+          error: 'Event end time has already passed (IST). Edit the event date or end time to reopen it.'
+        });
+      }
+      if (status === 'scheduled' && !existing.signup_opening_at) {
+        return res.status(400).json({
+          success: false,
+          error: 'Set a Sign-Up Opening Date & Time in Edit Event before setting status to Scheduled.'
+        });
+      }
     }
 
     await EventModel.updateStatus(existing.id, status);
@@ -332,9 +402,13 @@ exports.signupForEvent = async (req, res) => {
     }
 
     if (event.status !== 'open') {
+      const msg =
+        event.status === 'scheduled' && event.signup_opening_display
+          ? `Sign-ups for this event will open automatically on ${event.signup_opening_display}.`
+          : `Sign-up is not open for this event (current status: ${event.status}).`;
       return res.status(400).json({
         success: false,
-        error: `Sign-up is not open for this event (current status: ${event.status}).`
+        error: msg
       });
     }
 

@@ -1,5 +1,10 @@
 const crypto = require('crypto');
 const db = require('../config/database');
+const {
+  EVENT_STATUS_LABELS,
+  computeEventScheduledStatus,
+  formatIstParts
+} = require('../utils/eventScheduleHelper');
 
 function formatDateYMD(val) {
   if (!val) return '';
@@ -14,12 +19,20 @@ function formatDateYMD(val) {
 
 function sanitizeEvent(row, includeSecret = false) {
   if (!row) return null;
+  const openParts = row.signup_opening_at
+    ? formatIstParts(row.signup_opening_at)
+    : { date: '', time: '', display: '' };
   const copy = {
     ...row,
     event_date: formatDateYMD(row.event_date),
     start_time: row.start_time ? String(row.start_time).slice(0, 5) : '',
     end_time: row.end_time ? String(row.end_time).slice(0, 5) : '',
-    hours_credit: parseFloat(row.hours_credit)
+    hours_credit: parseFloat(row.hours_credit),
+    signup_opening_at: row.signup_opening_at || null,
+    open_date: openParts.date,
+    open_time: openParts.time,
+    signup_opening_display: openParts.display,
+    status_label: EVENT_STATUS_LABELS[row.status] || row.status
   };
   if (!includeSecret) {
     delete copy.qr_secret;
@@ -28,6 +41,25 @@ function sanitizeEvent(row, includeSecret = false) {
 }
 
 class EventModel {
+  static async syncScheduledStatuses(now = new Date()) {
+    const [activeRows] = await db.query(
+      `SELECT id, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date,
+              start_time, end_time, signup_opening_at, status
+       FROM events
+       WHERE status IN ('scheduled', 'open', 'live')`
+    );
+
+    let updatedCount = 0;
+    for (const row of activeRows) {
+      const nextStatus = computeEventScheduledStatus(row, now);
+      if (nextStatus && nextStatus !== row.status) {
+        await db.query('UPDATE events SET status = ? WHERE id = ?', [nextStatus, row.id]);
+        updatedCount++;
+      }
+    }
+    return updatedCount;
+  }
+
   static async create({
     title,
     description,
@@ -37,13 +69,14 @@ class EventModel {
     venue,
     hours_credit,
     unit_number = null,
+    signup_opening_at = null,
     status = 'draft',
     created_by
   }) {
     const qrSecret = crypto.randomBytes(32).toString('hex');
     const [result] = await db.query(
-      `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, qr_secret, status, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, signup_opening_at, qr_secret, status, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         title.trim(),
         description ? description.trim() : null,
@@ -53,6 +86,7 @@ class EventModel {
         venue.trim(),
         hours_credit,
         unit_number || null,
+        signup_opening_at || null,
         qrSecret,
         status,
         created_by
@@ -61,7 +95,10 @@ class EventModel {
     return result.insertId;
   }
 
-  static async findById(id, { includeSecret = false } = {}) {
+  static async findById(id, { includeSecret = false, skipSync = false } = {}) {
+    if (!skipSync) {
+      await EventModel.syncScheduledStatuses();
+    }
     const [rows] = await db.query(
       `SELECT e.*, u.name AS creator_name
        FROM events e
@@ -73,6 +110,7 @@ class EventModel {
   }
 
   static async listForManager({ scopedUnit = null, status = '', unit = '' }) {
+    await EventModel.syncScheduledStatuses();
     const where = [];
     const params = [];
 
@@ -112,7 +150,7 @@ class EventModel {
     const [result] = await db.query(
       `UPDATE events
        SET title = ?, description = ?, event_date = ?, start_time = ?, end_time = ?,
-           venue = ?, hours_credit = ?, unit_number = ?, status = ?
+           venue = ?, hours_credit = ?, unit_number = ?, signup_opening_at = ?, status = ?
        WHERE id = ?`,
       [
         data.title.trim(),
@@ -123,6 +161,7 @@ class EventModel {
         data.venue.trim(),
         data.hours_credit,
         data.unit_number || null,
+        data.signup_opening_at || null,
         data.status,
         id
       ]
@@ -176,9 +215,10 @@ class EventModel {
   }
 
   static async listForVolunteer(volunteer) {
+    await EventModel.syncScheduledStatuses();
     const [rows] = await db.query(
       `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
-              e.venue, e.hours_credit, e.unit_number, e.status, e.created_at,
+              e.venue, e.hours_credit, e.unit_number, e.signup_opening_at, e.status, e.created_at,
               s.id AS signup_id, s.status AS signup_status, s.created_at AS signup_created_at
        FROM events e
        LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?

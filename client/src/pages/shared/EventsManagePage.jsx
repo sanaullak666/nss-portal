@@ -17,8 +17,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ChoiceGroup from '../../components/ui/ChoiceGroup';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
+import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
@@ -29,7 +31,16 @@ import PageHero from '../../components/ui/PageHero';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
-const STATUSES = ['draft', 'open', 'live', 'closed', 'cancelled'];
+const STATUSES = ['draft', 'scheduled', 'open', 'live', 'closed', 'cancelled'];
+
+function getTodayIstYmd() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+}
 
 const EMPTY_FORM = {
   title: '',
@@ -40,6 +51,9 @@ const EMPTY_FORM = {
   venue: '',
   hours_credit: '3',
   unit_number: '',
+  schedule_mode: 'immediate',
+  open_date: getTodayIstYmd(),
+  open_time: '08:00',
   status: 'open'
 };
 
@@ -98,6 +112,7 @@ export default function EventsManagePage() {
     setEditingId(null);
     setForm({
       ...EMPTY_FORM,
+      open_date: getTodayIstYmd(),
       unit_number: isAdmin ? '' : user?.unit_number || ''
     });
     setShowModal(true);
@@ -105,6 +120,7 @@ export default function EventsManagePage() {
 
   const openEditModal = (ev) => {
     setEditingId(ev.id);
+    const hasScheduledOpen = Boolean(ev.open_date && ev.open_time);
     setForm({
       title: ev.title,
       description: ev.description || '',
@@ -114,6 +130,9 @@ export default function EventsManagePage() {
       venue: ev.venue,
       hours_credit: String(ev.hours_credit),
       unit_number: ev.unit_number || '',
+      schedule_mode: hasScheduledOpen ? 'scheduled' : 'immediate',
+      open_date: ev.open_date || getTodayIstYmd(),
+      open_time: ev.open_time || '08:00',
       status: ev.status
     });
     setShowModal(true);
@@ -127,7 +146,11 @@ export default function EventsManagePage() {
       const payload = {
         ...form,
         hours_credit: parseFloat(form.hours_credit),
-        unit_number: isAdmin ? form.unit_number || null : user?.unit_number
+        unit_number: isAdmin ? form.unit_number || null : user?.unit_number,
+        status:
+          form.schedule_mode === 'scheduled' && !['draft', 'cancelled'].includes(form.status)
+            ? 'scheduled'
+            : form.status
       };
       if (editingId) {
         await api.put(`/events/${editingId}`, payload);
@@ -357,6 +380,8 @@ export default function EventsManagePage() {
                     className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
                       ev.status === 'live'
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : ev.status === 'scheduled'
+                        ? 'bg-blue-50 text-[#2563EB] border-blue-200'
                         : ev.status === 'open'
                         ? 'bg-[#EEF2FF] text-[#0F1F5C] border-[#0F1F5C]/15'
                         : ev.status === 'cancelled'
@@ -392,6 +417,12 @@ export default function EventsManagePage() {
                     <MapPin className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                     <span>{ev.venue}</span>
                   </div>
+                  {ev.signup_opening_display && (
+                    <div className="col-span-2 flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB]">
+                      <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                      <span>Sign-ups open: {ev.signup_opening_display}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -549,6 +580,60 @@ export default function EventsManagePage() {
                   inputClassName="tabular-nums"
                   required
                 />
+              </div>
+
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
+                <div>
+                  <FieldLabel label="Sign-Up Opening Schedule (IST)" />
+                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                    Events automatically move to Live at Start Time and Closed at End Time (Asia/Kolkata IST).
+                  </p>
+                </div>
+                <ChoiceGroup
+                  name="schedule_mode"
+                  variant="segmented"
+                  columns={2}
+                  value={form.schedule_mode}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      schedule_mode: e.target.value,
+                      status:
+                        e.target.value === 'scheduled'
+                          ? 'scheduled'
+                          : prev.status === 'scheduled'
+                          ? 'open'
+                          : prev.status
+                    }))
+                  }
+                  options={[
+                    { value: 'immediate', label: 'Open Immediately / Manual' },
+                    { value: 'scheduled', label: 'Schedule Auto-Open Time' }
+                  ]}
+                />
+
+                {form.schedule_mode === 'scheduled' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <ModernDatePicker
+                      id="ev_open_date"
+                      name="open_date"
+                      label="Sign-Up Opening Date"
+                      value={form.open_date}
+                      onChange={(e) => setForm({ ...form, open_date: e.target.value })}
+                      minDate="2020-01-01"
+                      required
+                    />
+                    <FloatingInput
+                      id="ev_open_time"
+                      name="open_time"
+                      type="time"
+                      label="Sign-Up Opening Time (IST)"
+                      value={form.open_time}
+                      onChange={(e) => setForm({ ...form, open_time: e.target.value })}
+                      required
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

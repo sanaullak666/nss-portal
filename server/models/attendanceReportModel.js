@@ -1,9 +1,11 @@
 const db = require('../config/database');
+const EventModel = require('./eventModel');
 const { UNITS } = require('../config/constants');
 const { computeAttendanceReport } = require('../utils/attendanceReportHelper');
 
 class AttendanceReportModel {
   static async fetchRawReportInputs({ scopedUnit = null, volunteerId = null } = {}) {
+    await EventModel.syncScheduledStatuses();
     const volWhere = [];
     const volParams = [];
     if (scopedUnit) {
