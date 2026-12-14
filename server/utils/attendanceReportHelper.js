@@ -48,12 +48,8 @@ function computePercentage(attended, finalized) {
   return Math.round((attended / finalized) * 1000) / 10;
 }
 
-function isEventFinalized(eventRow, eventMeta) {
-  if (!eventRow) return false;
-  if (eventRow.status !== 'closed') return false;
-  return Boolean(
-    eventMeta && (eventMeta.verifiedCount > 0 || eventMeta.approvedSignupCount > 0)
-  );
+function isEventFinalized(eventRow) {
+  return Boolean(eventRow && eventRow.status === 'closed');
 }
 
 function computeAttendanceReport({
@@ -137,21 +133,17 @@ function computeAttendanceReport({
     }
   }
 
-  // 4. Deduplicate valid conducted/active events (exclude draft & cancelled)
+  // 4. Deduplicate valid conducted/active events (exclude draft, scheduled & cancelled)
   const eventMap = new Map();
   for (const e of events) {
     if (!e || !e.id || eventMap.has(e.id)) continue;
-    if (e.status === 'draft' || e.status === 'cancelled') continue;
+    if (e.status === 'draft' || e.status === 'scheduled' || e.status === 'cancelled') continue;
     const eventYmd = e.event_date_ymd || toYmd(e.event_date);
-    const meta = {
-      verifiedCount: eventVerifiedCounts.get(e.id) || 0,
-      approvedSignupCount: eventApprovedSignupCounts.get(e.id) || 0
-    };
     eventMap.set(e.id, {
       ...e,
       event_date_ymd: eventYmd,
       academicYear: getAcademicYearLabel(eventYmd),
-      isFinalized: isEventFinalized(e, meta)
+      isFinalized: isEventFinalized(e)
     });
   }
 
@@ -280,10 +272,6 @@ function computeAttendanceReport({
 
       const key = `${ev.id}:${v.id}`;
       const att = attMap.get(key) || null;
-      const signup = signupMap.get(key) || null;
-
-      const enrolledOnOrBefore = v.enrolled_date_ymd <= ev.event_date_ymd;
-      if (!enrolledOnOrBefore && !att && !signup) continue;
 
       evEligible += 1;
 

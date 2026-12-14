@@ -93,19 +93,19 @@ async function runTests() {
   });
 
   const aliceRow = fullPure.volunteerReports.find((v) => v.id === 1);
-  // Finalized events eligible for Alice:
-  // #10 (attended), #11 (missed), #14 (attended). #12 is open (unmarked), #13 cancelled, #15 closed never marked -> excluded!
-  assert.strictEqual(aliceRow.totalEvents, 3, 'Alice has 3 finalized events');
+  // Conducted (closed) events eligible for Alice:
+  // #10 (attended), #11 (missed), #14 (attended), #15 (closed with 0 sign-ups => missed!). #12 open, #13 cancelled -> excluded.
+  assert.strictEqual(aliceRow.totalEvents, 4, 'Alice has 4 closed conducted events');
   assert.strictEqual(aliceRow.attendedEvents, 2, 'Alice attended 2 events (duplicate ignored)');
-  assert.strictEqual(aliceRow.missedEvents, 1, 'Alice missed 1 finalized event');
-  assert.strictEqual(aliceRow.attendancePercentage, 66.7, '2/3 = 66.7% irrespective of credit hours');
+  assert.strictEqual(aliceRow.missedEvents, 2, 'Alice missed 2 closed events (including #15 with 0 sign-ups)');
+  assert.strictEqual(aliceRow.attendancePercentage, 50, '2/4 = 50% irrespective of credit hours');
 
   const bobRow = fullPure.volunteerReports.find((v) => v.id === 2);
-  // Bob in UNIT 2: #14 was UNIT 1 only, #12 open, #13 cancelled, #15 closed unmarked => eligible finalized = #10, #11
-  assert.strictEqual(bobRow.totalEvents, 2);
+  // Bob in UNIT 2: #14 was UNIT 1 only, #12 open, #13 cancelled => eligible closed = #10, #11, #15
+  assert.strictEqual(bobRow.totalEvents, 3);
   assert.strictEqual(bobRow.attendedEvents, 1);
-  assert.strictEqual(bobRow.missedEvents, 1);
-  assert.strictEqual(bobRow.attendancePercentage, 50, 'Bob attended 1/2 = 50% regardless of credit weights');
+  assert.strictEqual(bobRow.missedEvents, 2);
+  assert.strictEqual(bobRow.attendancePercentage, 33.3, 'Bob attended 1/3 = 33.3% regardless of credit weights');
 
   // Event-wise check: Event 11 has 1 present (Bob), 1 absent (Alice), 0 notMarked => 50%
   const ev11 = fullPure.eventReports.find((e) => e.id === 11);
@@ -113,6 +113,12 @@ async function runTests() {
   assert.strictEqual(ev11.absentCount, 1);
   assert.strictEqual(ev11.notMarkedCount, 0);
   assert.strictEqual(ev11.attendancePercentage, 50);
+
+  // Event-wise check: Event 15 (closed with 0 sign-ups) marks all eligible unit volunteers absent (0%)
+  const ev15 = fullPure.eventReports.find((e) => e.id === 15);
+  assert.strictEqual(ev15.presentCount, 0);
+  assert.strictEqual(ev15.absentCount, 2);
+  assert.strictEqual(ev15.attendancePercentage, 0);
 
   // Event-wise check: Event 12 is open -> Alice unverified + Bob unmarked => 2 unmarked, 0 finalized => hasAttendanceData false
   const ev12 = fullPure.eventReports.find((e) => e.id === 12);
@@ -132,7 +138,7 @@ async function runTests() {
   assert.strictEqual(ay2025.summary.totalMissedInstances, 0);
   assert.strictEqual(ay2025.summary.overallAttendancePercentage, 100);
 
-  // Department & standing filters check
+  // Department & standing filters check (Alice = 50% -> moderate)
   const deptFiltered = computeAttendanceReport({
     volunteers: unitVolunteers,
     events: unitEvents,
@@ -198,16 +204,16 @@ async function runTests() {
     const volU1 = await seedVol(1, 'UNIT 1');
     const volU2 = await seedVol(2, 'UNIT 2');
 
-    // Create 4 finalized events in UNIT 2 (academic year 2024-25), where volU2 attends 3 and misses 1 => exact 75%
+    // Create 4 finalized events in UNIT 2 (academic year 2098-99), where volU2 attends 3 and misses 1 => exact 75%
     for (let i = 1; i <= 4; i++) {
       const [evIns] = await db.query(
         `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, qr_secret, status, created_by)
          VALUES (?, 'Temp test', ?, '09:00', '12:00', 'Auditorium', ?, 'UNIT 2', 'att_test_secret', 'closed', ?)`,
-        [`__TEST_ATT_EV_${i}__`, `2024-08-0${i}`, i === 1 ? 10 : 2, adminUser.id]
+        [`__TEST_ATT_EV_${i}__`, `2098-08-0${i}`, i === 1 ? 10 : 2, adminUser.id]
       );
       createdEventIds.push(evIns.insertId);
 
-      // Present for events 1, 2, 3; absent for event 4 (with approved signup so finalized)
+      // Present for events 1, 2, 3; absent for event 4
       if (i <= 3) {
         await db.query(
           `INSERT INTO attendance (event_id, volunteer_id, method, verified, verified_by)
@@ -222,18 +228,18 @@ async function runTests() {
       }
     }
 
-    // Plus 1 OPEN unmarked event in UNIT 2 in 2024-25 (must NOT lower volU2's 75%)
+    // Plus 1 future OPEN unmarked event in UNIT 2 in 2098-99 (must NOT auto-close or lower volU2's 75%)
     const [openEvIns] = await db.query(
       `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, qr_secret, status, created_by)
-       VALUES ('__TEST_ATT_OPEN__', 'Temp open', '2024-09-01', '09:00', '12:00', 'Ground', 3, 'UNIT 2', 'att_test_secret', 'open', ?)`,
+       VALUES ('__TEST_ATT_OPEN__', 'Temp open', '2098-09-01', '09:00', '12:00', 'Ground', 3, 'UNIT 2', 'att_test_secret', 'open', ?)`,
       [adminUser.id]
     );
     createdEventIds.push(openEvIns.insertId);
 
-    // 1. Admin report for volU2 filtered to Academic Year 2024-25
+    // 1. Admin report for volU2 filtered to Academic Year 2098-99
     const adminRes = mockRes();
     await dashboardController.getAttendanceReport(
-      { user: adminUser, scopedUnit: null, query: { volunteerId: String(volU2.volunteer_id), academicYear: '2024-25' } },
+      { user: adminUser, scopedUnit: null, query: { volunteerId: String(volU2.volunteer_id), academicYear: '2098-99' } },
       adminRes
     );
     assert.strictEqual(adminRes.result.statusCode, 200);
@@ -246,7 +252,7 @@ async function runTests() {
     // 2. Coordinator (UNIT 2) report for volU2 - even if tampering query unit=UNIT 1, scopedUnit must lock UNIT 2
     const coordRes = mockRes();
     await dashboardController.getAttendanceReport(
-      { user: { id: adminUser.id, role: 'coordinator' }, scopedUnit: 'UNIT 2', query: { unit: 'UNIT 1', academicYear: '2024-25' } },
+      { user: { id: adminUser.id, role: 'coordinator' }, scopedUnit: 'UNIT 2', query: { unit: 'UNIT 1', academicYear: '2098-99' } },
       coordRes
     );
     assert.strictEqual(coordRes.result.statusCode, 200);
@@ -269,10 +275,10 @@ async function runTests() {
       'Coordinator of UNIT 1 must not receive UNIT 2 volunteer data'
     );
 
-    // 3. Volunteer Dashboard for volU2 (filtered 2024-25 matches 75%, plus unfiltered matches Admin & Coordinator)
+    // 3. Volunteer Dashboard for volU2 (filtered 2098-99 matches 75%, plus unfiltered matches Admin & Coordinator)
     const volDashRes = mockRes();
     await dashboardController.getVolunteerDashboard(
-      { user: { id: volU2.user_id, role: 'volunteer' }, query: { academicYear: '2024-25' } },
+      { user: { id: volU2.user_id, role: 'volunteer' }, query: { academicYear: '2098-99' } },
       volDashRes
     );
     assert.strictEqual(volDashRes.result.statusCode, 200);
@@ -283,8 +289,8 @@ async function runTests() {
     assert.strictEqual(vReport.attendancePercentage, 75, 'Volunteer must see identical 75%');
     assert.strictEqual(vReport.notMarkedEvents, 1, 'Open event appears as 1 unmarked event');
     assert(
-      vReport.academicYearBreakdown.some((ay) => ay.academicYear === '2024-25' && ay.attendancePercentage === 75),
-      'Academic year 2024-25 breakdown must show 75%'
+      vReport.academicYearBreakdown.some((ay) => ay.academicYear === '2098-99' && ay.attendancePercentage === 75),
+      'Academic year 2098-99 breakdown must show 75%'
     );
 
     // Verify cross-role consistency unfiltered too
