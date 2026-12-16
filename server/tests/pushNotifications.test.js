@@ -1,7 +1,6 @@
 require('../config/env').validateEnv({ requireSessionSecret: false, requireAadhaarKey: true });
 const assert = require('assert');
 const crypto = require('crypto');
-const webpush = require('web-push');
 const db = require('../config/database');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers, dispatchScheduledNotifications, getVapidConfig } = require('../services/pushService');
@@ -12,6 +11,8 @@ async function runTests() {
   const createdRegIds = [];
   const createdEventIds = [];
 
+  const wpMod = await import('web-push');
+  const webpush = typeof wpMod.generateVAPIDKeys === 'function' ? wpMod : wpMod.default;
   const keys = webpush.generateVAPIDKeys();
   process.env.VAPID_PUBLIC_KEY = keys.publicKey;
   process.env.VAPID_PRIVATE_KEY = keys.privateKey;

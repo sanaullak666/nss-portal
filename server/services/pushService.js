@@ -1,10 +1,18 @@
-const webpush = require('web-push');
 const db = require('../config/database');
 const EventModel = require('../models/eventModel');
 const NotificationModel = require('../models/notificationModel');
 const { formatIstParts } = require('../utils/odHelper');
 
+let cachedWebPush = null;
 let configuredVapidSignature = null;
+
+async function getWebPush() {
+  if (!cachedWebPush) {
+    const mod = await import('web-push');
+    cachedWebPush = typeof mod.setVapidDetails === 'function' ? mod : mod.default;
+  }
+  return cachedWebPush;
+}
 
 function getVapidConfig() {
   const publicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
@@ -12,21 +20,20 @@ function getVapidConfig() {
   const subject = (process.env.VAPID_SUBJECT || '').trim() || 'mailto:nss@pondiuni.edu.in';
   const configured = Boolean(publicKey && privateKey);
 
-  if (configured) {
-    const sig = `${subject}|${publicKey}|${privateKey}`;
-    if (configuredVapidSignature !== sig) {
-      webpush.setVapidDetails(subject, publicKey, privateKey);
-      configuredVapidSignature = sig;
-    }
-  }
-
-  return { configured, publicKey };
+  return { configured, publicKey, privateKey, subject };
 }
 
 async function sendWebPushPayloads(subscriptions, payloadObj) {
-  const { configured } = getVapidConfig();
+  const { configured, publicKey, privateKey, subject } = getVapidConfig();
   if (!configured || !Array.isArray(subscriptions) || subscriptions.length === 0) {
     return { sent: 0, failed: 0, cleaned: 0 };
+  }
+
+  const webpush = await getWebPush();
+  const sig = `${subject}|${publicKey}|${privateKey}`;
+  if (configuredVapidSignature !== sig) {
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+    configuredVapidSignature = sig;
   }
 
   const payloadStr = JSON.stringify(payloadObj);
