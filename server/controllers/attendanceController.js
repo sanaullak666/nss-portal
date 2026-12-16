@@ -6,6 +6,8 @@ const AttendanceReportModel = require('../models/attendanceReportModel');
 const { generateLiveToken, verifyLiveToken } = require('../utils/qrToken');
 const { exportEventAttendanceToExcel } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers } = require('../services/pushService');
 
 function assertEventScope(event, req) {
   if (!event) return { ok: false, status: 404, error: 'Event not found.' };
@@ -152,6 +154,24 @@ exports.markManualAttendance = async (req, res) => {
       `Marked manual attendance for volunteer #${volunteerId} on event #${event.id} (verified=${Boolean(verifyNow)})`
     );
 
+    try {
+      const volUserId = await NotificationModel.getVolunteerUserIdByVolunteerId(volunteerId);
+      if (volUserId) {
+        await notifyUsers({
+          userIds: [volUserId],
+          category: 'attendance',
+          title: verifyNow ? 'Attendance Marked & Verified' : 'Attendance Recorded',
+          body: verifyNow
+            ? `Your attendance for "${event.title}" has been verified (+${event.hours_credit} hrs).`
+            : `Your attendance for "${event.title}" was recorded and is awaiting verification.`,
+          url: '/volunteer/attendance-report',
+          tag: `att-${event.id}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('Manual Attendance Push Error:', pushErr.message);
+    }
+
     return res.json({ success: true, attendanceId: attId });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -216,6 +236,24 @@ exports.verifyAttendance = async (req, res) => {
       req.user.username || req.user.email,
       `Set attendance #${att.id} on event #${event.id} verified=${targetVerified}`
     );
+
+    try {
+      const volUserId = await NotificationModel.getVolunteerUserIdByVolunteerId(att.volunteer_id);
+      if (volUserId) {
+        await notifyUsers({
+          userIds: [volUserId],
+          category: 'attendance',
+          title: targetVerified ? 'Attendance Verified' : 'Attendance Unverified',
+          body: targetVerified
+            ? `Your attendance for "${event.title}" has been verified (+${event.hours_credit} hrs).`
+            : `Verification for "${event.title}" attendance was removed by staff.`,
+          url: '/volunteer/attendance-report',
+          tag: `att-verify-${event.id}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('Verify Attendance Push Error:', pushErr.message);
+    }
 
     return res.json({ success: true, verified: targetVerified, changed: true });
   } catch (err) {
@@ -356,6 +394,18 @@ exports.volunteerQrCheckin = async (req, res) => {
       req.user.username || req.user.email,
       `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title}); auto-verified +${event.hours_credit}h`
     );
+
+    try {
+      await notifyUsers({
+        userIds: [req.user.id],
+        category: 'attendance',
+        title: 'Attendance Checked In & Verified',
+        body: `Checked in for "${event.title}" (+${event.hours_credit} hrs credited).`,
+        url: '/volunteer/attendance-report',
+        dedupKey: `qr-checkin-${event.id}-${volunteer.id}`,
+        tag: `att-${event.id}`
+      });
+    } catch (pushErr) {}
 
     return res.status(201).json({
       success: true,

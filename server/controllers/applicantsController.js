@@ -20,6 +20,8 @@ const {
 } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
 const { sendSelectionApprovalEmail, sendRejectionEmail } = require('../utils/emailService');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers } = require('../services/pushService');
 
 function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
@@ -207,6 +209,22 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
       }`
     );
   } catch (e) {}
+
+  if (status === 'Selected' && volunteerId) {
+    try {
+      const volUserId = await NotificationModel.getVolunteerUserIdByVolunteerId(volunteerId);
+      if (volUserId) {
+        await notifyUsers({
+          userIds: [volUserId],
+          category: 'registration',
+          title: 'Welcome to PU NSS!',
+          body: `Your NSS application (${reg.registration_id}) has been approved for ${reg.unit_number}.`,
+          url: '/volunteer/dashboard',
+          tag: `selected-${reg.registration_id}`
+        });
+      }
+    } catch (pushErr) {}
+  }
 
   return {
     ok: true,

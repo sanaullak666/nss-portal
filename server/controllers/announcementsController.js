@@ -3,6 +3,8 @@ const VolunteerModel = require('../models/volunteerModel');
 const { UNITS } = require('../config/constants');
 const { sendAnnouncementEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers } = require('../services/pushService');
 
 const GMAIL_WARNING_THRESHOLD = 400;
 
@@ -133,6 +135,23 @@ exports.createAndSendAnnouncement = async (req, res) => {
       req.user.username || req.user.email,
       `Sent announcement "${title.trim()}" to ${targetUnit || 'ALL UNITS'} (sent=${sentCount}, failed=${failedCount})`
     );
+
+    try {
+      const volUserIds = await NotificationModel.getActiveVolunteerUserIds(targetUnit || null);
+      if (volUserIds.length > 0) {
+        await notifyUsers({
+          userIds: volUserIds,
+          category: 'announcement',
+          title: `Announcement: ${title.trim()}`,
+          body: body.trim().slice(0, 180),
+          url: '/volunteer/dashboard',
+          dedupKey: `announcement-${ins.insertId}`,
+          tag: `announcement-${ins.insertId}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('Announcement Push Error:', pushErr.message);
+    }
 
     return res.status(201).json({
       success: true,

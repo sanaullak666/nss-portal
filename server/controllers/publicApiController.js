@@ -7,6 +7,8 @@ const {
   createRegistrationFromRequest,
   mapRegistrationDuplicateError
 } = require('./registrationController');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers } = require('../services/pushService');
 
 function formatDateLocalYYYYMMDD(dateVal) {
   if (!dateVal) return '';
@@ -42,6 +44,38 @@ exports.register = async (req, res) => {
   try {
     const { registrationId, assignedUnit } = await createRegistrationFromRequest(req);
     const registration = await RegistrationModel.findByRegistrationId(registrationId);
+
+    try {
+      const [adminIds, leaderIds] = await Promise.all([
+        NotificationModel.getAdminUserIds(),
+        NotificationModel.getUnitLeaderUserIds(assignedUnit)
+      ]);
+      const applicantName = registration?.applicant_name || 'A student';
+      if (leaderIds.length > 0) {
+        await notifyUsers({
+          userIds: leaderIds,
+          category: 'registration',
+          title: `New Volunteer Application (${assignedUnit})`,
+          body: `${applicantName} applied for NSS (${registrationId}). Review under Unit Applicants.`,
+          url: '/coordinator/applicants',
+          dedupKey: `reg-leader-${registrationId}`,
+          tag: `reg-${registrationId}`
+        });
+      }
+      if (adminIds.length > 0) {
+        await notifyUsers({
+          userIds: adminIds,
+          category: 'registration',
+          title: `New Volunteer Application (${assignedUnit})`,
+          body: `${applicantName} registered (${registrationId}).`,
+          url: '/admin/applicants',
+          dedupKey: `reg-admin-${registrationId}`,
+          tag: `reg-${registrationId}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('Registration Push Error:', pushErr.message);
+    }
 
     const payload = {
       success: true,

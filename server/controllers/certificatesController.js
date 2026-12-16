@@ -6,6 +6,8 @@ const EventModel = require('../models/eventModel');
 const { generateCertificatePdfBuffer } = require('../utils/certificatePdfGenerator');
 const { sendCertificateEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers } = require('../services/pushService');
 
 function makeVerificationCode(prefix = 'PUNSS') {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -383,6 +385,26 @@ exports.bulkIssueEventCertificates = async (req, res) => {
       `Issued ${createdIds.length} event certificates for event #${event.id} (emailed=${emailedCount}, failed=${emailFailures})`
     );
 
+    try {
+      if (createdIds.length > 0) {
+        const volUserIds = await NotificationModel.getVolunteerUserIdsByIds(
+          verifiedRows.map((r) => r.volunteer_id)
+        );
+        if (volUserIds.length > 0) {
+          await notifyUsers({
+            userIds: volUserIds,
+            category: 'certificate',
+            title: 'Event Certificate Issued',
+            body: `Your NSS Event Certificate for "${event.title}" is now ready to download.`,
+            url: '/volunteer/certificates',
+            tag: `cert-event-${event.id}`
+          });
+        }
+      }
+    } catch (pushErr) {
+      console.error('Event Cert Push Error:', pushErr.message);
+    }
+
     return res.json({
       success: true,
       issuedCount: createdIds.length,
@@ -436,6 +458,26 @@ exports.bulkIssueCompletionCertificates = async (req, res) => {
       req.user.username || req.user.email,
       `Issued ${createdIds.length} completion certificates (emailed=${emailedCount}, failed=${emailFailures})`
     );
+
+    try {
+      if (createdIds.length > 0) {
+        const volUserIds = await NotificationModel.getVolunteerUserIdsByIds(
+          eligibleRows.map((r) => r.volunteer_id)
+        );
+        if (volUserIds.length > 0) {
+          await notifyUsers({
+            userIds: volUserIds,
+            category: 'certificate',
+            title: 'NSS Completion Certificate Issued',
+            body: 'Congratulations! Your official Pondicherry University NSS Completion Certificate is ready to download.',
+            url: '/volunteer/certificates',
+            tag: 'cert-completion'
+          });
+        }
+      }
+    } catch (pushErr) {
+      console.error('Completion Cert Push Error:', pushErr.message);
+    }
 
     return res.json({
       success: true,

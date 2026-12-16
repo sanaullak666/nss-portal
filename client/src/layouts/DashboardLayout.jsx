@@ -25,6 +25,10 @@ import {
   PwaInstallBanner,
   PwaOfflineNotice
 } from '../components/pwa/PwaInstallControl';
+import {
+  NotificationBell,
+  PushEnableBanner
+} from '../components/pwa/NotificationControls';
 
 function getNavItems(role) {
   if (role === 'admin') {
@@ -194,6 +198,7 @@ export default function DashboardLayout() {
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
+            <NotificationBell variant="light" />
             <PwaHeaderInstallButton />
             <span className="px-2.5 py-1 rounded-full bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] text-xs font-semibold">
               {roleLabel}
@@ -234,6 +239,7 @@ export default function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <NotificationBell variant="dark" />
             <PwaHeaderInstallButton />
             <button
               type="button"
@@ -248,6 +254,7 @@ export default function DashboardLayout() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-4">
           <PwaInstallBanner />
+          <PushEnableBanner />
           <Outlet />
         </main>
 

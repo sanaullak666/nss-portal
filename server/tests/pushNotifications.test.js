@@ -1,0 +1,174 @@
+require('../config/env').validateEnv({ requireSessionSecret: false, requireAadhaarKey: true });
+const assert = require('assert');
+const crypto = require('crypto');
+const webpush = require('web-push');
+const db = require('../config/database');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers, dispatchScheduledNotifications, getVapidConfig } = require('../services/pushService');
+const { encryptAadhaar, hashAadhaar, getAadhaarLast4 } = require('../utils/crypto');
+
+async function runTests() {
+  const createdUserIds = [];
+  const createdRegIds = [];
+  const createdEventIds = [];
+
+  const keys = webpush.generateVAPIDKeys();
+  process.env.VAPID_PUBLIC_KEY = keys.publicKey;
+  process.env.VAPID_PRIVATE_KEY = keys.privateKey;
+  process.env.VAPID_SUBJECT = 'mailto:nss-test@pondiuni.edu.in';
+
+  try {
+    const cfg = getVapidConfig();
+    assert.strictEqual(cfg.configured, true, 'VAPID should be marked configured when keys are present');
+    assert.strictEqual(cfg.publicKey, keys.publicKey);
+
+    const unique = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const [uIns] = await db.query(
+      `INSERT INTO users (name, email, password_hash, role, unit_number, status, must_change_password)
+       VALUES (?, ?, 'hash', 'volunteer', 'UNIT 1', 'active', FALSE)`,
+      [`Test Push Vol ${unique}`, `push_vol_${unique}@example.com`]
+    );
+    const userId = uIns.insertId;
+    createdUserIds.push(userId);
+
+    const aadhaar = String(Math.floor(200000000000 + Math.random() * 700000000000));
+    const [rIns] = await db.query(
+      `INSERT INTO registrations (
+        registration_id, unit_number, department, course, year_of_study,
+        applicant_name, univ_reg_no, email, contact_number, gender, dob, age,
+        blood_group, aadhaar_number, aadhaar_hash, aadhaar_last4,
+        native_state, present_address, permanent_address, is_same_address,
+        languages_spoken, is_previous_volunteer, declaration_accepted, status
+      ) VALUES (?, 'UNIT 1', 'Computer Science', 'MCA', 'I Year', ?, ?, ?, '9876543210',
+        'Male', '2003-01-01', 23, 'O+', ?, ?, ?, 'Puducherry', 'Hostel', 'Home', 1,
+        '["English"]', 'No', 1, 'Selected')`,
+      [
+        `PUNSS-TEST-${unique}`,
+        `Test Push Vol ${unique}`,
+        `REG${unique}`,
+        `push_vol_${unique}@example.com`,
+        encryptAadhaar(aadhaar),
+        hashAadhaar(aadhaar),
+        getAadhaarLast4(aadhaar)
+      ]
+    );
+    createdRegIds.push(rIns.insertId);
+
+    const [vIns] = await db.query(
+      `INSERT INTO volunteers (user_id, registration_id, unit_number, department, year_of_study, status)
+       VALUES (?, ?, 'UNIT 1', 'Computer Science', 'I Year', 'active')`,
+      [userId, rIns.insertId]
+    );
+    const volunteerId = vIns.insertId;
+
+    // 1. Subscription upsert & lookup
+    const endpoint = `https://example.invalid/push/${unique}`;
+    const subId = await NotificationModel.upsertSubscription({
+      userId,
+      endpoint,
+      p256dh: 'test-p256dh',
+      auth: 'test-auth',
+      userAgent: 'TestAgent/1.0'
+    });
+    assert(subId > 0, 'Subscription should be saved');
+
+    const subs = await NotificationModel.getSubscriptionsForUserIds([userId]);
+    assert.strictEqual(subs.length, 1);
+    assert.strictEqual(subs[0].endpoint, endpoint);
+
+    // 2. Notification creation + dedupKey idempotency
+    const first = await notifyUsers({
+      userIds: [userId],
+      category: 'od',
+      title: 'OD Approved',
+      body: 'Your OD was approved.',
+      url: '/volunteer/od',
+      dedupKey: `dedup-${unique}`
+    });
+    assert.strictEqual(first.savedCount, 1);
+
+    const second = await notifyUsers({
+      userIds: [userId],
+      category: 'od',
+      title: 'OD Approved',
+      body: 'Duplicate should be ignored.',
+      url: '/volunteer/od',
+      dedupKey: `dedup-${unique}`
+    });
+    assert.strictEqual(second.savedCount, 0, 'Duplicate dedupKey must not insert or push twice');
+
+    // 3. Unread / Read lifecycle
+    let unread = await NotificationModel.getUnreadCount(userId);
+    assert.strictEqual(unread, 1);
+    const list = await NotificationModel.listForUser(userId, 10);
+    assert.strictEqual(list.length, 1);
+    await NotificationModel.markRead(userId, list[0].id);
+    unread = await NotificationModel.getUnreadCount(userId);
+    assert.strictEqual(unread, 0);
+
+    // 4. Scheduled dispatch for newly open event + open OD window
+    const [eIns] = await db.query(
+      `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, qr_secret, status, created_by)
+       VALUES (?, 'Push Test Event', '2099-05-01', '09:00', '12:00', 'Main Hall', 3, 'UNIT 1', 'test_secret', 'open', ?)`,
+      [`__TEST_PUSH_EVENT_${unique}`, userId]
+    );
+    const eventId = eIns.insertId;
+    createdEventIds.push(eventId);
+
+    const [attIns] = await db.query(
+      `INSERT INTO attendance (event_id, volunteer_id, method, verified) VALUES (?, ?, 'manual', TRUE)`,
+      [eventId, volunteerId]
+    );
+    assert(attIns.insertId > 0);
+
+    await db.query(
+      `INSERT INTO od_windows (event_id, opening_at, closing_at, instructions, status, created_by)
+       VALUES (?, CURRENT_TIMESTAMP - INTERVAL '5 minutes', CURRENT_TIMESTAMP + INTERVAL '2 hours', 'Test OD', 'open', ?)`,
+      [eventId, userId]
+    );
+
+    const dispatch1 = await dispatchScheduledNotifications();
+    assert(dispatch1.eventsOpened >= 1, 'Open event should be claimed & notified');
+    assert(dispatch1.odOpened >= 1, 'Open OD window should be claimed & notified');
+
+    const afterList = await NotificationModel.listForUser(userId, 20);
+    assert(
+      afterList.some((n) => n.category === 'event' && n.title === 'Event Open for Sign-Up'),
+      'Volunteer must receive Event Open notification'
+    );
+    assert(
+      afterList.some((n) => n.category === 'od' && n.title === 'On-Duty (OD) Applications Open'),
+      'Eligible PRESENT volunteer must receive OD Open notification'
+    );
+
+    const dispatch2 = await dispatchScheduledNotifications();
+    const afterList2 = await NotificationModel.listForUser(userId, 20);
+    assert.strictEqual(
+      afterList2.length,
+      afterList.length,
+      `Repeated scheduled dispatch must not duplicate notifications (got ${afterList2.length} vs ${afterList.length}, stats=${JSON.stringify(dispatch2)})`
+    );
+
+    await NotificationModel.deleteSubscriptionByEndpoint(userId, endpoint);
+    console.log('ALL PUSH NOTIFICATION TESTS PASSED SUCCESSFULLY!');
+  } finally {
+    for (const eid of createdEventIds) {
+      await db.query('DELETE FROM events WHERE id = ?', [eid]);
+    }
+    for (const uid of createdUserIds) {
+      await db.query('DELETE FROM users WHERE id = ?', [uid]);
+    }
+    for (const rid of createdRegIds) {
+      await db.query('DELETE FROM registrations WHERE id = ?', [rid]);
+    }
+    await db.pool.end();
+  }
+}
+
+runTests().catch(async (err) => {
+  console.error('PUSH NOTIFICATION TEST FAILED:', err);
+  try {
+    await db.pool.end();
+  } catch (e) {}
+  process.exit(1);
+});

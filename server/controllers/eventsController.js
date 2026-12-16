@@ -7,6 +7,8 @@ const {
   formatIstParts,
   parseIstDateTime
 } = require('../utils/eventScheduleHelper');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers, dispatchScheduledNotifications } = require('../services/pushService');
 
 const VALID_EVENT_STATUSES = ['draft', 'scheduled', 'open', 'live', 'closed', 'cancelled'];
 const VALID_SIGNUP_STATUSES = ['pending', 'approved', 'rejected'];
@@ -176,6 +178,12 @@ exports.createEvent = async (req, res) => {
       `Created event #${newId} (${event.title}) for ${event.unit_number || 'ALL UNITS'}`
     );
 
+    if (event.status === 'open' || event.status === 'live') {
+      try {
+        await dispatchScheduledNotifications();
+      } catch (pushErr) {}
+    }
+
     return res.status(201).json({ success: true, event: { ...event, canManage: true } });
   } catch (err) {
     console.error('Create Event Error:', err);
@@ -220,6 +228,11 @@ exports.updateEvent = async (req, res) => {
       req.user.username || req.user.email,
       `Updated event #${existing.id} (${updated.title})`
     );
+    if (updated.status === 'open' || updated.status === 'live') {
+      try {
+        await dispatchScheduledNotifications();
+      } catch (pushErr) {}
+    }
     return res.json({ success: true, event: { ...updated, canManage: true } });
   } catch (err) {
     console.error('Update Event Error:', err);
@@ -262,6 +275,11 @@ exports.updateEventStatus = async (req, res) => {
       req.user.username || req.user.email,
       `Changed event #${existing.id} status to ${status}`
     );
+    if (status === 'open' || status === 'live') {
+      try {
+        await dispatchScheduledNotifications();
+      } catch (pushErr) {}
+    }
     return res.json({ success: true, status });
   } catch (err) {
     console.error('Event Status Change Error:', err);
@@ -329,6 +347,27 @@ exports.updateSignupStatus = async (req, res) => {
       req.user.username || req.user.email,
       `Set signup #${req.params.signupId} on event #${existing.id} to ${status}`
     );
+
+    if (status === 'approved' || status === 'rejected') {
+      try {
+        const volUserId = await NotificationModel.getUserIdBySignupId(req.params.signupId);
+        if (volUserId) {
+          await notifyUsers({
+            userIds: [volUserId],
+            category: 'event',
+            title: status === 'approved' ? 'Event Sign-up Approved' : 'Event Sign-up Not Approved',
+            body:
+              status === 'approved'
+                ? `Your sign-up for "${existing.title}" (${existing.event_date}) has been approved.`
+                : `Your sign-up for "${existing.title}" was not approved.`,
+            url: status === 'approved' ? '/volunteer/checkin' : '/volunteer/events',
+            tag: `signup-${req.params.signupId}-${status}`
+          });
+        }
+      } catch (pushErr) {
+        console.error('Signup Decision Push Error:', pushErr.message);
+      }
+    }
     return res.json({ success: true, status });
   } catch (err) {
     console.error('Update Signup Status Error:', err);
@@ -358,6 +397,27 @@ exports.bulkUpdateSignupStatus = async (req, res) => {
       req.user.username || req.user.email,
       `Bulk set ${count} signups on event #${existing.id} to ${status}`
     );
+
+    if ((status === 'approved' || status === 'rejected') && count > 0) {
+      try {
+        const volUserIds = await NotificationModel.getUserIdsBySignupIds(signupIds);
+        if (volUserIds.length > 0) {
+          await notifyUsers({
+            userIds: volUserIds,
+            category: 'event',
+            title: status === 'approved' ? 'Event Sign-up Approved' : 'Event Sign-up Not Approved',
+            body:
+              status === 'approved'
+                ? `Your sign-up for "${existing.title}" (${existing.event_date}) has been approved.`
+                : `Your sign-up for "${existing.title}" was not approved.`,
+            url: status === 'approved' ? '/volunteer/checkin' : '/volunteer/events',
+            tag: `signup-bulk-${existing.id}-${status}`
+          });
+        }
+      } catch (pushErr) {
+        console.error('Bulk Signup Push Error:', pushErr.message);
+      }
+    }
     return res.json({ success: true, updatedCount: count });
   } catch (err) {
     console.error('Bulk Signup Error:', err);
@@ -428,6 +488,27 @@ exports.signupForEvent = async (req, res) => {
     }
 
     const signupId = await EventModel.createSignup(event.id, volunteer.id);
+    try {
+      const targetStaffIds = event.unit_number
+        ? await NotificationModel.getUnitLeaderUserIds(event.unit_number)
+        : [
+            ...(await NotificationModel.getUnitLeaderUserIds(volunteer.unit_number)),
+            ...(await NotificationModel.getAdminUserIds())
+          ];
+      if (targetStaffIds.length > 0) {
+        const staffPath = event.unit_number ? '/coordinator/events' : '/admin/events';
+        await notifyUsers({
+          userIds: targetStaffIds,
+          category: 'event',
+          title: 'New Event Sign-up Request',
+          body: `${req.user.name || 'A volunteer'} (${volunteer.unit_number}) signed up for "${event.title}".`,
+          url: staffPath,
+          tag: `new-signup-${event.id}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('Volunteer Signup Push Error:', pushErr.message);
+    }
     return res.status(201).json({
       success: true,
       signupId,

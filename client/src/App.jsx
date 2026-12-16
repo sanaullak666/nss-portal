@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { PwaProvider } from './context/PwaContext';
 import { ToastProvider } from './context/ToastContext';
 import { PwaIosInstallModal } from './components/pwa/PwaInstallControl';
@@ -39,7 +40,8 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <PwaProvider>
-            <PwaIosInstallModal />
+            <NotificationProvider>
+              <PwaIosInstallModal />
             <Routes>
               {/* Public Website & Unified Portal Login */}
               <Route element={<PublicLayout />}>
@@ -115,6 +117,7 @@ export default function App() {
               <Route path="/403" element={<ForbiddenPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </NotificationProvider>
           </PwaProvider>
         </BrowserRouter>
       </AuthProvider>

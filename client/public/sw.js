@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nss-pu-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -84,4 +84,50 @@ self.addEventListener('fetch', (event) => {
       )
     );
   }
+});
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { title: 'NSS PU Portal', body: event.data ? event.data.text() : '' };
+  }
+
+  const title = data.title || 'NSS PU Notification';
+  const options = {
+    body: data.body || 'You have a new update in Pondicherry University NSS Portal.',
+    icon: data.icon || '/pwa-icons/nss-pu-192.png',
+    badge: data.badge || '/pwa-icons/nss-pu-192.png',
+    tag: data.tag || `nss-pu-${Date.now()}`,
+    renotify: true,
+    data: {
+      url: data.url || '/'
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetPath = event.notification?.data?.url || '/';
+  const targetUrl = new URL(targetPath, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if (typeof client.navigate === 'function') {
+            client.navigate(targetUrl).catch(() => {});
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });

@@ -4,6 +4,8 @@ const VolunteerModel = require('../models/volunteerModel');
 const OdModel = require('../models/odModel');
 const { computeWindowState, parseIstDateTime } = require('../utils/odHelper');
 const { logAudit } = require('../utils/auditLogger');
+const NotificationModel = require('../models/notificationModel');
+const { notifyUsers, dispatchScheduledNotifications } = require('../services/pushService');
 
 exports.listSelectableEvents = async (req, res) => {
   try {
@@ -128,6 +130,12 @@ exports.createOdWindow = async (req, res) => {
       `Configured OD window #${newId} for existing event #${eventId} (${event.title}) [${created.effective_status}]`
     );
 
+    if (created.effective_status === 'open') {
+      try {
+        await dispatchScheduledNotifications();
+      } catch (pushErr) {}
+    }
+
     return res.status(201).json({ success: true, window: created });
   } catch (err) {
     if (err.code === '23505') {
@@ -198,6 +206,12 @@ exports.updateOdWindow = async (req, res) => {
       `Updated OD window #${windowId} (${updated.event_title}) [${updated.effective_status}]`
     );
 
+    if (updated.effective_status === 'open') {
+      try {
+        await dispatchScheduledNotifications();
+      } catch (pushErr) {}
+    }
+
     return res.json({ success: true, window: updated });
   } catch (err) {
     console.error('Update OD Window Error:', err);
@@ -244,6 +258,12 @@ exports.updateOdWindowStatus = async (req, res) => {
       req.user.username || req.user.email,
       `Changed OD window #${windowId} (${updated.event_title}) status to ${updated.effective_status}`
     );
+
+    if (updated.effective_status === 'open') {
+      try {
+        await dispatchScheduledNotifications();
+      } catch (pushErr) {}
+    }
 
     return res.json({ success: true, window: updated });
   } catch (err) {
@@ -328,6 +348,23 @@ exports.decideOdApplication = async (req, res) => {
       `${decision.toUpperCase()} OD application #${appId} (event #${existing.event_id}, volunteer #${existing.volunteer_id})`
     );
 
+    try {
+      const volUserId = await NotificationModel.getUserIdByOdApplicationId(appId);
+      if (volUserId) {
+        const remarksNote = admin_remarks && String(admin_remarks).trim() ? ` Remarks: ${String(admin_remarks).trim()}` : '';
+        await notifyUsers({
+          userIds: [volUserId],
+          category: 'od',
+          title: decision === 'approved' ? 'On-Duty (OD) Approved' : 'On-Duty (OD) Rejected',
+          body: `Your OD application for "${existing.event_title}" was ${decision}.${remarksNote}`,
+          url: '/volunteer/od',
+          tag: `od-decision-${appId}-${decision}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('OD Decision Push Error:', pushErr.message);
+    }
+
     return res.json({
       success: true,
       message: `OD application ${decision === 'approved' ? 'approved' : 'rejected'} successfully.`
@@ -392,6 +429,23 @@ exports.decideBulkOdApplications = async (req, res) => {
       req.user.username || req.user.email,
       `Bulk ${decision.toUpperCase()} ${updatedCount} OD application(s) (IDs: ${previewIds}${suffix})`
     );
+
+    try {
+      const volUserIds = await NotificationModel.getUserIdsByOdApplicationIds(normalizedIds);
+      if (volUserIds.length > 0) {
+        const remarksNote = admin_remarks && String(admin_remarks).trim() ? ` Remarks: ${String(admin_remarks).trim()}` : '';
+        await notifyUsers({
+          userIds: volUserIds,
+          category: 'od',
+          title: decision === 'approved' ? 'On-Duty (OD) Approved' : 'On-Duty (OD) Rejected',
+          body: `Your On-Duty (OD) application was ${decision} by the administrator.${remarksNote}`,
+          url: '/volunteer/od',
+          tag: `od-bulk-${decision}`
+        });
+      }
+    } catch (pushErr) {
+      console.error('Bulk OD Decision Push Error:', pushErr.message);
+    }
 
     return res.json({
       success: true,
@@ -478,6 +532,20 @@ exports.createAdminOdApplication = async (req, res) => {
       req.user.username || req.user.email,
       `Created OD application #${applicationId} (${status}) for ${volInfo.volunteer_name} on ${win.event_title}`
     );
+
+    try {
+      const volUserId = await NotificationModel.getVolunteerUserIdByVolunteerId(volunteerId);
+      if (volUserId) {
+        await notifyUsers({
+          userIds: [volUserId],
+          category: 'od',
+          title: status === 'approved' ? 'On-Duty (OD) Approved' : status === 'rejected' ? 'On-Duty (OD) Rejected' : 'OD Application Added',
+          body: `An OD application for "${win.event_title}" was recorded (${status}).`,
+          url: '/volunteer/od',
+          tag: `od-admin-create-${applicationId}`
+        });
+      }
+    } catch (pushErr) {}
 
     return res.status(201).json({
       success: true,
@@ -744,6 +812,23 @@ exports.applyForOd = async (req, res) => {
     );
   } catch (auditErr) {
     console.error('OD Audit Log Error:', auditErr.message);
+  }
+
+  try {
+    const adminIds = await NotificationModel.getAdminUserIds();
+    if (adminIds.length > 0) {
+      await notifyUsers({
+        userIds: adminIds,
+        category: 'od',
+        title: 'New OD Application Submitted',
+        body: `${req.user.name || outcome.regCode} applied for On-Duty on "${outcome.eventTitle}".`,
+        url: '/admin/od',
+        dedupKey: `od-submit-${outcome.applicationId}`,
+        tag: `od-submit-${outcome.applicationId}`
+      });
+    }
+  } catch (pushErr) {
+    console.error('OD Submit Push Error:', pushErr.message);
   }
 
   return res.status(201).json({
