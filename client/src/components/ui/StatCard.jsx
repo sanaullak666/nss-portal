@@ -1,15 +1,15 @@
 const ICON_TONES = {
-  navy: 'bg-[#EEF2FF] text-[#0F1F5C]',
-  emerald: 'bg-emerald-50 text-emerald-700',
-  crimson: 'bg-red-50 text-[#C81E2B]',
-  amber: 'bg-amber-50 text-amber-700'
+  navy: 'bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE]/60',
+  emerald: 'bg-emerald-50 text-[#15803D] border border-emerald-200/70',
+  crimson: 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]/70',
+  amber: 'bg-amber-50 text-[#D97706] border border-amber-200/70'
 };
 
 const VALUE_TONES = {
-  navy: 'text-[#0F172A]',
-  emerald: 'text-emerald-700',
-  crimson: 'text-[#C81E2B]',
-  amber: 'text-amber-700'
+  navy: 'text-[#172033]',
+  emerald: 'text-[#15803D]',
+  crimson: 'text-[#991B1B]',
+  amber: 'text-[#D97706]'
 };
 
 export default function StatCard({
@@ -30,7 +30,7 @@ export default function StatCard({
       </div>
       {Icon && (
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${ICON_TONES[tone] || ICON_TONES.navy}`}>
-          <Icon className="w-5 h-5" strokeWidth={1.5} />
+          <Icon className="w-5 h-5" strokeWidth={1.6} />
         </div>
       )}
     </div>

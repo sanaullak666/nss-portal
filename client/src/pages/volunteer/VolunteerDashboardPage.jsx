@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -11,6 +11,7 @@ import {
   Percent,
   QrCode,
   RotateCcw,
+  Search,
   Send,
   TrendingUp,
   UserCircle,
@@ -30,10 +31,13 @@ import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import { CircularGauge, getAttendanceTone } from '../../components/AttendanceReportSection';
+import {
+  BentoGreetingHeader,
+  BentoHeroMetricCard,
+  BentoMiniStatCard
+} from '../../components/BentoDashboardBlocks';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
-import PageHero from '../../components/ui/PageHero';
-import StatCard from '../../components/ui/StatCard';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
 
@@ -43,6 +47,8 @@ export default function VolunteerDashboardPage() {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [applyingWindowId, setApplyingWindowId] = useState(null);
+  const [chartTab, setChartTab] = useState('trend');
+  const [historySearch, setHistorySearch] = useState('');
   const [attFilters, setAttFilters] = useState({
     academicYear: '',
     startDate: '',
@@ -81,12 +87,7 @@ export default function VolunteerDashboardPage() {
 
   useAutoRefresh(() => loadDashboard({ silent: true, filters: attFilters }));
 
-  if (loading) {
-    return <DashboardSkeleton variant="volunteer" />;
-  }
-
   const vol = data?.volunteer || {};
-
   const attReport = data?.attendanceReport || {
     totalEvents: 0,
     attendedEvents: 0,
@@ -107,6 +108,19 @@ export default function VolunteerDashboardPage() {
   const openOdWindows = data?.odSummary?.eligibleOpenWindows || [];
   const submittedOdApps = data?.odSummary?.myApplications || [];
 
+  const filteredHistory = useMemo(() => {
+    const list = attReport.eventHistory || [];
+    const q = historySearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((ev) =>
+      [ev.title, ev.unit_number, ev.event_date, ev.attendanceStatus]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [attReport.eventHistory, historySearch]);
+
   const handleQuickOdApply = async (winId) => {
     setApplyingWindowId(winId);
     try {
@@ -123,11 +137,22 @@ export default function VolunteerDashboardPage() {
     }
   };
 
+  if (loading) {
+    return <DashboardSkeleton variant="volunteer" />;
+  }
+
   return (
-    <div className="space-y-6">
-      <PageHero
+    <div className="space-y-5">
+      {/* V14 Greeting Header */}
+      <BentoGreetingHeader
+        name={vol.name || 'NSS Volunteer'}
+        subtitle={
+          vol.department
+            ? `${vol.department}${vol.year_of_study ? ` (${vol.year_of_study})` : ''} · Track attendance %, live QR check-in, OD requests, and certificates.`
+            : 'Track attendance %, live QR check-in, OD requests, and certificates.'
+        }
         badges={[
-          ...(vol.unit_number ? [{ label: vol.unit_number }] : []),
+          ...(vol.unit_number ? [{ label: vol.unit_number, tone: 'danger', dot: true }] : []),
           ...(vol.reg_code ? [{ label: vol.reg_code }] : []),
           {
             label: attReport.hasAttendanceData
@@ -139,121 +164,250 @@ export default function VolunteerDashboardPage() {
                 : 'neutral'
           }
         ]}
-        title={`Welcome, ${vol.name || 'NSS Volunteer'}`}
-        subtitle={
-          vol.department
-            ? `${vol.department}${vol.year_of_study ? ` (${vol.year_of_study})` : ''} · Track event attendance percentage, live events, OD applications, and certificates.`
-            : 'Track event attendance percentage, live events, OD applications, and certificates.'
-        }
         actions={
           <>
             <Link
-              to="/volunteer/checkin"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold transition-colors duration-150"
+              to="/volunteer/certificates"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs font-semibold transition-colors tabular-nums"
             >
-              <QrCode className="w-4 h-4" strokeWidth={1.5} /> QR Check-in
+              <Award className="w-3.5 h-3.5 text-[#991B1B]" strokeWidth={1.75} /> Certificates (
+              {data?.certificates?.length || 0})
             </Link>
             <Link
-              to="/volunteer/certificates"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition-colors duration-150 tabular-nums"
+              to="/volunteer/checkin"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
             >
-              <Award className="w-4 h-4" strokeWidth={1.5} /> Certificates (
-              {data?.certificates?.length || 0})
+              <QrCode className="w-3.5 h-3.5" strokeWidth={1.75} /> QR Check-In
             </Link>
           </>
         }
       />
 
-      {/* Quick Volunteer Actions */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3">
-          Quick Actions
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {[
-            { to: '/volunteer/events', label: 'Browse Events', icon: CalendarDays, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
-            { to: '/volunteer/checkin', label: 'QR Check-In', icon: QrCode, tone: 'bg-emerald-50 text-[#15803D]' },
-            { to: '/volunteer/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
-            { to: '/volunteer/od', label: 'On-Duty (OD)', icon: FileCheck2, tone: 'bg-sky-50 text-sky-700' },
-            { to: '/volunteer/certificates', label: 'My Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
-            { to: '/volunteer/profile', label: 'My Profile', icon: UserCircle, tone: 'bg-slate-100 text-[#172033]' }
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#0F1F5C]/30 transition-all min-h-[48px]"
-              >
-                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tone}`}>
-                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+      {/* Top 12-Col Bento Mosaic */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        {/* Left Hero Attendance Card */}
+        <div className="xl:col-span-4 flex">
+          <div className="w-full flex [&>*]:w-full">
+            <BentoHeroMetricCard
+              eyebrow="Overall Attendance"
+              value={attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
+              subtext={`${attReport.attendedEvents} / ${attReport.totalEvents} finalized events attended`}
+              statusPill={
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
+                >
+                  {attTone.label}
                 </span>
-                <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4 Primary Percentage Attendance KPI Cards (Stats First) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Total Events Conducted"
-          value={attReport.totalEvents}
-          subtext="Finalized eligible unit events"
-          icon={CalendarDays}
-          tone="navy"
-        />
-        <StatCard
-          label="Events Attended"
-          value={attReport.attendedEvents}
-          subtext="Marked PRESENT"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-        <StatCard
-          label="Events Missed"
-          value={attReport.missedEvents}
-          subtext="Finalized ABSENT"
-          icon={XCircle}
-          tone="crimson"
-        />
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
-            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
-              {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
-            </div>
-            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
-              {attReport.attendedEvents} / {attReport.totalEvents} events
-            </div>
+              }
+              rightSlot={
+                <CircularGauge
+                  percentage={attReport.attendancePercentage}
+                  hasData={attReport.hasAttendanceData}
+                  size={68}
+                />
+              }
+              primaryAction={{ to: '/volunteer/checkin', label: 'QR Check-In', icon: QrCode }}
+              secondaryAction={{ to: '/volunteer/od', label: 'On-Duty (OD)', icon: FileCheck2 }}
+              footer={
+                <div className="w-full space-y-1.5">
+                  <div className="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-300 ${attTone.bar}`}
+                      style={{
+                        width: `${attReport.hasAttendanceData ? attReport.attendancePercentage : 0}%`
+                      }}
+                    />
+                  </div>
+                  {attReport.notMarkedEvents > 0 && (
+                    <div className="text-[11px] text-[#D97706]">
+                      {attReport.notMarkedEvents} open/unmarked event
+                      {attReport.notMarkedEvents === 1 ? '' : 's'} pending finalization
+                    </div>
+                  )}
+                </div>
+              }
+            />
           </div>
-          <CircularGauge
-            percentage={attReport.attendancePercentage}
-            hasData={attReport.hasAttendanceData}
-            size={64}
+        </div>
+
+        {/* Center 2x2 KPI Grid */}
+        <div className="xl:col-span-4 grid grid-cols-2 gap-4">
+          <BentoMiniStatCard
+            accent="crimson"
+            label="Events Attended"
+            value={attReport.attendedEvents}
+            badgeText="Marked PRESENT"
+            icon={CheckCircle2}
+          />
+          <BentoMiniStatCard
+            label="Events Conducted"
+            value={attReport.totalEvents}
+            badgeText="Finalized eligible"
+            icon={CalendarDays}
+          />
+          <BentoMiniStatCard
+            label="Events Missed"
+            value={attReport.missedEvents}
+            badgeText="Finalized ABSENT"
+            icon={XCircle}
+          />
+          <BentoMiniStatCard
+            label="Certificates"
+            value={data?.certificates?.length || 0}
+            badgeText={`${vol.total_hours || 0} verified hrs`}
+            icon={Award}
           />
         </div>
+
+        {/* Right Tall Chart / Academic Breakdown Card */}
+        <div className="xl:col-span-4 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033]">
+                {chartTab === 'trend' ? 'Attendance Trend' : 'By Academic Year'}
+              </h2>
+              <p className="text-[11px] text-[#64748B]">Chronological outcome</p>
+            </div>
+            <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+              {[
+                { key: 'trend', label: 'Trend' },
+                { key: 'yearly', label: 'Yearly' }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setChartTab(t.key)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {chartTab === 'trend' ? (
+            <div className="h-56 w-full">
+              {(attReport.attendanceTrend || []).length === 0 ? (
+                <EmptyState
+                  icon={TrendingUp}
+                  title="No Chart Data Yet"
+                  description="Your trend plots once finalized events are recorded."
+                  className="h-full py-4"
+                />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={attReport.attendanceTrend}>
+                    <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={36} />
+                    <Tooltip
+                      formatter={(val, _name, item) => [
+                        val === 100 ? 'Present (100%)' : 'Absent (0%)',
+                        item.payload.title
+                      ]}
+                      labelFormatter={(label, payload) => payload?.[0]?.payload?.event_date || label}
+                      contentStyle={{
+                        borderRadius: '12px',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '12px'
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Line
+                      type="monotone"
+                      dataKey="attendancePercentage"
+                      name="Attendance %"
+                      stroke="#991B1B"
+                      strokeWidth={2.5}
+                      dot={{ r: 4, fill: '#172033', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          ) : (attReport.academicYearBreakdown || []).length === 0 ? (
+            <EmptyState
+              icon={CalendarDays}
+              title="No Academic Year Data"
+              description="Yearly percentage breakdown appears once events are conducted."
+              className="py-6"
+            />
+          ) : (
+            <div className="overflow-x-auto max-h-56 overflow-y-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B]">
+                    <th className="py-2 pr-2">Year</th>
+                    <th className="py-2 px-2 text-center">Att</th>
+                    <th className="py-2 px-2 text-center">Miss</th>
+                    <th className="py-2 pl-2 text-right">%</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {attReport.academicYearBreakdown.map((row) => {
+                    const rowTone = getAttendanceTone(row.attendancePercentage, row.hasAttendanceData);
+                    return (
+                      <tr key={row.academicYear}>
+                        <td className="py-2.5 pr-2 font-mono font-semibold text-[#172033]">{row.academicYear}</td>
+                        <td className="py-2.5 px-2 text-center font-mono text-[#15803D]">{row.attended}</td>
+                        <td className="py-2.5 px-2 text-center font-mono text-[#DC2626]">{row.missed}</td>
+                        <td className="py-2.5 pl-2 text-right">
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold font-mono border ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}>
+                            {row.hasAttendanceData ? `${row.attendancePercentage}%` : '—'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Percentage Attendance Report Filters */}
+      {/* Quick Volunteer Actions */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {[
+          { to: '/volunteer/events', label: 'Browse Events', icon: CalendarDays, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
+          { to: '/volunteer/checkin', label: 'QR Check-In', icon: QrCode, tone: 'bg-emerald-50 text-[#15803D]' },
+          { to: '/volunteer/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
+          { to: '/volunteer/od', label: 'On-Duty (OD)', icon: FileCheck2, tone: 'bg-sky-50 text-sky-700' },
+          { to: '/volunteer/certificates', label: 'My Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
+          { to: '/volunteer/profile', label: 'My Profile', icon: UserCircle, tone: 'bg-slate-100 text-[#172033]' }
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#991B1B]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition-all min-h-[50px]"
+            >
+              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.tone}`}>
+                <Icon className="w-4 h-4" strokeWidth={1.75} />
+              </span>
+              <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Filter Attendance History Card */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
-              <ClipboardCheck className="w-3.5 h-3.5" /> Filter Attendance History
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-[#172033]">
-              Academic Year &amp; Date Range
-            </h2>
+          <div className="flex items-center gap-2">
+            <Percent className="w-4 h-4 text-[#991B1B]" />
+            <h2 className="text-sm font-bold text-[#172033]">Filter Attendance by Academic Year &amp; Dates</h2>
           </div>
           {hasAttFilters && (
             <button
               type="button"
               onClick={() => setAttFilters({ academicYear: '', startDate: '', endDate: '' })}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
+              <RotateCcw className="w-3 h-3" /> Reset Filters
             </button>
           )}
         </div>
@@ -292,239 +446,119 @@ export default function VolunteerDashboardPage() {
         </div>
       </div>
 
-      {/* Attendance Progress Bar */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5">
-            <Percent className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Attendance Percentage Progress
-          </div>
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
-          >
-            {attTone.label}
-          </span>
-        </div>
-        <div className="text-2xl font-bold tabular-nums text-[#172033]">
-          {attReport.hasAttendanceData
-            ? `${attReport.attendancePercentage}% (${attReport.attendedEvents} of ${attReport.totalEvents} finalized events attended)`
-            : 'No attendance data yet'}
-        </div>
-        <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-[width] duration-300 ${attTone.bar}`}
-            style={{
-              width: `${attReport.hasAttendanceData ? attReport.attendancePercentage : 0}%`
-            }}
-          />
-        </div>
-        {attReport.notMarkedEvents > 0 && (
-          <div className="text-xs text-[#D97706]">
-            {attReport.notMarkedEvents} open/unmarked event
-            {attReport.notMarkedEvents === 1 ? '' : 's'} excluded until attendance is finalized.
-          </div>
-        )}
-      </div>
-
-      {/* Attendance Percentage Chart + Academic-Year-Wise Report */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-          <div className="mb-4">
-            <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#991B1B]" /> Attendance Trend Chart
-            </h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Your attendance outcome across finalized events (100% = Present, 0% = Absent)
-            </p>
-          </div>
-          <div className="h-56">
-            {(attReport.attendanceTrend || []).length === 0 ? (
-              <EmptyState
-                icon={TrendingUp}
-                title="No Chart Data Yet"
-                description="Your chronological attendance trend will appear after finalized events."
-                className="h-full py-4"
-              />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={attReport.attendanceTrend}>
-                  <CartesianGrid vertical={false} stroke="#E5E7EB" />
-                  <XAxis
-                    dataKey="label"
-                    tick={{ fontSize: 11, fill: '#64748B' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    domain={[0, 100]}
-                    unit="%"
-                    tick={{ fontSize: 12, fill: '#64748B' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    formatter={(val, _name, item) => [
-                      val === 100 ? 'Present (100%)' : 'Absent (0%)',
-                      item.payload.title
-                    ]}
-                    labelFormatter={(label, payload) =>
-                      payload?.[0]?.payload?.event_date || label
-                    }
-                    contentStyle={{
-                      borderRadius: '12px',
-                      border: '1px solid #E2E8F0',
-                      fontSize: '12px'
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line
-                    type="monotone"
-                    dataKey="attendancePercentage"
-                    name="Attendance Status %"
-                    stroke="#0F1F5C"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#991B1B', stroke: '#FFFFFF', strokeWidth: 1.5 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        {/* Academic-Year-Wise Attendance Report */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#172033] text-base">
-            Academic-Year-Wise Attendance Report
-          </div>
-          {(attReport.academicYearBreakdown || []).length === 0 ? (
-            <EmptyState
-              icon={CalendarDays}
-              title="No Academic Year Data"
-              description="Yearly percentage breakdown appears once events are conducted."
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                    <th className="py-3 px-4">Academic Year</th>
-                    <th className="py-3 px-4 text-center">Events</th>
-                    <th className="py-3 px-4 text-center">Attended</th>
-                    <th className="py-3 px-4 text-center">Missed</th>
-                    <th className="py-3 px-4 text-right">Attendance %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {attReport.academicYearBreakdown.map((row) => {
-                    const rowTone = getAttendanceTone(row.attendancePercentage, row.hasAttendanceData);
-                    return (
-                      <tr key={row.academicYear} className="hover:bg-[#F8FAFC] transition-colors">
-                        <td className="py-3 px-4 font-mono font-semibold text-[#0F1F5C]">
-                          {row.academicYear}
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono tabular-nums">
-                          {row.totalEvents}
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono font-semibold tabular-nums text-[#15803D]">
-                          {row.attended}
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono font-semibold tabular-nums text-[#DC2626]">
-                          {row.missed}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}
-                          >
-                            {row.hasAttendanceData ? `${row.attendancePercentage}%` : 'No data'}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Recommended Events */}
       {recommendations.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#0F172A] flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Recommended Events
+            <h2 className="text-sm font-bold text-[#172033] flex items-center gap-2">
+              <Compass className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> Recommended Events
             </h2>
-            <Link to="/volunteer/events" className="text-xs font-semibold text-[#0F1F5C] hover:underline">
+            <Link to="/volunteer/events" className="text-xs font-semibold text-[#991B1B] hover:underline">
               Browse all events
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {recommendations.slice(0, 3).map((ev) => (
               <div key={ev.id} className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4">
-                <div className="font-semibold text-[#0F172A] text-sm">{ev.title}</div>
+                <div className="font-semibold text-[#172033] text-sm">{ev.title}</div>
                 <div className="text-xs text-[#64748B] tabular-nums mt-0.5">
                   {ev.event_date} &middot; {ev.hours_credit} hrs
                 </div>
-                <div className="text-xs text-[#475569] mt-2">
-                  {ev.reasons?.join(' · ')}
-                </div>
+                <div className="text-xs text-[#475569] mt-2">{ev.reasons?.join(' · ')}</div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upcoming Events */}
+      {/* Middle Bento Row: OD Applications + Announcements */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h2 className="font-semibold text-[#0F172A] text-base flex items-center gap-2">
-              <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Upcoming Events
+          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold text-[#172033] text-sm flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> On-Duty (OD) Applications
             </h2>
-            <Link to="/volunteer/events" className="text-xs font-semibold text-[#0F1F5C] hover:underline">
-              View All
+            <Link to="/volunteer/od" className="text-xs font-semibold text-[#991B1B] hover:underline">
+              OD Portal ({submittedOdApps.length}) &rarr;
             </Link>
           </div>
-          <div className="divide-y divide-[#E2E8F0]">
-            {(data?.upcomingEvents || []).length === 0 ? (
-              <EmptyState icon={CalendarDays} title="No Upcoming Events" description="Check Events & Sign Up later for upcoming activities." />
+
+          <div className="divide-y divide-[#F1F5F9]">
+            {openOdWindows.length === 0 ? (
+              <EmptyState
+                icon={FileCheck2}
+                title="No Open Eligible OD Windows"
+                description={
+                  submittedOdApps.length > 0
+                    ? `You have ${submittedOdApps.length} submitted OD application${submittedOdApps.length === 1 ? '' : 's'} tracked in your OD Portal.`
+                    : 'Published open OD windows for events where your attendance is marked PRESENT will appear here.'
+                }
+              />
             ) : (
-              data.upcomingEvents.map((ev) => (
-                <div key={ev.id} className="px-6 py-3.5 flex items-center justify-between gap-2 text-sm hover:bg-[#F8FAFC] transition-colors">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[#0F172A] truncate">{ev.title}</div>
+              openOdWindows.map((item) => (
+                <div
+                  key={item.window_id}
+                  className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="font-semibold text-sm text-[#172033]">{item.event_title}</div>
                     <div className="text-xs text-[#64748B] tabular-nums">
-                      {String(ev.event_date).slice(0, 10)} &middot; {ev.venue} ({ev.hours_credit} hrs)
+                      Event Date: {item.event_date} &middot; Deadline:{' '}
+                      <span className="font-medium text-[#991B1B]">{item.closing_display}</span>
                     </div>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize shrink-0">
-                    {ev.signup_status || ev.status}
-                  </span>
+
+                  {item.application ? (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold capitalize border shrink-0 ${
+                        item.application.status === 'approved'
+                          ? 'bg-emerald-50 border-emerald-200 text-[#15803D]'
+                          : item.application.status === 'rejected'
+                          ? 'bg-red-50 border-red-200 text-[#DC2626]'
+                          : 'bg-amber-50 border-amber-200 text-[#D97706]'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {item.application.status}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={applyingWindowId === item.window_id}
+                      onClick={() => handleQuickOdApply(item.window_id)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {applyingWindowId === item.window_id ? 'Applying...' : 'Apply for OD'}
+                    </button>
+                  )}
                 </div>
               ))
             )}
           </div>
         </div>
 
-        {/* Announcements */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Announcements
+          <div className="px-5 py-4 border-b border-[#E2E8F0] font-bold text-[#172033] text-sm flex items-center gap-2">
+            <Megaphone className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> Announcements
           </div>
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#F1F5F9]">
             {(data?.announcements || []).length === 0 ? (
-              <EmptyState icon={Megaphone} title="No Announcements Yet" description="Updates from your Programme Officer will appear here." />
+              <EmptyState
+                icon={Megaphone}
+                title="No Announcements Yet"
+                description="Updates from your Programme Officer will appear here."
+              />
             ) : (
               data.announcements.map((a) => (
-                <div key={a.id} className="px-6 py-3.5 space-y-1">
+                <div key={a.id} className="px-5 py-3.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold text-[#0F172A] text-sm">{a.title}</div>
-                    <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
+                    <div className="font-semibold text-[#172033] text-sm">{a.title}</div>
+                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
                       {a.unit_number || 'All Units'}
                     </span>
                   </div>
                   <p className="text-xs text-[#475569] whitespace-pre-line">{a.body}</p>
-                  <div className="text-xs text-[#64748B] tabular-nums">
+                  <div className="text-[11px] text-[#64748B] tabular-nums">
                     {new Date(a.created_at).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -534,118 +568,102 @@ export default function VolunteerDashboardPage() {
         </div>
       </div>
 
-      {/* On-Duty (OD) Section */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-[#172033] text-base flex items-center gap-2">
-            <FileCheck2 className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> On-Duty (OD) Applications
-          </h2>
-          <Link to="/volunteer/od" className="text-xs font-semibold text-[#991B1B] hover:underline">
-            Open OD Portal &amp; History ({submittedOdApps.length}) &rarr;
-          </Link>
-        </div>
-
-        <div className="divide-y divide-[#E2E8F0]">
-          {openOdWindows.length === 0 ? (
-            <EmptyState
-              icon={FileCheck2}
-              title="No Open Eligible OD Windows"
-              description={
-                submittedOdApps.length > 0
-                  ? `You have ${submittedOdApps.length} submitted OD application${submittedOdApps.length === 1 ? '' : 's'} tracked in your OD Portal.`
-                  : 'Published open OD windows for events where your attendance is marked PRESENT will appear here.'
-              }
-            />
-          ) : (
-            openOdWindows.map((item) => (
-              <div
-                key={item.window_id}
-                className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="font-semibold text-sm text-[#172033]">{item.event_title}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums">
-                    Event Date: {item.event_date} &middot; Deadline:{' '}
-                    <span className="font-medium text-[#991B1B]">{item.closing_display}</span>
-                  </div>
-                </div>
-
-                {item.application ? (
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold capitalize border shrink-0 ${
-                      item.application.status === 'approved'
-                        ? 'bg-emerald-50 border-emerald-200 text-[#15803D]'
-                        : item.application.status === 'rejected'
-                        ? 'bg-red-50 border-red-200 text-[#DC2626]'
-                        : 'bg-amber-50 border-amber-200 text-[#D97706]'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Status: {item.application.status}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={applyingWindowId === item.window_id}
-                    onClick={() => handleQuickOdApply(item.window_id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    {applyingWindowId === item.window_id ? 'Applying...' : 'Apply for OD'}
-                  </button>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Event-Wise Attendance History */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-          <div className="font-semibold text-[#0F172A] text-base">
-            Event-Wise Attendance History ({(attReport.eventHistory || []).length})
+      {/* Bottom Bento Row: Upcoming Events + Searchable Attendance History */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+            <h2 className="font-bold text-[#172033] text-sm flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.75} /> Upcoming Events
+            </h2>
+            <Link to="/volunteer/events" className="text-xs font-semibold text-[#991B1B] hover:underline">
+              View All
+            </Link>
           </div>
-          <span className="text-xs text-[#64748B]">
-            Present / Absent counts are based on finalized events only
-          </span>
-        </div>
-        <div className="divide-y divide-[#E2E8F0] text-sm">
-          {(attReport.eventHistory || []).length === 0 ? (
-            <EmptyState
-              icon={QrCode}
-              title="No Attendance History Yet"
-              description="Eligible unit events and your Present/Absent/Not Marked attendance records will appear here."
-            />
-          ) : (
-            attReport.eventHistory.map((ev) => {
-              const badge =
-                ev.attendanceStatus === 'present'
-                  ? { label: 'Present', cls: 'bg-emerald-50 border-emerald-200 text-[#15803D]' }
-                  : ev.attendanceStatus === 'absent'
-                  ? { label: 'Absent', cls: 'bg-red-50 border-red-200 text-[#DC2626]' }
-                  : { label: 'Not Marked', cls: 'bg-amber-50 border-amber-200 text-[#D97706]' };
-              return (
+          <div className="divide-y divide-[#F1F5F9]">
+            {(data?.upcomingEvents || []).length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="No Upcoming Events"
+                description="Check Events & Sign Up later for upcoming activities."
+              />
+            ) : (
+              data.upcomingEvents.map((ev) => (
                 <div
-                  key={ev.event_id}
-                  className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors"
+                  key={ev.id}
+                  className="px-5 py-3.5 flex items-center justify-between gap-2 text-sm hover:bg-[#F8FAFC] transition-colors"
                 >
-                  <div>
-                    <div className="font-semibold text-[#0F172A]">{ev.title}</div>
-                    <div className="text-xs text-[#64748B] font-mono tabular-nums mt-0.5">
-                      {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot;{' '}
-                      {ev.academicYear}
-                      {ev.method ? ` · ${ev.method.toUpperCase()}` : ''}
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#172033] truncate">{ev.title}</div>
+                    <div className="text-xs text-[#64748B] tabular-nums">
+                      {String(ev.event_date).slice(0, 10)} &middot; {ev.venue} ({ev.hours_credit} hrs)
                     </div>
                   </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}
-                  >
-                    {badge.label}
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-[11px] font-semibold capitalize shrink-0">
+                    {ev.signup_status || ev.status}
                   </span>
                 </div>
-              );
-            })
-          )}
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-[#172033] text-sm">
+                Event-Wise Attendance History ({(attReport.eventHistory || []).length})
+              </h2>
+              <p className="text-[11px] text-[#64748B]">
+                Present / Absent counts are based on finalized events
+              </p>
+            </div>
+            <div className="relative w-full sm:w-52">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                placeholder="Search event..."
+                className="w-full h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-xs text-[#172033]"
+              />
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#F1F5F9] text-sm max-h-96 overflow-y-auto">
+            {filteredHistory.length === 0 ? (
+              <EmptyState
+                icon={QrCode}
+                title="No Attendance History Found"
+                description="Eligible unit events and your Present/Absent/Not Marked attendance records will appear here."
+              />
+            ) : (
+              filteredHistory.map((ev) => {
+                const badge =
+                  ev.attendanceStatus === 'present'
+                    ? { label: 'Present', cls: 'bg-emerald-50 border-emerald-200 text-[#15803D]' }
+                    : ev.attendanceStatus === 'absent'
+                    ? { label: 'Absent', cls: 'bg-red-50 border-red-200 text-[#DC2626]' }
+                    : { label: 'Not Marked', cls: 'bg-amber-50 border-amber-200 text-[#D97706]' };
+                return (
+                  <div
+                    key={ev.event_id}
+                    className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#172033] text-xs sm:text-sm truncate">{ev.title}</div>
+                      <div className="text-[11px] text-[#64748B] font-mono tabular-nums mt-0.5">
+                        {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot; {ev.academicYear}
+                        {ev.method ? ` · ${ev.method.toUpperCase()}` : ''}
+                      </div>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badge.cls}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       </div>
     </div>

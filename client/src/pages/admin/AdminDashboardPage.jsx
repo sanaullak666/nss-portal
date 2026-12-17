@@ -1,14 +1,54 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CalendarDays, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileSpreadsheet, Megaphone, Percent, Plus, UserCheck, Users } from 'lucide-react';
+import {
+  Award,
+  CalendarDays,
+  CheckSquare,
+  ClipboardCheck,
+  ClipboardList,
+  FileCheck2,
+  FileSpreadsheet,
+  Megaphone,
+  Plus,
+  Search,
+  UserCheck,
+  Users
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import api from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
-import AnalyticsCharts from '../../components/AnalyticsCharts';
+import { getAttendanceTone } from '../../components/AttendanceReportSection';
+import {
+  BentoGreetingHeader,
+  BentoHeroMetricCard,
+  BentoMiniStatCard
+} from '../../components/BentoDashboardBlocks';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
+import EmptyState from '../../components/ui/EmptyState';
+
+const SELECTION_TONES = {
+  Selected: 'bg-[#15803D]',
+  Active: 'bg-[#172033]',
+  Rejected: 'bg-[#DC2626]'
+};
 
 export default function AdminDashboardPage() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [chartTab, setChartTab] = useState('units');
+  const [activityTab, setActivityTab] = useState('volunteers');
+  const [activitySearch, setActivitySearch] = useState('');
 
   const loadDashboard = useCallback(({ silent = false } = {}) => {
     return api
@@ -26,238 +66,533 @@ export default function AdminDashboardPage() {
 
   useAutoRefresh(() => loadDashboard({ silent: true }));
 
-  if (loading) {
-    return <DashboardSkeleton variant="admin" />;
-  }
-
   const stats = data?.stats || {};
   const attSummary = data?.attendanceReport?.summary || {};
   const overallAttLabel = attSummary.hasAttendanceData
     ? `${attSummary.overallAttendancePercentage}%`
     : 'No data';
 
-  return (
-    <div className="space-y-6">
-      {/* Institutional Admin Hero Banner */}
-      <div className="rounded-2xl bg-[#091442] text-white p-6 sm:p-7 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.16)] border border-white/10">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-medium border ${
-                  data?.acceptingRegistrations
-                    ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'
-                    : 'bg-red-500/15 text-red-200 border-red-400/30'
-                }`}
-              >
-                PORTAL: {data?.acceptingRegistrations ? 'OPEN' : 'CLOSED'}
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
-                ATTENDANCE: {attSummary.hasAttendanceData ? `${attSummary.overallAttendancePercentage}%` : 'NO DATA'}
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              University Analytics
-            </h1>
-            <p className="text-sm text-slate-300">
-              All NSS Units &middot; Real-time registrations, event attendance percentages, and audit activity
-            </p>
-          </div>
+  const unitMetrics = data?.attendanceReport?.unitComparisons || [];
+  const registrationsPerUnit = data?.registrationsPerUnit || [];
+  const eventsPerMonth = data?.eventsPerMonth || [];
+  const selectedVsRejected = data?.selectedVsRejected || [];
+  const totalSelection = selectedVsRejected.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
-          <div className="flex flex-wrap gap-2.5 shrink-0">
+  const filteredTopVolunteers = useMemo(() => {
+    const list = (data?.attendanceReport?.volunteerReports || []).slice(0, 12);
+    const q = activitySearch.trim().toLowerCase();
+    if (!q) return list.slice(0, 8);
+    return list
+      .filter((v) =>
+        [v.name, v.reg_code, v.unit_number, v.department]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 8);
+  }, [data, activitySearch]);
+
+  const filteredAuditLogs = useMemo(() => {
+    const logs = data?.recentAuditLogs || [];
+    const q = activitySearch.trim().toLowerCase();
+    if (!q) return logs.slice(0, 8);
+    return logs
+      .filter((log) =>
+        [log.action, log.performed_by, log.details]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 8);
+  }, [data, activitySearch]);
+
+  if (loading) {
+    return <DashboardSkeleton variant="admin" />;
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* V14 Editorial Greeting Header */}
+      <BentoGreetingHeader
+        name={user?.name || 'Administrator'}
+        subtitle="Pondicherry University NSS · All Units analytics, attendance percentages, OD approvals, and audit feed."
+        badges={[
+          {
+            label: `Portal: ${data?.acceptingRegistrations ? 'OPEN' : 'CLOSED'}`,
+            tone: data?.acceptingRegistrations ? 'success' : 'danger',
+            dot: true
+          },
+          {
+            label: attSummary.hasAttendanceData
+              ? `Overall Attendance: ${attSummary.overallAttendancePercentage}%`
+              : 'Attendance: No Data'
+          }
+        ]}
+        actions={
+          <>
             <a
               href="/api/exports/volunteer-hours"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs font-semibold transition-colors shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
             >
-              <FileSpreadsheet className="w-4 h-4" strokeWidth={1.5} /> Volunteer Hours Excel
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" strokeWidth={1.75} /> Volunteer Hours Excel
             </a>
             <a
               href="/api/exports/unit-report"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F5C] text-xs font-semibold transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" strokeWidth={1.5} /> Unit Report Excel
+              <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.75} /> Unit Report Excel
             </a>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* Bento KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Total Registrations</div>
-            <span className="w-8 h-8 rounded-lg bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
-              <ClipboardList className="w-4 h-4" strokeWidth={1.5} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalRegistrations || 0}
-          </div>
-          <div className="text-xs text-[#64748B] tabular-nums mt-1">
-            Today: {stats.todayRegistrations || 0} applications
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Active Volunteers</div>
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-              <UserCheck className="w-4 h-4" strokeWidth={1.5} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalVolunteers || 0}
-          </div>
-          <div className="text-xs text-[#64748B] mt-1">Selected &amp; active roster</div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
-            <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
-              <Percent className="w-4 h-4" strokeWidth={1.6} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {overallAttLabel}
-          </div>
-          <div className="text-xs text-[#64748B] tabular-nums mt-1">
-            {attSummary.totalAttendedInstances || 0} / {attSummary.totalAttendanceRecords || 0} finalized events
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Events &amp; Certificates</div>
-            <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#C81E2B] flex items-center justify-center shrink-0">
-              <Award className="w-4 h-4" strokeWidth={1.5} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalEvents || 0}
-          </div>
-          <div className="text-xs text-[#64748B] tabular-nums mt-1">
-            {stats.totalCertificates || 0} certificates issued
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Admin Tasks */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3">
-          Quick Tasks
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {[
-            { to: '/admin/applicants', label: 'Review Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
-            { to: '/admin/events', label: 'Manage Events', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
-            { to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
-            { to: '/admin/coordinators', label: 'Unit Leaders', icon: Users, tone: 'bg-sky-50 text-sky-700' },
-            { to: '/admin/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
-            { to: '/admin/announcements', label: 'Send Notice', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#0F1F5C]/30 transition-all min-h-[48px]"
-              >
-                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tone}`}>
-                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+      {/* V14 Top 12-Col Bento Mosaic */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        {/* Zone A: Left Hero Attendance Metric Card */}
+        <div className="xl:col-span-4 flex">
+          <div className="w-full flex [&>*]:w-full">
+            <BentoHeroMetricCard
+              eyebrow="Overall Attendance Rate"
+              value={overallAttLabel}
+              subtext={`${attSummary.totalAttendedInstances || 0} / ${attSummary.totalAttendanceRecords || 0} finalized eligible instances`}
+              statusPill={
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                    attSummary.hasAttendanceData && attSummary.overallAttendancePercentage >= 75
+                      ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                      : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                  }`}
+                >
+                  {attSummary.hasAttendanceData ? `${attSummary.totalEvents || 0} events` : 'Awaiting events'}
                 </span>
-                <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      <AnalyticsCharts data={data} />
-
-      {/* On-Duty (OD) Management Section */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
-              <FileCheck2 className="w-5 h-5" strokeWidth={1.6} />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-[#172033]">On-Duty (OD) Management</h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Configure OD application windows using existing NSS events and review PRESENT-verified volunteer requests.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <Link
-              to="/admin/od?tab=applications"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
-            >
-              <ClipboardCheck className="w-4 h-4 text-[#0F1F5C]" /> Review Applications (
-              {data?.odSummary?.pendingApplications || 0})
-            </Link>
-            <Link
-              to="/admin/od?action=create"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.75} /> Create OD Application Window
-            </Link>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
-            <div className="text-[11px] font-semibold text-[#64748B]">Open OD Windows</div>
-            <div className="text-xl font-bold tabular-nums text-[#15803D] mt-0.5">
-              {data?.odSummary?.openWindows || 0}
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
-            <div className="text-[11px] font-semibold text-[#64748B]">Scheduled Windows</div>
-            <div className="text-xl font-bold tabular-nums text-[#2563EB] mt-0.5">
-              {data?.odSummary?.scheduledWindows || 0}
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
-            <div className="text-[11px] font-semibold text-[#64748B]">Pending Review</div>
-            <div className="text-xl font-bold tabular-nums text-[#D97706] mt-0.5">
-              {data?.odSummary?.pendingApplications || 0}
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3">
-            <div className="text-[11px] font-semibold text-[#64748B]">Approved ODs</div>
-            <div className="text-xl font-bold tabular-nums text-[#172033] mt-0.5">
-              {data?.odSummary?.approvedApplications || 0}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Audit Log */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
-          Recent Audit Logs
-        </div>
-        <div className="divide-y divide-[#E2E8F0] text-xs">
-          {(data?.recentAuditLogs || []).length === 0 ? (
-            <div className="p-6 text-center text-[#64748B]">No audit entries yet</div>
-          ) : (
-            data.recentAuditLogs.map((log) => (
-              <div key={log.id} className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 hover:bg-[#F8FAFC] transition-colors">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] font-semibold text-[11px] text-[#0F1F5C] capitalize">
-                    {String(log.action || 'activity').toLowerCase().replace(/_/g, ' ')}
-                  </span>
-                  <span className="text-[#475569]">{log.details}</span>
+              }
+              primaryAction={{ to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck }}
+              secondaryAction={{ to: '/admin/events', label: 'Manage Events', icon: CalendarDays }}
+              footer={
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
+                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Present</div>
+                    <div className="text-sm font-bold tabular-nums text-[#15803D]">
+                      {attSummary.totalAttendedInstances || 0}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
+                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Missed</div>
+                    <div className="text-sm font-bold tabular-nums text-[#DC2626]">
+                      {attSummary.totalMissedInstances || 0}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
+                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Units</div>
+                    <div className="text-sm font-bold tabular-nums text-[#172033]">
+                      {unitMetrics.length || 4}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[#64748B] tabular-nums shrink-0">
-                  {log.performed_by} &middot; {new Date(log.created_at).toLocaleString('en-IN')}
+              }
+            />
+          </div>
+        </div>
+
+        {/* Zone B: Center 2x2 KPI Grid (with Signature NSS Crimson Gradient Card) */}
+        <div className="xl:col-span-4 grid grid-cols-2 gap-4">
+          <BentoMiniStatCard
+            accent="crimson"
+            label="Active Volunteers"
+            value={stats.totalVolunteers || 0}
+            badgeText="Selected & active"
+            icon={UserCheck}
+          />
+          <BentoMiniStatCard
+            label="Registrations"
+            value={stats.totalRegistrations || 0}
+            badgeText={`Today +${stats.todayRegistrations || 0}`}
+            icon={ClipboardList}
+          />
+          <BentoMiniStatCard
+            label="Events & Certs"
+            value={stats.totalEvents || 0}
+            badgeText={`${stats.totalCertificates || 0} certificates`}
+            icon={Award}
+          />
+          <BentoMiniStatCard
+            label="Pending OD"
+            value={data?.odSummary?.pendingApplications || 0}
+            badgeText={`${data?.odSummary?.openWindows || 0} open windows`}
+            icon={FileCheck2}
+          />
+        </div>
+
+        {/* Zone C: Right Tall Chart Card */}
+        <div className="xl:col-span-4 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033]">
+                {chartTab === 'units'
+                  ? 'Unit Participation'
+                  : chartTab === 'registrations'
+                  ? 'Registrations by Unit'
+                  : 'Events by Month'}
+              </h2>
+              <p className="text-[11px] text-[#64748B]">Live portal metrics</p>
+            </div>
+            <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+              {[
+                { key: 'units', label: 'Units' },
+                { key: 'registrations', label: 'Regs' },
+                { key: 'monthly', label: 'Monthly' }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setChartTab(t.key)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="h-56 w-full">
+            {chartTab === 'units' && (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={unitMetrics}>
+                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <XAxis dataKey="unit_number" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="volunteers" name="Volunteers" fill="#172033" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="conductedEvents" name="Events" fill="#991B1B" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+
+            {chartTab === 'registrations' && (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={registrationsPerUnit}>
+                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <XAxis dataKey="unit_number" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Bar dataKey="count" name="Registrations" fill="#991B1B" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+
+            {chartTab === 'monthly' &&
+              (eventsPerMonth.length === 0 ? (
+                <EmptyState
+                  icon={CalendarDays}
+                  title="No Monthly Events Yet"
+                  description="Events will plot here once scheduled."
+                  className="h-full py-4"
+                />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={eventsPerMonth}>
+                    <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '12px',
+                        border: '1px solid #E2E8F0',
+                        boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                        fontSize: '12px'
+                      }}
+                    />
+                    <Bar dataKey="count" name="Events" fill="#172033" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Admin Tasks Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {[
+          { to: '/admin/applicants', label: 'Review Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
+          { to: '/admin/events', label: 'Manage Events', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
+          { to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
+          { to: '/admin/coordinators', label: 'Unit Leaders', icon: Users, tone: 'bg-sky-50 text-sky-700' },
+          { to: '/admin/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
+          { to: '/admin/announcements', label: 'Send Notice', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#991B1B]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition-all min-h-[50px]"
+            >
+              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.tone}`}>
+                <Icon className="w-4 h-4" strokeWidth={1.75} />
+              </span>
+              <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Bottom 12-Col Bento Row: Left Progress & OD Controls + Right Searchable Recent Activity */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        {/* Left Column: Selection Breakdown + OD Management */}
+        <div className="xl:col-span-5 space-y-5">
+          {/* Selection & Unit Attendance Progress */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#172033]">Selection &amp; Unit Standing</h2>
+                <p className="text-xs text-[#64748B]">
+                  {totalSelection.toLocaleString('en-IN')} applications processed
+                </p>
+              </div>
+              <Link to="/admin/applicants" className="text-xs font-semibold text-[#991B1B] hover:underline">
+                View All
+              </Link>
+            </div>
+
+            <div className="space-y-3">
+              {selectedVsRejected.map((entry) => {
+                const count = Number(entry.value || 0);
+                const pct = totalSelection > 0 ? Math.round((count / totalSelection) * 100) : 0;
+                const barClass = SELECTION_TONES[entry.name] || 'bg-[#64748B]';
+                return (
+                  <div key={entry.name} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#172033]">{entry.name}</span>
+                      <span className="font-mono tabular-nums text-[#475569]">
+                        {count.toLocaleString('en-IN')} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                      <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {unitMetrics.length > 0 && (
+              <div className="pt-4 border-t border-[#F1F5F9] space-y-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  Unit Attendance %
+                </div>
+                {unitMetrics.map((u) => {
+                  const tone = getAttendanceTone(u.attendancePercentage, u.hasAttendanceData);
+                  return (
+                    <div key={u.unit_number} className="flex items-center gap-3 text-xs">
+                      <span className="w-16 font-mono font-semibold text-[#172033] shrink-0">
+                        {u.unit_number}
+                      </span>
+                      <div className="flex-1 h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${tone.bar}`}
+                          style={{ width: `${u.hasAttendanceData ? u.attendancePercentage : 0}%` }}
+                        />
+                      </div>
+                      <span className={`w-12 text-right font-mono font-bold tabular-nums ${tone.text}`}>
+                        {u.hasAttendanceData ? `${u.attendancePercentage}%` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* On-Duty (OD) Management */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
+                  <FileCheck2 className="w-4 h-4" strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-[#172033]">On-Duty (OD) Management</h2>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    Configure windows from existing events &amp; review PRESENT requests.
+                  </p>
                 </div>
               </div>
-            ))
-          )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#64748B]">Open</div>
+                <div className="text-lg font-bold tabular-nums text-[#15803D]">
+                  {data?.odSummary?.openWindows || 0}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#64748B]">Scheduled</div>
+                <div className="text-lg font-bold tabular-nums text-[#2563EB]">
+                  {data?.odSummary?.scheduledWindows || 0}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#64748B]">Pending</div>
+                <div className="text-lg font-bold tabular-nums text-[#D97706]">
+                  {data?.odSummary?.pendingApplications || 0}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#64748B]">Approved</div>
+                <div className="text-lg font-bold tabular-nums text-[#172033]">
+                  {data?.odSummary?.approvedApplications || 0}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/admin/od?tab=applications"
+                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5 text-[#0F1F5C]" /> Review Requests ({data?.odSummary?.pendingApplications || 0})
+              </Link>
+              <Link
+                to="/admin/od?action=create"
+                className="flex-1 min-w-[150px] inline-flex items-center justify-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Create OD Application Window
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Searchable Recent Activities / Top Volunteers */}
+        <div className="xl:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-[#172033]">Recent Activities &amp; Rankings</h2>
+              <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setActivityTab('volunteers')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                    activityTab === 'volunteers' ? 'bg-[#172033] text-white' : 'text-[#64748B]'
+                  }`}
+                >
+                  Top Volunteers
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivityTab('audit')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                    activityTab === 'audit' ? 'bg-[#172033] text-white' : 'text-[#64748B]'
+                  }`}
+                >
+                  Audit Logs
+                </button>
+              </div>
+            </div>
+
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={activitySearch}
+                onChange={(e) => setActivitySearch(e.target.value)}
+                placeholder="Search..."
+                className="w-full h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-xs text-[#172033]"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 divide-y divide-[#F1F5F9]">
+            {activityTab === 'volunteers' ? (
+              filteredTopVolunteers.length === 0 ? (
+                <EmptyState
+                  icon={Award}
+                  title="No Matching Volunteers"
+                  description="Volunteer rankings appear once finalized event attendance records exist."
+                  className="py-12"
+                />
+              ) : (
+                filteredTopVolunteers.map((v, idx) => {
+                  const tone = getAttendanceTone(v.attendancePercentage, v.hasAttendanceData);
+                  return (
+                    <div
+                      key={v.id}
+                      className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-[#F1F5F9] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#172033] truncate">{v.name}</div>
+                          <div className="text-[11px] text-[#64748B] truncate">
+                            <span className="font-mono text-[#0F1F5C] font-semibold">{v.unit_number}</span>
+                            {v.reg_code ? ` · ${v.reg_code}` : ''}
+                            {v.department ? ` · ${v.department}` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="hidden sm:inline text-xs font-mono tabular-nums text-[#64748B]">
+                          {v.attendedEvents} / {v.totalEvents}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                        >
+                          {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : filteredAuditLogs.length === 0 ? (
+              <EmptyState
+                icon={ClipboardList}
+                title="No Audit Logs Found"
+                description="Administrative actions will be recorded here automatically."
+                className="py-12"
+              />
+            ) : (
+              filteredAuditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 hover:bg-[#F8FAFC] transition-colors text-xs"
+                >
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] font-semibold text-[11px] text-[#0F1F5C] shrink-0">
+                      {log.action.replaceAll('_', ' ')}
+                    </span>
+                    <span className="font-semibold text-[#172033] truncate">{log.performed_by}</span>
+                    <span className="text-[#475569] truncate">{log.details}</span>
+                  </div>
+                  <span className="text-[11px] text-[#64748B] font-mono tabular-nums shrink-0">
+                    {new Date(log.created_at).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

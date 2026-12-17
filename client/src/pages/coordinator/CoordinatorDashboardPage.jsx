@@ -1,16 +1,51 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CalendarDays, CheckSquare, ClipboardCheck, ClipboardList, FileSpreadsheet, Megaphone, Percent, UserCheck } from 'lucide-react';
+import {
+  Award,
+  CalendarDays,
+  CheckSquare,
+  ClipboardCheck,
+  ClipboardList,
+  FileSpreadsheet,
+  Megaphone,
+  Percent,
+  Search,
+  UserCheck
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
-import AnalyticsCharts from '../../components/AnalyticsCharts';
+import { getAttendanceTone } from '../../components/AttendanceReportSection';
+import {
+  BentoGreetingHeader,
+  BentoHeroMetricCard,
+  BentoMiniStatCard
+} from '../../components/BentoDashboardBlocks';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
+import EmptyState from '../../components/ui/EmptyState';
+
+const SELECTION_TONES = {
+  Selected: 'bg-[#15803D]',
+  Active: 'bg-[#172033]',
+  Rejected: 'bg-[#DC2626]'
+};
 
 export default function CoordinatorDashboardPage() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [chartTab, setChartTab] = useState('overview');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const loadDashboard = useCallback(({ silent = false } = {}) => {
     return api
@@ -28,139 +63,333 @@ export default function CoordinatorDashboardPage() {
 
   useAutoRefresh(() => loadDashboard({ silent: true }));
 
-  if (loading) {
-    return <DashboardSkeleton variant="admin" />;
-  }
-
   const stats = data?.stats || {};
   const attSummary = data?.attendanceReport?.summary || {};
   const unitAttLabel = attSummary.hasAttendanceData
     ? `${attSummary.overallAttendancePercentage}%`
     : 'No data';
 
-  return (
-    <div className="space-y-6">
-      <div className="rounded-2xl bg-[#091442] text-white p-6 sm:p-7 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.16)] border border-white/10">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
-                {user?.unit_number} &middot; UNIT LEADER PORTAL
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-slate-100">
-                ATTENDANCE: {attSummary.hasAttendanceData ? `${attSummary.overallAttendancePercentage}%` : 'NO DATA'}
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {user?.unit_number} Overview
-            </h1>
-            <p className="text-sm text-slate-300">
-              Unit Leader &middot; {user?.name}
-            </p>
-          </div>
+  const unitMetrics = data?.attendanceReport?.unitComparisons || [];
+  const eventsPerMonth = data?.eventsPerMonth || [];
+  const selectedVsRejected = data?.selectedVsRejected || [];
+  const totalSelection = selectedVsRejected.reduce((sum, item) => sum + Number(item.value || 0), 0);
 
-          <div className="flex flex-wrap gap-2.5 shrink-0">
+  const filteredTopVolunteers = useMemo(() => {
+    const list = (data?.attendanceReport?.volunteerReports || []).slice(0, 15);
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return list.slice(0, 8);
+    return list
+      .filter((v) =>
+        [v.name, v.reg_code, v.department]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 8);
+  }, [data, searchTerm]);
+
+  if (loading) {
+    return <DashboardSkeleton variant="admin" />;
+  }
+
+  return (
+    <div className="space-y-5">
+      <BentoGreetingHeader
+        name={user?.name || 'Unit Leader'}
+        subtitle={`${user?.unit_number || 'Unit'} Overview · Unit applications, live QR attendance, and volunteer rankings.`}
+        badges={[
+          { label: `${user?.unit_number || 'UNIT'} · Unit Leader`, tone: 'danger', dot: true },
+          {
+            label: attSummary.hasAttendanceData
+              ? `Unit Attendance: ${attSummary.overallAttendancePercentage}%`
+              : 'Attendance: No Data'
+          }
+        ]}
+        actions={
+          <>
             <a
               href="/api/exports/volunteer-hours"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs font-semibold transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" strokeWidth={1.5} /> Unit Hours Excel
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" strokeWidth={1.75} /> Unit Hours Excel
             </a>
             <a
               href="/api/exports/unit-report"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F5C] text-xs font-semibold transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" strokeWidth={1.5} /> Unit Report Excel
+              <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.75} /> Unit Report Excel
             </a>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Unit Registrations</div>
-            <span className="w-8 h-8 rounded-lg bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
-              <ClipboardList className="w-4 h-4" strokeWidth={1.5} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalRegistrations || 0}
-          </div>
-          <div className="text-xs text-[#64748B] mt-1">Total applications</div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Unit Volunteers</div>
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-              <UserCheck className="w-4 h-4" strokeWidth={1.5} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalVolunteers || 0}
-          </div>
-          <div className="text-xs text-[#64748B] mt-1">Active roster</div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Unit Attendance %</div>
-            <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
-              <Percent className="w-4 h-4" strokeWidth={1.6} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {unitAttLabel}
-          </div>
-          <div className="text-xs text-[#64748B] tabular-nums mt-1">
-            {attSummary.totalAttendedInstances || 0} / {attSummary.totalAttendanceRecords || 0} finalized events
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#64748B]">Events &amp; Certificates</div>
-            <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#C81E2B] flex items-center justify-center shrink-0">
-              <Award className="w-4 h-4" strokeWidth={1.5} />
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-[#0F172A] mt-2">
-            {stats.totalEvents || 0}
-          </div>
-          <div className="text-xs text-[#64748B] tabular-nums mt-1">
-            {stats.totalCertificates || 0} certificates issued
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3">
-          Quick Unit Actions
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-          {[
-            { to: '/coordinator/applicants', label: 'Unit Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
-            { to: '/coordinator/events', label: 'Unit Events & QR', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
-            { to: '/coordinator/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
-            { to: '/coordinator/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
-            { to: '/coordinator/announcements', label: 'Unit Notices', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#0F1F5C]/30 transition-all min-h-[48px]"
-              >
-                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tone}`}>
-                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+      {/* Top 12-Col Bento Mosaic */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-4 flex">
+          <div className="w-full flex [&>*]:w-full">
+            <BentoHeroMetricCard
+              eyebrow={`${user?.unit_number || 'Unit'} Attendance %`}
+              value={unitAttLabel}
+              subtext={`${attSummary.totalAttendedInstances || 0} / ${attSummary.totalAttendanceRecords || 0} finalized events`}
+              statusPill={
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                    attSummary.hasAttendanceData && attSummary.overallAttendancePercentage >= 75
+                      ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                      : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                  }`}
+                >
+                  {user?.unit_number}
                 </span>
-                <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
-              </Link>
-            );
-          })}
+              }
+              primaryAction={{ to: '/coordinator/events', label: 'Unit Events & QR', icon: CalendarDays }}
+              secondaryAction={{ to: '/coordinator/attendance-report', label: 'Report', icon: ClipboardCheck }}
+              footer={
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
+                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Present</div>
+                    <div className="text-sm font-bold tabular-nums text-[#15803D]">
+                      {attSummary.totalAttendedInstances || 0}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
+                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Missed</div>
+                    <div className="text-sm font-bold tabular-nums text-[#DC2626]">
+                      {attSummary.totalMissedInstances || 0}
+                    </div>
+                  </div>
+                </div>
+              }
+            />
+          </div>
+        </div>
+
+        <div className="xl:col-span-4 grid grid-cols-2 gap-4">
+          <BentoMiniStatCard
+            accent="crimson"
+            label="Unit Volunteers"
+            value={stats.totalVolunteers || 0}
+            badgeText="Active roster"
+            icon={UserCheck}
+          />
+          <BentoMiniStatCard
+            label="Registrations"
+            value={stats.totalRegistrations || 0}
+            badgeText={`Today +${stats.todayRegistrations || 0}`}
+            icon={ClipboardList}
+          />
+          <BentoMiniStatCard
+            label="Unit Events"
+            value={stats.totalEvents || 0}
+            badgeText="Conducted & open"
+            icon={Percent}
+          />
+          <BentoMiniStatCard
+            label="Certificates"
+            value={stats.totalCertificates || 0}
+            badgeText="Issued in unit"
+            icon={Award}
+          />
+        </div>
+
+        <div className="xl:col-span-4 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033]">
+                {chartTab === 'overview' ? 'Unit Activity' : 'Events by Month'}
+              </h2>
+              <p className="text-[11px] text-[#64748B]">Scoped to {user?.unit_number}</p>
+            </div>
+            <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+              {[
+                { key: 'overview', label: 'Overview' },
+                { key: 'monthly', label: 'Monthly' }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setChartTab(t.key)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="h-56 w-full">
+            {chartTab === 'overview' ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={unitMetrics}>
+                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <XAxis dataKey="unit_number" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="volunteers" name="Volunteers" fill="#172033" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="conductedEvents" name="Events" fill="#991B1B" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : eventsPerMonth.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="No Monthly Events Yet"
+                description="Monthly unit trends appear once events are scheduled."
+                className="h-full py-4"
+              />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={eventsPerMonth}>
+                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Bar dataKey="count" name="Events" fill="#991B1B" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
         </div>
       </div>
 
-      <AnalyticsCharts data={data} />
+      {/* Quick Unit Actions */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        {[
+          { to: '/coordinator/applicants', label: 'Unit Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
+          { to: '/coordinator/events', label: 'Unit Events & QR', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
+          { to: '/coordinator/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
+          { to: '/coordinator/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
+          { to: '/coordinator/announcements', label: 'Unit Notices', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#991B1B]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition-all min-h-[50px]"
+            >
+              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.tone}`}>
+                <Icon className="w-4 h-4" strokeWidth={1.75} />
+              </span>
+              <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Bottom 12-Col Bento Row */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033]">Selection Status Breakdown</h2>
+              <p className="text-xs text-[#64748B]">
+                {totalSelection.toLocaleString('en-IN')} applications in {user?.unit_number}
+              </p>
+            </div>
+            <Link to="/coordinator/applicants" className="text-xs font-semibold text-[#991B1B] hover:underline">
+              Review
+            </Link>
+          </div>
+
+          <div className="space-y-3">
+            {selectedVsRejected.map((entry) => {
+              const count = Number(entry.value || 0);
+              const pct = totalSelection > 0 ? Math.round((count / totalSelection) * 100) : 0;
+              const barClass = SELECTION_TONES[entry.name] || 'bg-[#64748B]';
+              return (
+                <div key={entry.name} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#172033]">{entry.name}</span>
+                    <span className="font-mono tabular-nums text-[#475569]">
+                      {count.toLocaleString('en-IN')} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="xl:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-[#172033]">Top Volunteers by Attendance %</h2>
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search volunteer..."
+                className="w-full h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-xs text-[#172033]"
+              />
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#F1F5F9]">
+            {filteredTopVolunteers.length === 0 ? (
+              <EmptyState
+                icon={Award}
+                title="No Unit Volunteer Data Yet"
+                description="Rankings appear once finalized event attendance records exist."
+                className="py-10"
+              />
+            ) : (
+              filteredTopVolunteers.map((v, idx) => {
+                const tone = getAttendanceTone(v.attendancePercentage, v.hasAttendanceData);
+                return (
+                  <div
+                    key={v.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-7 h-7 rounded-full bg-[#F1F5F9] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#172033] truncate">{v.name}</div>
+                        <div className="text-[11px] text-[#64748B] truncate">
+                          <span className="font-mono">{v.reg_code}</span>
+                          {v.department ? ` · ${v.department}` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="hidden sm:inline text-xs font-mono tabular-nums text-[#64748B]">
+                        {v.attendedEvents} / {v.totalEvents}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                      >
+                        {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
