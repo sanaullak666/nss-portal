@@ -162,7 +162,7 @@ exports.markManualAttendance = async (req, res) => {
           category: 'attendance',
           title: verifyNow ? 'Attendance Marked & Verified' : 'Attendance Recorded',
           body: verifyNow
-            ? `Your attendance for "${event.title}" has been verified (+${event.hours_credit} hrs).`
+            ? `Your attendance for "${event.title}" has been verified.`
             : `Your attendance for "${event.title}" was recorded and is awaiting verification.`,
           url: '/volunteer/attendance-report',
           tag: `att-${event.id}`
@@ -245,7 +245,7 @@ exports.verifyAttendance = async (req, res) => {
           category: 'attendance',
           title: targetVerified ? 'Attendance Verified' : 'Attendance Unverified',
           body: targetVerified
-            ? `Your attendance for "${event.title}" has been verified (+${event.hours_credit} hrs).`
+            ? `Your attendance for "${event.title}" has been verified.`
             : `Verification for "${event.title}" attendance was removed by staff.`,
           url: '/volunteer/attendance-report',
           tag: `att-verify-${event.id}`
@@ -392,7 +392,7 @@ exports.volunteerQrCheckin = async (req, res) => {
     await logAudit(
       'QR_CHECKIN_AUTO_VERIFIED',
       req.user.username || req.user.email,
-      `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title}); auto-verified +${event.hours_credit}h`
+      `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title}); auto-verified`
     );
 
     try {
@@ -400,7 +400,7 @@ exports.volunteerQrCheckin = async (req, res) => {
         userIds: [req.user.id],
         category: 'attendance',
         title: 'Attendance Checked In & Verified',
-        body: `Checked in for "${event.title}" (+${event.hours_credit} hrs credited).`,
+        body: `Your attendance for "${event.title}" has been checked in and verified.`,
         url: '/volunteer/attendance-report',
         dedupKey: `qr-checkin-${event.id}-${volunteer.id}`,
         tag: `att-${event.id}`
@@ -412,8 +412,7 @@ exports.volunteerQrCheckin = async (req, res) => {
       attendanceId: ins[0].id,
       eventTitle: event.title,
       verified: true,
-      hoursCredited: event.hours_credit,
-      message: `Checked in & attendance verified! ${event.hours_credit} hours credited.`
+      message: 'Checked in & attendance verified!'
     });
   } catch (err) {
     if (client) {

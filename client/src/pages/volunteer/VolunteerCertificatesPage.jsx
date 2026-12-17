@@ -12,8 +12,11 @@ import TableSkeleton from '../../components/ui/TableSkeleton';
 export default function VolunteerCertificatesPage() {
   const toast = useToast();
   const [data, setData] = useState({
-    totalHours: 0,
-    requiredHours: 120,
+    attendancePercentage: 0,
+    attendedEvents: 0,
+    totalEvents: 0,
+    hasAttendanceData: false,
+    requiredAttendancePct: 75,
     completionEligible: false,
     certificates: [],
     eligibleEvents: []
@@ -82,13 +85,20 @@ export default function VolunteerCertificatesPage() {
     }
   };
 
-  const progressPct = Math.min(100, Math.round((data.totalHours / (data.requiredHours || 120)) * 100));
+  const currentPct = data.hasAttendanceData ? Number(data.attendancePercentage || 0) : 0;
+  const targetPct = Number(data.requiredAttendancePct || 75);
+  const progressPct = Math.min(100, Math.round((currentPct / targetPct) * 100));
 
   return (
     <div className="space-y-6">
       <PageHero
         badges={[
-          { label: `${data.totalHours} / ${data.requiredHours} Verified Hrs`, tone: progressPct >= 100 ? 'success' : 'neutral' },
+          {
+            label: data.hasAttendanceData
+              ? `${currentPct}% Attendance (Target: ${targetPct}%)`
+              : `Target: ${targetPct}% Attendance`,
+            tone: data.hasAttendanceData && currentPct >= targetPct ? 'success' : 'neutral'
+          },
           { label: `${data.certificates?.length || 0} Issued` }
         ]}
         title="My NSS Certificates"
@@ -106,8 +116,10 @@ export default function VolunteerCertificatesPage() {
               NSS Completion Progress
             </div>
             <div className="text-2xl sm:text-3xl font-bold tabular-nums text-white mt-1">
-              {data.totalHours} / {data.requiredHours} Hours{' '}
-              <span className="text-sm sm:text-base font-mono text-white/85">({progressPct}%)</span>
+              {data.hasAttendanceData ? `${currentPct}% Attendance` : 'No Attendance Data Yet'}{' '}
+              <span className="text-sm sm:text-base font-mono text-white/85">
+                ({data.attendedEvents || 0} / {data.totalEvents || 0} Events · Target {targetPct}%)
+              </span>
             </div>
           </div>
           {data.completionEligible && (
@@ -145,7 +157,7 @@ export default function VolunteerCertificatesPage() {
                 <div>
                   <div className="font-semibold text-[#0F172A] text-sm">{ev.title}</div>
                   <div className="text-xs text-[#64748B] tabular-nums">
-                    {String(ev.event_date).slice(0, 10)} &middot; {ev.hours_credit} hrs
+                    {String(ev.event_date).slice(0, 10)}
                   </div>
                 </div>
                 <button

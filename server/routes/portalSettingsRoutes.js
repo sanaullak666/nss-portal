@@ -9,6 +9,7 @@ router.use(requireAuth, mustChangePasswordGuard, requireRole('admin', 'coordinat
 
 router.get('/', applicantsController.getPortalSettings);
 router.patch('/registrations', csrfProtection, applicantsController.updateAcceptingRegistrations);
-router.patch('/required-hours', requireRole('admin'), csrfProtection, certificatesController.updateRequiredHours);
+router.patch('/required-hours', requireRole('admin'), csrfProtection, certificatesController.updateRequiredAttendancePct);
+router.patch('/required-attendance', requireRole('admin'), csrfProtection, certificatesController.updateRequiredAttendancePct);
 
 module.exports = router;

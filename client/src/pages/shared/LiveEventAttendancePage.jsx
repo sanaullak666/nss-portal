@@ -137,7 +137,7 @@ export default function LiveEventAttendancePage() {
     setNotice('');
     try {
       await api.post(`/events/${id}/attendance/manual`, { volunteerId, verifyNow: true });
-      const msg = 'Attendance marked and verified (+hours credited).';
+      const msg = 'Attendance marked and verified.';
       setNotice(msg);
       toast.success(msg, 'Attendance Verified');
       await loadAttendance();
@@ -153,7 +153,7 @@ export default function LiveEventAttendancePage() {
     setNotice('');
     try {
       await api.patch(`/events/${id}/attendance/${attendanceId}/verify`, { verified });
-      const msg = verified ? 'Attendance verified & hours credited.' : 'Attendance unverified & hours deducted.';
+      const msg = verified ? 'Attendance verified.' : 'Attendance verification removed.';
       setNotice(msg);
       toast.info(msg, verified ? 'Attendance Verified' : 'Verification Removed');
       await loadAttendance();
@@ -173,8 +173,7 @@ export default function LiveEventAttendancePage() {
             label: `Status: ${event?.status || 'loading'}`,
             tone: isLive ? 'success' : 'neutral',
             dot: isLive
-          },
-          ...(event?.hours_credit ? [{ label: `${event.hours_credit} Hrs Credit` }] : [])
+          }
         ]}
         title={`Live Attendance — ${event?.title || `Event #${id}`}`}
         subtitle={
@@ -288,7 +287,7 @@ export default function LiveEventAttendancePage() {
                   </div>
                   {r.verified ? (
                     <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
-                      Verified (+{event?.hours_credit}h)
+                      Verified (Present)
                     </span>
                   ) : r.attendance_id ? (
                     <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
@@ -372,8 +371,7 @@ export default function LiveEventAttendancePage() {
                     <td className="py-3 px-4">
                       <div className="font-semibold text-[#0F172A]">{r.volunteer_name}</div>
                       <div className="text-xs text-[#64748B] tabular-nums">
-                        <span className="font-mono">{r.reg_code}</span> &middot; Total Hours:{' '}
-                        <strong className="font-semibold text-[#0F172A]">{r.total_hours}</strong>
+                        <span className="font-mono">{r.reg_code}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs text-[#475569]">
@@ -395,7 +393,7 @@ export default function LiveEventAttendancePage() {
                     <td className="py-3 px-4">
                       {r.verified ? (
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
-                          Verified (+{event?.hours_credit}h)
+                          Verified (Present)
                         </span>
                       ) : r.attendance_id ? (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">

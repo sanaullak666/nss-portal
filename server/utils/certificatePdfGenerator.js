@@ -98,7 +98,7 @@ async function generateCertificatePdfBuffer(cert, verifyUrl) {
         .font('Helvetica')
         .fontSize(13)
         .text(
-          `has successfully completed ${cert.total_hours} hours of dedicated community service under the National Service Scheme (NSS), Pondicherry University, fulfilling the required ${cert.required_hours || 120} service hours.`,
+          `has successfully completed the National Service Scheme (NSS) volunteer service programme at Pondicherry University, recording ${cert.attendance_percentage ?? 0}% verified attendance (${cert.attended_events ?? 0} of ${cert.total_events ?? 0} conducted NSS events).`,
           85,
           292,
           { align: 'center', width: w - 170, lineGap: 5 }
@@ -110,7 +110,7 @@ async function generateCertificatePdfBuffer(cert, verifyUrl) {
         .font('Helvetica')
         .fontSize(13)
         .text(
-          `has actively participated in "${cert.event_title}" held on ${eventDateStr} at ${cert.venue || 'Pondicherry University'} (${cert.hours_credit} NSS service hours credited).`,
+          `has actively participated in "${cert.event_title}" held on ${eventDateStr} at ${cert.venue || 'Pondicherry University'}.`,
           85,
           292,
           { align: 'center', width: w - 170, lineGap: 5 }

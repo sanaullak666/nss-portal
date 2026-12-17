@@ -26,13 +26,10 @@ exports.getRecommendations = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
 
-    const requiredHours = parseFloat(await SettingsModel.getSetting('required_hours', '120')) || 120;
-    const totalHours = parseFloat(volunteer.total_hours || 0);
-
     // Fetch open upcoming events in volunteer's unit or all-units that volunteer has not signed up for yet
     const [events] = await db.query(
       `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
-              e.venue, e.hours_credit, e.unit_number, e.status
+              e.venue, e.unit_number, e.status
        FROM events e
        LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?
        WHERE e.status = 'open'
@@ -110,18 +107,11 @@ exports.getRecommendations = async (req, res) => {
         reasons.push('Builds on your past NSS attendance');
       }
 
-      const hoursCredit = parseFloat(ev.hours_credit || 0);
-      if (totalHours < requiredHours && hoursCredit > 0) {
-        score += Math.min(10, Math.round(hoursCredit * 2));
-        reasons.push(`Adds +${hoursCredit} hrs toward ${requiredHours}h goal`);
-      }
-
       return {
         ...ev,
         event_date: formatYMD(ev.event_date),
         start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : '',
         end_time: ev.end_time ? String(ev.end_time).slice(0, 5) : '',
-        hours_credit: hoursCredit,
         score,
         reasons: reasons.slice(0, 3)
       };

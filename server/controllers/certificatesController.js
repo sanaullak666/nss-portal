@@ -3,6 +3,7 @@ const db = require('../config/database');
 const VolunteerModel = require('../models/volunteerModel');
 const SettingsModel = require('../models/settingsModel');
 const EventModel = require('../models/eventModel');
+const AttendanceReportModel = require('../models/attendanceReportModel');
 const { generateCertificatePdfBuffer } = require('../utils/certificatePdfGenerator');
 const { sendCertificateEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
@@ -13,18 +14,46 @@ function makeVerificationCode(prefix = 'PUNSS') {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
-async function getRequiredHours() {
-  const val = await SettingsModel.getSetting('required_hours', '120');
+async function getRequiredAttendancePct() {
+  const val = await SettingsModel.getSetting('required_attendance_pct', '75');
   const num = parseFloat(val);
-  return Number.isNaN(num) || num <= 0 ? 120 : num;
+  return Number.isNaN(num) || num <= 0 || num > 100 ? 75 : num;
+}
+
+async function getVolunteerAttendanceStats(volunteerId) {
+  const report = await AttendanceReportModel.buildReport({
+    singleVolunteerScopeId: volunteerId
+  });
+  return (
+    report.volunteerReports[0] || {
+      attendedEvents: 0,
+      totalEvents: 0,
+      attendancePercentage: 0,
+      hasAttendanceData: false
+    }
+  );
+}
+
+async function enrichCertificateForPdf(cert, requiredAttendancePct, statsByVolunteerMap = null) {
+  if (!cert || cert.type !== 'completion') return cert;
+  const stats =
+    statsByVolunteerMap?.get(Number(cert.volunteer_id)) ||
+    (await getVolunteerAttendanceStats(cert.volunteer_id));
+  return {
+    ...cert,
+    attended_events: stats.attendedEvents || 0,
+    total_events: stats.totalEvents || 0,
+    attendance_percentage: stats.hasAttendanceData ? stats.attendancePercentage : 0,
+    required_attendance_pct: requiredAttendancePct
+  };
 }
 
 async function fetchCertificateFull(certId) {
   const [rows] = await db.query(
     `SELECT c.*, u.name AS volunteer_name, u.email AS volunteer_email,
-            v.unit_number, v.department, v.total_hours, v.user_id,
+            v.unit_number, v.department, v.user_id,
             r.registration_id AS reg_code,
-            e.title AS event_title, e.event_date, e.venue, e.hours_credit
+            e.title AS event_title, e.event_date, e.venue
      FROM certificates c
      JOIN volunteers v ON v.id = c.volunteer_id
      JOIN users u ON u.id = v.user_id
@@ -37,7 +66,7 @@ async function fetchCertificateFull(certId) {
   return rows[0] || null;
 }
 
-async function sendCertEmailsInBatches(certRows, req, requiredHours) {
+async function sendCertEmailsInBatches(certRows, req, requiredAttendancePct, statsByVolunteerMap = null) {
   const origin = `${req.protocol}://${req.get('host')}`;
   let emailedCount = 0;
   let emailFailures = 0;
@@ -48,10 +77,8 @@ async function sendCertEmailsInBatches(certRows, req, requiredHours) {
     const settled = await Promise.allSettled(
       batch.map(async (cert) => {
         const verifyUrl = `${origin}/verify/${cert.verification_code}`;
-        const pdfBuffer = await generateCertificatePdfBuffer(
-          { ...cert, required_hours: requiredHours },
-          verifyUrl
-        );
+        const enriched = await enrichCertificateForPdf(cert, requiredAttendancePct, statsByVolunteerMap);
+        const pdfBuffer = await generateCertificatePdfBuffer(enriched, verifyUrl);
         await sendCertificateEmail({
           toEmail: cert.volunteer_email,
           volunteerName: cert.volunteer_name,
@@ -81,7 +108,7 @@ exports.verifyPublicCertificate = async (req, res) => {
     const [rows] = await db.query(
       `SELECT c.verification_code, c.type, c.issued_on,
               u.name AS volunteer_name, v.unit_number,
-              e.title AS event_title, e.event_date, e.hours_credit
+              e.title AS event_title, e.event_date
        FROM certificates c
        JOIN volunteers v ON v.id = c.volunteer_id
        JOIN users u ON u.id = v.user_id
@@ -110,8 +137,7 @@ exports.verifyPublicCertificate = async (req, res) => {
         volunteer_name: row.volunteer_name,
         unit_number: row.unit_number,
         event_title: row.event_title || null,
-        event_date: row.event_date || null,
-        hours_credit: row.hours_credit ? parseFloat(row.hours_credit) : null
+        event_date: row.event_date || null
       }
     });
   } catch (err) {
@@ -120,18 +146,22 @@ exports.verifyPublicCertificate = async (req, res) => {
   }
 };
 
-exports.updateRequiredHours = async (req, res) => {
-  const hours = parseFloat(req.body?.requiredHours);
-  if (Number.isNaN(hours) || hours <= 0 || hours > 1000) {
-    return res.status(400).json({ success: false, error: 'Required hours must be between 1 and 1000.' });
+exports.updateRequiredAttendancePct = async (req, res) => {
+  const raw = req.body?.requiredAttendancePct ?? req.body?.requiredHours;
+  const pct = parseFloat(raw);
+  if (Number.isNaN(pct) || pct <= 0 || pct > 100) {
+    return res.status(400).json({
+      success: false,
+      error: 'Required attendance percentage must be between 1 and 100.'
+    });
   }
-  await SettingsModel.setSetting('required_hours', String(hours));
+  await SettingsModel.setSetting('required_attendance_pct', String(pct));
   await logAudit(
-    'UPDATE_REQUIRED_HOURS',
+    'UPDATE_REQUIRED_ATTENDANCE_PCT',
     req.user.username || req.user.email,
-    `Updated NSS completion required hours to ${hours}`
+    `Updated NSS completion required attendance percentage to ${pct}%`
   );
-  return res.json({ success: true, requiredHours: hours });
+  return res.json({ success: true, requiredAttendancePct: pct });
 };
 
 exports.listMyCertificates = async (req, res) => {
@@ -141,10 +171,13 @@ exports.listMyCertificates = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
 
-    const requiredHours = await getRequiredHours();
+    const [requiredAttendancePct, volStats] = await Promise.all([
+      getRequiredAttendancePct(),
+      getVolunteerAttendanceStats(volunteer.id)
+    ]);
 
     const [issued] = await db.query(
-      `SELECT c.*, e.title AS event_title, e.event_date, e.hours_credit
+      `SELECT c.*, e.title AS event_title, e.event_date
        FROM certificates c
        LEFT JOIN events e ON e.id = c.event_id
        WHERE c.volunteer_id = ?
@@ -153,7 +186,7 @@ exports.listMyCertificates = async (req, res) => {
     );
 
     const [eligibleEvents] = await db.query(
-      `SELECT e.id, e.title, e.event_date, e.hours_credit
+      `SELECT e.id, e.title, e.event_date
        FROM attendance a
        JOIN events e ON e.id = a.event_id
        LEFT JOIN certificates c ON c.volunteer_id = a.volunteer_id AND c.event_id = a.event_id AND c.type = 'event'
@@ -163,13 +196,18 @@ exports.listMyCertificates = async (req, res) => {
     );
 
     const hasCompletionCert = issued.some((c) => c.type === 'completion');
-    const totalHours = parseFloat(volunteer.total_hours || 0);
 
     return res.json({
       success: true,
-      totalHours,
-      requiredHours,
-      completionEligible: totalHours >= requiredHours && !hasCompletionCert,
+      attendancePercentage: volStats.hasAttendanceData ? volStats.attendancePercentage : 0,
+      attendedEvents: volStats.attendedEvents || 0,
+      totalEvents: volStats.totalEvents || 0,
+      hasAttendanceData: Boolean(volStats.hasAttendanceData),
+      requiredAttendancePct,
+      completionEligible:
+        Boolean(volStats.hasAttendanceData) &&
+        volStats.attendancePercentage >= requiredAttendancePct &&
+        !hasCompletionCert,
       certificates: issued,
       eligibleEvents
     });
@@ -225,12 +263,15 @@ exports.claimCompletionCertificate = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
 
-    const requiredHours = await getRequiredHours();
-    const totalHours = parseFloat(volunteer.total_hours || 0);
-    if (totalHours < requiredHours) {
+    const [requiredAttendancePct, volStats] = await Promise.all([
+      getRequiredAttendancePct(),
+      getVolunteerAttendanceStats(volunteer.id)
+    ]);
+    const currentPct = volStats.hasAttendanceData ? volStats.attendancePercentage : 0;
+    if (!volStats.hasAttendanceData || currentPct < requiredAttendancePct) {
       return res.status(403).json({
         success: false,
-        error: `You need at least ${requiredHours} verified hours to earn the completion certificate (current: ${totalHours}).`
+        error: `You need at least ${requiredAttendancePct}% finalized event attendance to earn the completion certificate (current: ${currentPct}%).`
       });
     }
 
@@ -269,13 +310,11 @@ exports.downloadCertificatePdf = async (req, res) => {
       return res.status(403).json({ success: false, error: 'Access denied: outside your unit.' });
     }
 
-    const requiredHours = await getRequiredHours();
+    const requiredAttendancePct = await getRequiredAttendancePct();
+    const enrichedCert = await enrichCertificateForPdf(cert, requiredAttendancePct);
     const origin = `${req.protocol}://${req.get('host')}`;
     const verifyUrl = `${origin}/verify/${cert.verification_code}`;
-    const pdfBuffer = await generateCertificatePdfBuffer(
-      { ...cert, required_hours: requiredHours },
-      verifyUrl
-    );
+    const pdfBuffer = await generateCertificatePdfBuffer(enrichedCert, verifyUrl);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
@@ -291,7 +330,10 @@ exports.downloadCertificatePdf = async (req, res) => {
 
 exports.manageCertificates = async (req, res) => {
   try {
-    const requiredHours = await getRequiredHours();
+    const [requiredAttendancePct, report] = await Promise.all([
+      getRequiredAttendancePct(),
+      AttendanceReportModel.buildReport({ scopedUnit: req.scopedUnit || '' })
+    ]);
     const unitWhere = req.scopedUnit ? 'WHERE v.unit_number = ?' : '';
     const unitParams = req.scopedUnit ? [req.scopedUnit] : [];
 
@@ -315,18 +357,26 @@ exports.manageCertificates = async (req, res) => {
       (ev) => req.user.role === 'admin' || ev.unit_number === req.scopedUnit
     );
 
-    const [completionEligibleCountRows] = await db.query(
-      `SELECT COUNT(*)::int AS count
-       FROM volunteers v
-       LEFT JOIN certificates c ON c.volunteer_id = v.id AND c.type = 'completion'
-       WHERE v.total_hours >= ? AND c.id IS NULL ${req.scopedUnit ? 'AND v.unit_number = ?' : ''}`,
-      req.scopedUnit ? [requiredHours, req.scopedUnit] : [requiredHours]
+    const [issuedCompletionRows] = await db.query(
+      `SELECT c.volunteer_id
+       FROM certificates c
+       JOIN volunteers v ON v.id = c.volunteer_id
+       WHERE c.type = 'completion' ${req.scopedUnit ? 'AND v.unit_number = ?' : ''}`,
+      unitParams
     );
+    const issuedCompletionIds = new Set(issuedCompletionRows.map((r) => Number(r.volunteer_id)));
+
+    const completionEligibleCount = (report.volunteerReports || []).filter(
+      (v) =>
+        v.hasAttendanceData &&
+        v.attendancePercentage >= requiredAttendancePct &&
+        !issuedCompletionIds.has(Number(v.id))
+    ).length;
 
     return res.json({
       success: true,
-      requiredHours,
-      completionEligibleCount: completionEligibleCountRows[0]?.count || 0,
+      requiredAttendancePct,
+      completionEligibleCount,
       events: manageableEvents,
       certificates
     });
@@ -368,13 +418,13 @@ exports.bulkIssueEventCertificates = async (req, res) => {
     let emailedCount = 0;
     let emailFailures = 0;
     if (sendEmail && createdIds.length > 0) {
-      const requiredHours = await getRequiredHours();
+      const requiredAttendancePct = await getRequiredAttendancePct();
       const certs = [];
       for (const cid of createdIds) {
         const c = await fetchCertificateFull(cid);
         if (c) certs.push(c);
       }
-      const mailStats = await sendCertEmailsInBatches(certs, req, requiredHours);
+      const mailStats = await sendCertEmailsInBatches(certs, req, requiredAttendancePct);
       emailedCount = mailStats.emailedCount;
       emailFailures = mailStats.emailFailures;
     }
@@ -420,15 +470,33 @@ exports.bulkIssueEventCertificates = async (req, res) => {
 exports.bulkIssueCompletionCertificates = async (req, res) => {
   const { sendEmail = true } = req.body || {};
   try {
-    const requiredHours = await getRequiredHours();
-    const [eligibleRows] = await db.query(
-      `SELECT v.id AS volunteer_id
-       FROM volunteers v
-       LEFT JOIN certificates c ON c.volunteer_id = v.id AND c.type = 'completion'
-       WHERE v.total_hours >= ? AND c.id IS NULL
-       ${req.scopedUnit ? 'AND v.unit_number = ?' : ''}`,
-      req.scopedUnit ? [requiredHours, req.scopedUnit] : [requiredHours]
+    const [requiredAttendancePct, report] = await Promise.all([
+      getRequiredAttendancePct(),
+      AttendanceReportModel.buildReport({ scopedUnit: req.scopedUnit || '' })
+    ]);
+
+    const unitParams = req.scopedUnit ? [req.scopedUnit] : [];
+    const [issuedCompletionRows] = await db.query(
+      `SELECT c.volunteer_id
+       FROM certificates c
+       JOIN volunteers v ON v.id = c.volunteer_id
+       WHERE c.type = 'completion' ${req.scopedUnit ? 'AND v.unit_number = ?' : ''}`,
+      unitParams
     );
+    const issuedCompletionIds = new Set(issuedCompletionRows.map((r) => Number(r.volunteer_id)));
+
+    const statsByVolunteerMap = new Map();
+    const eligibleRows = [];
+    for (const v of report.volunteerReports || []) {
+      statsByVolunteerMap.set(Number(v.id), v);
+      if (
+        v.hasAttendanceData &&
+        v.attendancePercentage >= requiredAttendancePct &&
+        !issuedCompletionIds.has(Number(v.id))
+      ) {
+        eligibleRows.push({ volunteer_id: v.id });
+      }
+    }
 
     const createdIds = [];
     for (const row of eligibleRows) {
@@ -448,7 +516,12 @@ exports.bulkIssueCompletionCertificates = async (req, res) => {
         const c = await fetchCertificateFull(cid);
         if (c) certs.push(c);
       }
-      const mailStats = await sendCertEmailsInBatches(certs, req, requiredHours);
+      const mailStats = await sendCertEmailsInBatches(
+        certs,
+        req,
+        requiredAttendancePct,
+        statsByVolunteerMap
+      );
       emailedCount = mailStats.emailedCount;
       emailFailures = mailStats.emailFailures;
     }
@@ -499,8 +572,12 @@ exports.emailSingleCertificate = async (req, res) => {
       return res.status(403).json({ success: false, error: 'Access denied: outside your unit.' });
     }
 
-    const requiredHours = await getRequiredHours();
-    const { emailedCount, emailFailures } = await sendCertEmailsInBatches([cert], req, requiredHours);
+    const requiredAttendancePct = await getRequiredAttendancePct();
+    const { emailedCount, emailFailures } = await sendCertEmailsInBatches(
+      [cert],
+      req,
+      requiredAttendancePct
+    );
     if (emailFailures > 0) {
       return res.status(500).json({ success: false, error: 'Failed to email certificate PDF.' });
     }

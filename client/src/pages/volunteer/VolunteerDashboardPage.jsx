@@ -254,7 +254,7 @@ export default function VolunteerDashboardPage() {
           <BentoMiniStatCard
             label="Certificates"
             value={data?.certificates?.length || 0}
-            badgeText={`${vol.total_hours || 0} verified hrs`}
+            badgeText={data?.certificates?.length ? 'Ready to download' : 'Attend events to earn'}
             icon={Award}
           />
         </div>
@@ -462,7 +462,7 @@ export default function VolunteerDashboardPage() {
               <div key={ev.id} className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4">
                 <div className="font-semibold text-[#172033] text-sm">{ev.title}</div>
                 <div className="text-xs text-[#64748B] tabular-nums mt-0.5">
-                  {ev.event_date} &middot; {ev.hours_credit} hrs
+                  {ev.event_date} &middot; {ev.venue}
                 </div>
                 <div className="text-xs text-[#475569] mt-2">{ev.reasons?.join(' · ')}</div>
               </div>
@@ -595,7 +595,7 @@ export default function VolunteerDashboardPage() {
                   <div className="min-w-0">
                     <div className="font-semibold text-[#172033] truncate">{ev.title}</div>
                     <div className="text-xs text-[#64748B] tabular-nums">
-                      {String(ev.event_date).slice(0, 10)} &middot; {ev.venue} ({ev.hours_credit} hrs)
+                      {String(ev.event_date).slice(0, 10)} &middot; {ev.venue}
                     </div>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-[11px] font-semibold capitalize shrink-0">

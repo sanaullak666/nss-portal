@@ -52,9 +52,16 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
   }
   if (!venue || !String(venue).trim()) errors.push('Venue is required.');
 
-  const hours = parseFloat(hours_credit);
-  if (Number.isNaN(hours) || hours <= 0 || hours > 100) {
-    errors.push('Hours credit must be a positive number (up to 100).');
+  const hasProvidedHours =
+    hours_credit !== undefined && hours_credit !== null && String(hours_credit).trim() !== '';
+  let hours = 1;
+  if (hasProvidedHours) {
+    const parsedHours = parseFloat(hours_credit);
+    if (Number.isNaN(parsedHours) || parsedHours <= 0 || parsedHours > 100) {
+      errors.push('Event duration must be between 0.5 and 100 if provided.');
+    } else {
+      hours = parsedHours;
+    }
   }
 
   let effectiveUnit = scopedUnit || null;

@@ -20,14 +20,14 @@ export default function CertificatesManagePage() {
   const isAdmin = user?.role === 'admin';
 
   const [data, setData] = useState({
-    requiredHours: 120,
+    requiredAttendancePct: 75,
     completionEligibleCount: 0,
     events: [],
     certificates: []
   });
   const [selectedEventId, setSelectedEventId] = useState('');
   const [sendEmail, setSendEmail] = useState(true);
-  const [reqHoursInput, setReqHoursInput] = useState('120');
+  const [reqPctInput, setReqPctInput] = useState('75');
   const [loading, setLoading] = useState(true);
   const [issuing, setIssuing] = useState(false);
   const [confirmKind, setConfirmKind] = useState(null);
@@ -41,7 +41,7 @@ export default function CertificatesManagePage() {
         const res = await api.get('/certificates/manage', { background: silent });
         setData(res.data);
         if (!silent) {
-          setReqHoursInput(String(res.data?.requiredHours || 120));
+          setReqPctInput(String(res.data?.requiredAttendancePct || 75));
         }
         if (res.data?.events?.length > 0 && !selectedEventId) {
           setSelectedEventId(String(res.data.events[0].id));
@@ -63,20 +63,20 @@ export default function CertificatesManagePage() {
 
   useAutoRefresh(() => loadData({ silent: true }), { enabled: !issuing });
 
-  const handleSaveRequiredHours = async (e) => {
+  const handleSaveRequiredPct = async (e) => {
     e.preventDefault();
     setError('');
     setNotice('');
     try {
-      const res = await api.patch('/portal-settings/required-hours', {
-        requiredHours: Number(reqHoursInput)
+      const res = await api.patch('/portal-settings/required-attendance', {
+        requiredAttendancePct: Number(reqPctInput)
       });
-      const msg = `Required NSS completion hours updated to ${res.data.requiredHours}.`;
+      const msg = `Required NSS completion attendance updated to ${res.data.requiredAttendancePct}%.`;
       setNotice(msg);
       toast.success(msg, 'Settings Saved');
       await loadData();
     } catch (err) {
-      const msg = err.response?.data?.error || 'Failed to update required hours.';
+      const msg = err.response?.data?.error || 'Failed to update required attendance percentage.';
       setError(msg);
       toast.error(msg, 'Update Failed');
     }
@@ -159,7 +159,7 @@ export default function CertificatesManagePage() {
     <div className="space-y-6">
       <PageHero
         badges={[
-          { label: `Target: ${data.requiredHours} Verified Hrs` },
+          { label: `Target: ${data.requiredAttendancePct}% Attendance` },
           { label: `${data.completionEligibleCount} Eligible`, tone: 'success' },
           { label: `${data.certificates.length} Issued` }
         ]}
@@ -182,14 +182,14 @@ export default function CertificatesManagePage() {
         <StatCard
           label="Completion Eligible"
           value={data.completionEligibleCount}
-          subtext={`Volunteers at ${data.requiredHours}+ verified hrs`}
+          subtext={`Volunteers at ${data.requiredAttendancePct}%+ attendance`}
           icon={Mail}
           tone="emerald"
         />
         <StatCard
-          label="Completion Threshold"
-          value={`${data.requiredHours} hrs`}
-          subtext="University NSS target hours"
+          label="Attendance Target"
+          value={`${data.requiredAttendancePct}%`}
+          subtext="Minimum attendance for completion"
           icon={Settings}
           tone="navy"
         />
@@ -252,8 +252,11 @@ export default function CertificatesManagePage() {
             </div>
           </div>
           <p className="text-xs sm:text-sm text-[#475569]">
-            Volunteers reaching <strong className="font-semibold text-[#172033]">{data.requiredHours} verified hours</strong> qualify for the
-            official completion certificate.
+            Volunteers achieving{' '}
+            <strong className="font-semibold text-[#172033]">
+              {data.requiredAttendancePct}% attendance
+            </strong>{' '}
+            across finalized events qualify for the official completion certificate.
           </p>
           <button
             type="button"
@@ -266,19 +269,19 @@ export default function CertificatesManagePage() {
 
           {isAdmin && (
             <form
-              onSubmit={handleSaveRequiredHours}
+              onSubmit={handleSaveRequiredPct}
               className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center gap-3"
             >
               <div className="flex-1 min-w-[180px]">
                 <FloatingInput
-                  id="req_hours_input"
-                  name="required_hours"
+                  id="req_pct_input"
+                  name="required_attendance_pct"
                   type="number"
                   min="1"
-                  max="1000"
-                  label="Required Completion Hours"
-                  value={reqHoursInput}
-                  onChange={(e) => setReqHoursInput(e.target.value)}
+                  max="100"
+                  label="Required Attendance (%)"
+                  value={reqPctInput}
+                  onChange={(e) => setReqPctInput(e.target.value)}
                   icon={Settings}
                   inputClassName="font-mono tabular-nums"
                 />
@@ -287,7 +290,7 @@ export default function CertificatesManagePage() {
                 type="submit"
                 className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-xs"
               >
-                Save Hours
+                Save Target %
               </button>
             </form>
           )}
@@ -439,7 +442,7 @@ export default function CertificatesManagePage() {
         description={
           confirmKind === 'event'
             ? 'Certificates will be generated for all verified attendees of the selected event.'
-            : `Completion certificates will be generated for ${data.completionEligibleCount} eligible volunteers meeting ${data.requiredHours} verified hours.`
+            : `Completion certificates will be generated for ${data.completionEligibleCount} eligible volunteers meeting ${data.requiredAttendancePct}% event attendance.`
         }
         confirmLabel="Issue Certificates"
         details={

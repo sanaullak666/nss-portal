@@ -50,7 +50,6 @@ const EMPTY_FORM = {
   start_time: '09:00',
   end_time: '12:00',
   venue: '',
-  hours_credit: '3',
   unit_number: '',
   schedule_mode: 'immediate',
   open_date: getTodayIstYmd(),
@@ -129,7 +128,6 @@ export default function EventsManagePage() {
       start_time: ev.start_time,
       end_time: ev.end_time,
       venue: ev.venue,
-      hours_credit: String(ev.hours_credit),
       unit_number: ev.unit_number || '',
       schedule_mode: hasScheduledOpen ? 'scheduled' : 'immediate',
       open_date: ev.open_date || getTodayIstYmd(),
@@ -146,7 +144,6 @@ export default function EventsManagePage() {
     try {
       const payload = {
         ...form,
-        hours_credit: parseFloat(form.hours_credit),
         unit_number: isAdmin ? form.unit_number || null : user?.unit_number,
         status:
           form.schedule_mode === 'scheduled' && !['draft', 'cancelled'].includes(form.status)
@@ -443,7 +440,7 @@ export default function EventsManagePage() {
                   <div className="flex items-center gap-1.5">
                     <Clock className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                     <span>
-                      {ev.start_time} - {ev.end_time} ({ev.hours_credit} hrs)
+                      {ev.start_time} - {ev.end_time}
                     </span>
                   </div>
                   <div className="col-span-2 flex items-center gap-1.5">
@@ -588,32 +585,16 @@ export default function EventsManagePage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <FloatingInput
-                  id="ev_venue"
-                  name="venue"
-                  type="text"
-                  label="Venue"
-                  value={form.venue}
-                  onChange={(e) => setForm({ ...form, venue: e.target.value })}
-                  icon={MapPin}
-                  required
-                />
-                <FloatingInput
-                  id="ev_hours"
-                  name="hours_credit"
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  max="100"
-                  label="Hours Credit"
-                  value={form.hours_credit}
-                  onChange={(e) => setForm({ ...form, hours_credit: e.target.value })}
-                  icon={Clock}
-                  inputClassName="tabular-nums"
-                  required
-                />
-              </div>
+              <FloatingInput
+                id="ev_venue"
+                name="venue"
+                type="text"
+                label="Venue"
+                value={form.venue}
+                onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                icon={MapPin}
+                required
+              />
 
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
                 <div>

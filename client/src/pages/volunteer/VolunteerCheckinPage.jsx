@@ -373,7 +373,7 @@ export default function VolunteerCheckinPage() {
                 <div className="min-w-0">
                   <div className="font-semibold text-[#0F172A] text-sm truncate">{a.title}</div>
                   <div className="text-xs text-[#64748B] tabular-nums">
-                    {String(a.event_date).slice(0, 10)} &middot; {a.venue} &middot; {a.hours_credit} hrs
+                    {String(a.event_date).slice(0, 10)} &middot; {a.venue}
                   </div>
                 </div>
                 {a.verified ? (
@@ -397,18 +397,17 @@ export default function VolunteerCheckinPage() {
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                 <th className="py-3 px-4">Event</th>
                 <th className="py-3 px-4">Date &amp; Venue</th>
-                <th className="py-3 px-4">Hours</th>
                 <th className="py-3 px-4">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               {attendanceHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={4}>
+                  <td colSpan={3}>
                     <EmptyState
                       icon={QrCode}
                       title="No Attendance Records Yet"
-                      description="Scan an event QR code or enter the rotating check-in code above to log hours."
+                      description="Scan an event QR code or enter the rotating check-in code above to record your attendance."
                     />
                   </td>
                 </tr>
@@ -418,9 +417,6 @@ export default function VolunteerCheckinPage() {
                     <td className="py-3 px-4 font-semibold text-[#0F172A]">{a.title}</td>
                     <td className="py-3 px-4 text-xs text-[#475569] tabular-nums">
                       {String(a.event_date).slice(0, 10)} &middot; {a.venue}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums font-semibold text-[#0F172A]">
-                      {a.hours_credit} hrs
                     </td>
                     <td className="py-3 px-4">
                       {a.verified ? (

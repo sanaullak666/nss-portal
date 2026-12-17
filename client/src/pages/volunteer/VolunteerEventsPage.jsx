@@ -259,7 +259,7 @@ export default function VolunteerEventsPage() {
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                       <span>
-                        {ev.start_time} - {ev.end_time} ({ev.hours_credit} hrs)
+                        {ev.start_time} - {ev.end_time}
                       </span>
                     </div>
                     <div className="col-span-2 flex items-center gap-1.5">
