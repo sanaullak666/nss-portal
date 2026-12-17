@@ -156,6 +156,25 @@ async function runTests() {
       `Repeated scheduled dispatch must not duplicate notifications (got ${afterList2.length} vs ${afterList.length}, stats=${JSON.stringify(dispatch2)})`
     );
 
+    // 5. Verify >48h notifications are hidden immediately and purged from DB
+    await db.query(
+      `INSERT INTO notifications (user_id, category, title, body, url, is_read, created_at)
+       VALUES (?, 'general', 'Old Notification', 'Should expire after 48h', '/', FALSE, CURRENT_TIMESTAMP - INTERVAL '49 hours')`,
+      [userId]
+    );
+    const listBeforePurge = await NotificationModel.listForUser(userId, 50);
+    assert(
+      !listBeforePurge.some((n) => n.title === 'Old Notification'),
+      'Notifications older than 48 hours must not be returned by listForUser'
+    );
+    const dispatch3 = await dispatchScheduledNotifications();
+    assert(dispatch3.expiredCleared >= 1, 'dispatchScheduledNotifications must purge >48h notifications');
+    const [remainingOld] = await db.query(
+      `SELECT id FROM notifications WHERE user_id = ? AND title = 'Old Notification'`,
+      [userId]
+    );
+    assert.strictEqual(remainingOld.length, 0, 'Expired >48h notification row must be deleted from DB');
+
     await NotificationModel.deleteSubscriptionByEndpoint(userId, endpoint);
     console.log('ALL PUSH NOTIFICATION TESTS PASSED SUCCESSFULLY!');
   } finally {

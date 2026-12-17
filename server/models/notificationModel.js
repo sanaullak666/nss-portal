@@ -97,6 +97,7 @@ class NotificationModel {
       `SELECT id, category, title, body, url, is_read, created_at
        FROM notifications
        WHERE user_id = ?
+         AND created_at >= CURRENT_TIMESTAMP - INTERVAL '48 hours'
        ORDER BY created_at DESC, id DESC
        LIMIT ?`,
       [userId, safeLimit]
@@ -106,10 +107,24 @@ class NotificationModel {
 
   static async getUnreadCount(userId) {
     const [rows] = await db.query(
-      'SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = ? AND is_read = FALSE',
+      `SELECT COUNT(*)::int AS count
+       FROM notifications
+       WHERE user_id = ?
+         AND is_read = FALSE
+         AND created_at >= CURRENT_TIMESTAMP - INTERVAL '48 hours'`,
       [userId]
     );
     return rows[0]?.count || 0;
+  }
+
+  static async purgeExpiredNotifications(maxAgeHours = 48) {
+    const safeHours = Math.max(1, Math.min(Number(maxAgeHours) || 48, 24 * 30));
+    const result = await db.pool.query(
+      `DELETE FROM notifications
+       WHERE created_at < CURRENT_TIMESTAMP - ($1::int * INTERVAL '1 hour')`,
+      [safeHours]
+    );
+    return result.rowCount || 0;
   }
 
   static async markRead(userId, id) {

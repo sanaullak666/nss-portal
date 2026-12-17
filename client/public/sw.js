@@ -1,6 +1,21 @@
 const CACHE_PREFIX = 'nss-pu-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const OFFLINE_URL = '/offline.html';
+const MAX_NOTIFICATION_AGE_MS = 48 * 60 * 60 * 1000;
+
+async function closeExpiredSwNotifications() {
+  if (!self.registration || typeof self.registration.getNotifications !== 'function') return;
+  try {
+    const list = await self.registration.getNotifications();
+    const cutoff = Date.now() - MAX_NOTIFICATION_AGE_MS;
+    for (const notif of list) {
+      const ts = Number(notif?.data?.createdAt || notif?.timestamp || 0);
+      if (ts > 0 && ts < cutoff) {
+        notif.close();
+      }
+    }
+  } catch (e) {}
+}
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
@@ -31,6 +46,7 @@ self.addEventListener('activate', (event) => {
             .map((key) => caches.delete(key))
         )
       )
+      .then(() => closeExpiredSwNotifications())
       .then(() => self.clients.claim())
   );
 });
@@ -94,19 +110,24 @@ self.addEventListener('push', (event) => {
     data = { title: 'NSS PU Portal', body: event.data ? event.data.text() : '' };
   }
 
+  const createdAt = Number(data.timestamp || Date.now());
   const title = data.title || 'NSS PU Notification';
   const options = {
     body: data.body || 'You have a new update in Pondicherry University NSS Portal.',
     icon: data.icon || '/pwa-icons/nss-pu-192.png',
     badge: data.badge || '/pwa-icons/nss-pu-192.png',
     tag: data.tag || `nss-pu-${Date.now()}`,
+    timestamp: createdAt,
     renotify: true,
     data: {
-      url: data.url || '/'
+      url: data.url || '/',
+      createdAt
     }
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    closeExpiredSwNotifications().then(() => self.registration.showNotification(title, options))
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {

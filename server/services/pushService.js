@@ -138,6 +138,13 @@ async function dispatchScheduledNotifications() {
   let eventsOpened = 0;
   let eventsLive = 0;
   let odOpened = 0;
+  let expiredCleared = 0;
+
+  try {
+    expiredCleared = await NotificationModel.purgeExpiredNotifications(48);
+  } catch (err) {
+    console.error('[PURGE EXPIRED NOTIFICATIONS ERROR]', err.message);
+  }
 
   try {
     await EventModel.syncScheduledStatuses();
@@ -257,7 +264,7 @@ async function dispatchScheduledNotifications() {
     console.error('[NOTIFY OPEN OD WINDOWS ERROR]', err.message);
   }
 
-  return { eventsOpened, eventsLive, odOpened };
+  return { eventsOpened, eventsLive, odOpened, expiredCleared };
 }
 
 module.exports = {
