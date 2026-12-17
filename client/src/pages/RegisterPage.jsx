@@ -293,30 +293,30 @@ export default function RegisterPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-7">
-      {/* Split Institutional Hero Banner */}
-      <div className="rounded-2xl bg-[#091442] text-white p-6 sm:p-8 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.16)] border border-white/10">
+      {/* V14 Editorial Crimson Hero Banner */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] text-white p-6 sm:p-8 shadow-[0_14px_34px_-6px_rgba(153,27,27,0.35)] border border-white/10">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2.5 bg-white px-2.5 py-1.5 rounded-xl">
+            <div className="inline-flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-full shadow-xs">
               <img
                 src="/images/pondilogo.png"
                 alt="Pondicherry University Logo"
-                className="h-8 w-auto object-contain"
+                className="h-7 w-auto object-contain"
               />
               <img
                 src="/images/40yearslogo.jpg"
                 alt="40 Years Celebration Logo"
-                className="h-8 w-auto object-contain rounded"
+                className="h-7 w-auto object-contain rounded"
               />
               <img
                 src="/images/nsslogo.jpg"
                 alt="NSS Logo"
-                className="h-8 w-8 object-contain rounded-full"
+                className="h-7 w-7 object-contain rounded-full"
               />
             </div>
 
             <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/15 text-slate-100 text-[11px] font-semibold tracking-wide uppercase">
+              <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-semibold tracking-wide uppercase">
                 National Service Scheme &middot; Pondicherry University Wing
               </span>
             </div>
@@ -325,25 +325,25 @@ export default function RegisterPage() {
               NSS Volunteer Registration {new Date().getFullYear()}
             </h1>
 
-            <p className="text-slate-300 text-sm leading-relaxed">
+            <p className="text-white/85 text-sm leading-relaxed">
               Not Me, But You &mdash; Apply to join Pondicherry University&apos;s campus community
               service wing. Your department automatically maps to its assigned NSS Unit.
             </p>
           </div>
 
-          <div className="w-full lg:w-[340px] shrink-0 rounded-xl bg-white/[0.08] border border-white/15 p-5 space-y-3">
+          <div className="w-full lg:w-[340px] shrink-0 rounded-2xl bg-white/12 border border-white/20 p-5 space-y-3">
             <div className="text-sm font-semibold text-white">Enrollment Highlights</div>
-            <div className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+            <div className="space-y-2.5 text-xs sm:text-sm text-white/90">
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/15 text-white shrink-0">01</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">01</span>
                 <span>Automatic Unit assignment by Department</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/15 text-white shrink-0">02</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">02</span>
                 <span>Instant printable PDF Registration Slip</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/15 text-white shrink-0">03</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">03</span>
                 <span>Track selection &amp; portal access anytime</span>
               </div>
             </div>
@@ -974,7 +974,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[52px] flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white font-semibold text-sm transition-colors duration-150 cursor-pointer shadow-xs"
+                  className="w-full min-h-[52px] flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white font-semibold text-sm transition-colors duration-150 cursor-pointer shadow-sm"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />

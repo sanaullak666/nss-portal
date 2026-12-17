@@ -36,6 +36,7 @@ import ModernSelect from '../../components/ui/ModernSelect';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
 const WINDOW_STATUS_STYLES = {
@@ -649,7 +650,7 @@ export default function AdminOdPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
           >
             <Plus className="w-4 h-4" strokeWidth={1.75} /> Create OD Application Window
           </button>
@@ -658,16 +659,48 @@ export default function AdminOdPage() {
 
       <AlertBanner type="error">{error}</AlertBanner>
 
+      {/* V14 Bento Summary Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="OD Windows"
+          value={summary.totalWindows}
+          subtext={`${summary.openWindows} live · ${summary.scheduledWindows} scheduled`}
+          icon={CalendarDays}
+          accent="crimson"
+        />
+        <StatCard
+          label="Pending Review"
+          value={summary.pendingApplications}
+          subtext="Awaiting admin decision"
+          icon={Clock}
+          tone="amber"
+        />
+        <StatCard
+          label="Approved ODs"
+          value={summary.approvedApplications}
+          subtext="Verified present grants"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
+        <StatCard
+          label="Total Applications"
+          value={summary.totalApplications}
+          subtext={`${summary.rejectedApplications} rejected`}
+          icon={ClipboardCheck}
+          tone="navy"
+        />
+      </div>
+
       {/* Tabs */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-[#F1F5F9]">
           <button
             type="button"
             onClick={() => setActiveTab('windows')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer transition-all ${
               activeTab === 'windows'
-                ? 'bg-[#991B1B] text-white'
-                : 'text-[#475569] hover:bg-[#F8FAFC]'
+                ? 'bg-[#172033] text-white shadow-xs'
+                : 'text-[#475569] hover:text-[#172033]'
             }`}
           >
             <CalendarDays className="w-4 h-4" strokeWidth={1.6} />
@@ -676,10 +709,10 @@ export default function AdminOdPage() {
           <button
             type="button"
             onClick={() => setActiveTab('applications')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer transition-all ${
               activeTab === 'applications'
-                ? 'bg-[#991B1B] text-white'
-                : 'text-[#475569] hover:bg-[#F8FAFC]'
+                ? 'bg-[#172033] text-white shadow-xs'
+                : 'text-[#475569] hover:text-[#172033]'
             }`}
           >
             <ClipboardCheck className="w-4 h-4" strokeWidth={1.6} />
@@ -692,7 +725,7 @@ export default function AdminOdPage() {
             <button
               type="button"
               onClick={openCreateAppModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} /> Add OD Application
             </button>
@@ -700,9 +733,9 @@ export default function AdminOdPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF2F2] hover:bg-red-100 text-[#991B1B] border border-[#FECACA] text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FEF2F2] hover:bg-red-100 text-[#991B1B] border border-[#FECACA] text-xs font-semibold cursor-pointer transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> Create OD Application Window
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> New Window
           </button>
         </div>
       </div>
@@ -801,7 +834,7 @@ export default function AdminOdPage() {
                         setAppFilters((prev) => ({ ...prev, eventId: String(win.event_id) }));
                         setActiveTab('applications');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer transition-colors"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" /> View Applications ({win.total_applications})
                     </button>

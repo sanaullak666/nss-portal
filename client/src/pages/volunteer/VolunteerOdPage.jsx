@@ -16,6 +16,7 @@ import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
 const APP_STATUS_STYLES = {
@@ -99,6 +100,31 @@ export default function VolunteerOdPage() {
 
       <AlertBanner type="error">{error}</AlertBanner>
 
+      {/* V14 Bento OD Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Open Eligible Windows"
+          value={eligibleOpenWindows.length}
+          subtext="Verified present & ready to apply"
+          icon={FileCheck2}
+          accent="crimson"
+        />
+        <StatCard
+          label="Pending Review"
+          value={myApplications.filter((a) => a.application?.status === 'pending').length}
+          subtext="Awaiting admin approval"
+          icon={Clock}
+          tone="amber"
+        />
+        <StatCard
+          label="Approved ODs"
+          value={myApplications.filter((a) => a.application?.status === 'approved').length}
+          subtext="Official On-Duty clearances"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
+      </div>
+
       {/* Open Eligible Events Section */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
@@ -166,7 +192,7 @@ export default function VolunteerOdPage() {
                     <button
                       type="button"
                       onClick={() => openApplyModal(item)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs"
                     >
                       <Send className="w-4 h-4" /> Apply for OD
                     </button>

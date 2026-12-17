@@ -19,6 +19,7 @@ import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
@@ -269,6 +270,31 @@ export default function CoordinatorsPage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
+      {/* V14 Bento Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Total Unit Leaders"
+          value={coordinators.length}
+          subtext="Configured NSS unit accounts"
+          icon={UserPlus}
+          accent="crimson"
+        />
+        <StatCard
+          label="Active Accounts"
+          value={coordinators.filter((c) => c.status === 'active').length}
+          subtext="Authorized for attendance & events"
+          icon={Power}
+          tone="emerald"
+        />
+        <StatCard
+          label="Disabled Accounts"
+          value={coordinators.filter((c) => c.status !== 'active').length}
+          subtext="Suspended login access"
+          icon={KeyRound}
+          tone="amber"
+        />
+      </div>
+
       {/* Create Unit Leader Form */}
       <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6">
         <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
@@ -320,7 +346,7 @@ export default function CoordinatorsPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[50px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors duration-150 shadow-xs"
+              className="min-h-[50px] inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors duration-150 shadow-sm"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {submitting ? 'Adding...' : 'Create'}

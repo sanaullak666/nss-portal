@@ -126,8 +126,8 @@ export default function AnnouncementsPage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-        <h2 className="text-base font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
-          <Megaphone className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Compose Announcement
+        <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
+          <Megaphone className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Compose Announcement
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
@@ -183,7 +183,7 @@ export default function AnnouncementsPage() {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
             >
               <Send className="w-4 h-4" strokeWidth={1.5} />
               {sending ? 'Sending...' : 'Publish Announcement'}
@@ -223,7 +223,7 @@ export default function AnnouncementsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-semibold text-[#0F172A]">{a.title}</div>
                   <div className="flex items-center gap-2 text-xs tabular-nums">
-                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium">
+                    <span className="px-3 py-0.5 rounded-full bg-[#F1F5F9] text-[#172033] font-mono font-semibold">
                       {a.unit_number || 'All Units'}
                     </span>
                     <span className="text-emerald-700 font-semibold">Sent: {a.sent_count}</span>

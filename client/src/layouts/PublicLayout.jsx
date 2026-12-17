@@ -6,26 +6,32 @@ import { PwaHeaderInstallButton, PwaOfflineNotice } from '../components/pwa/PwaI
 export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navLinkClass = ({ isActive }) =>
-    `inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+  const pillNavClass = ({ isActive }) =>
+    `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ${
       isActive
-        ? 'bg-[#EEF2FF] text-[#0F1F5C]'
-        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+        ? 'bg-[#172033] text-white shadow-[0_2px_8px_rgba(23,32,51,0.18)]'
+        : 'text-[#64748B] hover:text-[#172033] hover:bg-white/80'
+    }`;
+
+  const mobileNavClass = ({ isActive }) =>
+    `inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
+      isActive
+        ? 'bg-[#172033] text-white'
+        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#172033]'
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#0F172A]">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0]">
+    <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#172033]">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
         <PwaOfflineNotice />
-        <div className="h-[3px] w-full bg-[#0F1F5C]" />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-3 min-w-0">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-3">
+            <Link to="/" className="flex items-center gap-2.5 min-w-0">
               <div className="flex items-center gap-1.5 shrink-0">
                 <img
                   src="/images/pondilogo.png"
                   alt="Pondicherry University"
-                  className="h-8 w-auto object-contain rounded-md border border-[#E2E8F0] p-0.5 bg-white"
+                  className="h-8 w-auto object-contain rounded-lg border border-[#E2E8F0] p-0.5 bg-white"
                 />
                 <img
                   src="/images/nsslogo.jpg"
@@ -34,48 +40,54 @@ export default function PublicLayout() {
                 />
               </div>
               <div className="min-w-0">
-                <div className="text-sm sm:text-base font-semibold tracking-tight leading-tight text-[#0F172A] truncate">
+                <div className="text-sm font-bold tracking-tight leading-tight text-[#172033] truncate">
                   Pondicherry University NSS
                 </div>
-                <div className="text-xs text-[#64748B] truncate">
+                <div className="text-[11px] text-[#64748B] truncate">
                   Volunteer Management System &middot; Not Me, But You
                 </div>
               </div>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1.5">
-              <NavLink to="/" end className={navLinkClass}>
-                <Home className="w-4 h-4" strokeWidth={1.5} />
+            <nav
+              aria-label="Public navigation"
+              className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]/90"
+            >
+              <NavLink to="/" end className={pillNavClass}>
+                <Home className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Home
               </NavLink>
-              <NavLink to="/register" className={navLinkClass}>
-                <FileText className="w-4 h-4" strokeWidth={1.5} />
+              <NavLink to="/register" className={pillNavClass}>
+                <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Register
               </NavLink>
-              <NavLink to="/track-registration" className={navLinkClass}>
-                <Search className="w-4 h-4" strokeWidth={1.5} />
+              <NavLink to="/track-registration" className={pillNavClass}>
+                <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Track Status
               </NavLink>
+            </nav>
+
+            <div className="hidden md:flex items-center gap-2 shrink-0">
               <PwaHeaderInstallButton />
               <NavLink
                 to="/login"
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                  `inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-colors duration-150 ${
                     isActive
-                      ? 'bg-[#091442] text-white'
-                      : 'bg-[#0F1F5C] text-white hover:bg-[#172E7C]'
+                      ? 'bg-[#991B1B] text-white'
+                      : 'bg-[#172033] text-white hover:bg-[#091442]'
                   }`
                 }
               >
-                <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Portal Login
               </NavLink>
-            </nav>
+            </div>
 
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="md:hidden p-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
+              className="md:hidden p-2 rounded-xl text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
               aria-label="Toggle navigation"
             >
               {mobileOpen ? <X className="w-5 h-5" strokeWidth={1.5} /> : <Menu className="w-5 h-5" strokeWidth={1.5} />}
@@ -84,32 +96,32 @@ export default function PublicLayout() {
 
           {mobileOpen && (
             <div className="md:hidden pb-4 pt-2 border-t border-[#E2E8F0] flex flex-col gap-1">
-              <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              <NavLink to="/" end className={mobileNavClass} onClick={() => setMobileOpen(false)}>
                 <Home className="w-4 h-4" strokeWidth={1.5} />
                 Home
               </NavLink>
-              <NavLink to="/register" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              <NavLink to="/register" className={mobileNavClass} onClick={() => setMobileOpen(false)}>
                 <FileText className="w-4 h-4" strokeWidth={1.5} />
                 Register
               </NavLink>
               <NavLink
                 to="/track-registration"
-                className={navLinkClass}
+                className={mobileNavClass}
                 onClick={() => setMobileOpen(false)}
               >
                 <Search className="w-4 h-4" strokeWidth={1.5} />
                 Track Status
               </NavLink>
-              <NavLink
-                to="/login"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium bg-[#0F1F5C] text-white hover:bg-[#172E7C] transition-colors duration-150"
-                onClick={() => setMobileOpen(false)}
-              >
-                <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                Portal Login
-              </NavLink>
-              <div className="pt-1">
+              <div className="pt-2 flex flex-col gap-2">
                 <PwaHeaderInstallButton />
+                <NavLink
+                  to="/login"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#172033] text-white text-sm font-semibold"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                  Portal Login
+                </NavLink>
               </div>
             </div>
           )}
@@ -120,15 +132,12 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="bg-white text-[#475565] border-t border-[#E2E8F0] py-6 mt-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
-          <div className="text-center sm:text-left">
-            <span className="font-medium text-[#0F172A]">National Service Scheme (NSS)</span> &middot;
-            Pondicherry University, Kalapet, Puducherry 605014
+      <footer className="bg-white border-t border-[#E2E8F0] py-6 px-4 text-center text-xs text-[#64748B]">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div>
+            &copy; {new Date().getFullYear()} National Service Scheme (NSS), Pondicherry University, Kalapet, Puducherry - 605014.
           </div>
-          <div className="text-[#64748B]">
-            &copy; {new Date().getFullYear()} Pondicherry University NSS Wing
-          </div>
+          <div className="text-[#475569] font-medium">All Rights Reserved &middot; PU NSS Portal</div>
         </div>
       </footer>
     </div>

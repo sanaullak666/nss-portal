@@ -109,7 +109,7 @@ export default function VolunteerProfilePage() {
         actions={
           <Link
             to="/change-password"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold transition-colors duration-150"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs sm:text-sm font-semibold transition-colors duration-150 shadow-xs"
           >
             <KeyRound className="w-4 h-4" strokeWidth={1.5} /> Change Password
           </Link>
@@ -120,19 +120,42 @@ export default function VolunteerProfilePage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       {profile && (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-          <h2 className="text-base font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
-            <UserCircle className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Official Enrollment Record
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4">
-            <div><span className="text-[#64748B]">Full Name:</span> <strong className="font-semibold text-[#0F172A]">{profile.name}</strong></div>
-            <div><span className="text-[#64748B]">Registration ID:</span> <span className="font-mono text-xs font-semibold text-[#C81E2B]">{profile.reg_code}</span></div>
-            <div><span className="text-[#64748B]">Email:</span> <span className="font-medium text-[#0F172A]">{profile.email}</span></div>
-            <div><span className="text-[#64748B]">Univ Reg No:</span> <span className="font-mono text-xs font-semibold text-[#0F172A]">{profile.univ_reg_no}</span></div>
-            <div><span className="text-[#64748B]">NSS Unit:</span> <span className="font-mono text-xs font-semibold text-[#0F1F5C]">{profile.unit_number}</span></div>
-            <div><span className="text-[#64748B]">Department:</span> <span className="font-medium text-[#0F172A]">{profile.department}</span></div>
-            <div><span className="text-[#64748B]">Course &amp; Year:</span> <span className="font-medium text-[#0F172A]">{profile.course} ({profile.year_of_study})</span></div>
-            <div><span className="text-[#64748B]">Aadhaar (Masked):</span> <span className="font-mono text-xs font-semibold text-[#0F172A]">{profile.aadhaar_masked}</span></div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white p-6 shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
+                  Pondicherry University NSS
+                </div>
+                <h2 className="text-lg sm:text-xl font-bold text-white mt-1">{profile.name}</h2>
+                <p className="text-xs text-white/85 mt-0.5">{profile.department}</p>
+              </div>
+              <span className="shrink-0 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-mono font-semibold text-white">
+                {profile.unit_number}
+              </span>
+            </div>
+            <div className="pt-3 border-t border-white/20 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <span className="text-white/75 block">Volunteer ID</span>
+                <span className="font-mono font-bold text-sm text-white">{profile.reg_code}</span>
+              </div>
+              <div className="text-right">
+                <span className="text-white/75 block">Univ Reg No</span>
+                <span className="font-mono font-semibold text-white">{profile.univ_reg_no}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] p-6">
+            <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
+              <UserCircle className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Official Enrollment Record
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4">
+              <div><span className="text-[#64748B]">Email:</span> <span className="font-medium text-[#172033] break-all">{profile.email}</span></div>
+              <div><span className="text-[#64748B]">Course &amp; Year:</span> <span className="font-medium text-[#172033]">{profile.course} ({profile.year_of_study})</span></div>
+              <div><span className="text-[#64748B]">NSS Unit:</span> <span className="font-mono text-xs font-semibold text-[#991B1B]">{profile.unit_number}</span></div>
+              <div><span className="text-[#64748B]">Aadhaar (Masked):</span> <span className="font-mono text-xs font-semibold text-[#172033]">{profile.aadhaar_masked}</span></div>
+            </div>
           </div>
         </div>
       )}
@@ -262,7 +285,7 @@ export default function VolunteerProfilePage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
+          className="inline-flex items-center gap-2 min-h-[48px] px-6 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
         >
           {saving ? (
             <Loader2 className="w-4 h-4 animate-spin" />

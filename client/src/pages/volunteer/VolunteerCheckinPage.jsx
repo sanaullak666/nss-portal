@@ -221,7 +221,7 @@ export default function VolunteerCheckinPage() {
           <button
             type="button"
             onClick={() => loadData()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
           >
             <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Live Events
           </button>
@@ -241,7 +241,7 @@ export default function VolunteerCheckinPage() {
           </div>
           <Link
             to="/volunteer/events"
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold shrink-0 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold shrink-0 transition-colors"
           >
             <CalendarDays className="w-4 h-4" /> Browse Open Events
           </Link>
@@ -276,7 +276,7 @@ export default function VolunteerCheckinPage() {
                 type="button"
                 onClick={startScanner}
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 <Camera className="w-4 h-4" strokeWidth={1.5} /> Start Camera Scanner
               </button>
@@ -284,7 +284,7 @@ export default function VolunteerCheckinPage() {
               <button
                 type="button"
                 onClick={stopScanner}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 <CameraOff className="w-4 h-4" strokeWidth={1.5} /> Stop Scanner
               </button>
@@ -293,7 +293,7 @@ export default function VolunteerCheckinPage() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white disabled:opacity-50 text-[#0F172A] text-sm font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white disabled:opacity-50 text-[#172033] text-sm font-semibold cursor-pointer transition-colors duration-150"
             >
               <ImageUp className="w-4 h-4 text-[#475569]" strokeWidth={1.5} /> Upload QR Image
             </button>
@@ -345,7 +345,7 @@ export default function VolunteerCheckinPage() {
             <button
               type="submit"
               disabled={loading || liveEvents.length === 0}
-              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
+              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? 'Checking in...' : 'Submit Check-in'}

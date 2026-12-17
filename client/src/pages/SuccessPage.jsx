@@ -119,7 +119,7 @@ export default function SuccessPage() {
           {canDownloadPdf ? (
             <a
               href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}
-              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white font-semibold text-sm transition-colors duration-150"
+              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white font-semibold text-sm transition-colors duration-150 shadow-sm"
             >
               <Download className="w-4 h-4" strokeWidth={1.5} />
               Download / Print Application Form Receipt (PDF)
@@ -127,7 +127,7 @@ export default function SuccessPage() {
           ) : (
             <Link
               to="/track-registration"
-              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white font-semibold text-sm transition-colors duration-150"
+              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white font-semibold text-sm transition-colors duration-150 shadow-sm"
             >
               <Search className="w-4 h-4" strokeWidth={1.5} />
               Verify on Track Page to Download PDF Receipt
@@ -138,7 +138,7 @@ export default function SuccessPage() {
             href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full max-w-md inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white font-semibold text-sm transition-colors duration-150"
+            className="w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#15803D] hover:bg-emerald-800 text-white font-semibold text-sm transition-colors duration-150 shadow-sm"
           >
             Join Selection WhatsApp Group <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
           </a>
@@ -147,13 +147,13 @@ export default function SuccessPage() {
         <div className="flex items-center justify-center gap-3 flex-wrap">
           <Link
             to="/track-registration"
-            className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-sm font-semibold text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
+            className="px-5 py-2 rounded-full border border-[#E2E8F0] text-sm font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors duration-150"
           >
             Track Status
           </Link>
           <Link
             to="/"
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-[#0F1F5C] hover:bg-[#EEF2FF] transition-colors duration-150"
+            className="px-5 py-2 rounded-full text-sm font-semibold text-[#991B1B] hover:bg-red-50 transition-colors duration-150"
           >
             Back to Home
           </Link>

@@ -94,7 +94,7 @@ export default function VerifyCertificatePage() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold transition-colors duration-150 shadow-sm"
           >
             <Home className="w-4 h-4" strokeWidth={1.5} /> PU NSS Home
           </Link>

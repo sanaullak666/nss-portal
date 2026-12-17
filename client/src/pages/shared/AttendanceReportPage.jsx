@@ -206,7 +206,7 @@ function VolunteerAttendanceReportView() {
           value={attReport.totalEvents}
           subtext="Finalized eligible events"
           icon={CalendarDays}
-          tone="navy"
+          accent="crimson"
         />
         <StatCard
           label="Events Attended"

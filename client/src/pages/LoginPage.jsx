@@ -100,25 +100,25 @@ export default function LoginPage() {
 
       <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] overflow-hidden grid grid-cols-1 md:grid-cols-[5fr_6fr]">
         {/* Left Institutional Brand Side */}
-        <div className="bg-[#091442] p-7 sm:p-8 text-white flex flex-col justify-between gap-8">
+        <div className="bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] p-7 sm:p-8 text-white flex flex-col justify-between gap-8">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2.5 bg-white px-2.5 py-1.5 rounded-xl">
-              <img src="/images/pondilogo.png" alt="PU" className="h-8 w-auto object-contain" />
-              <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-8 w-auto rounded object-contain" />
-              <img src="/images/nsslogo.jpg" alt="NSS" className="h-8 w-8 rounded-full object-contain" />
+            <div className="inline-flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-full shadow-xs">
+              <img src="/images/pondilogo.png" alt="PU" className="h-7 w-auto object-contain" />
+              <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-7 w-auto rounded object-contain" />
+              <img src="/images/nsslogo.jpg" alt="NSS" className="h-7 w-7 rounded-full object-contain" />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               {otpStep ? 'Two-Factor Email Verification' : 'NSS PU Portal'}
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-white/85 leading-relaxed">
               {otpStep
                 ? `Verification OTP sent to ${emailHint || 'your registered email'}`
                 : 'Unified sign-in for Pondicherry University NSS Volunteers, Unit Leaders, and Administrators.'}
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 self-start px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-xs font-medium text-slate-100">
-            <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" strokeWidth={1.5} />
+          <div className="inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-full bg-white/15 border border-white/25 text-xs font-medium text-white">
+            <ShieldCheck className="w-4 h-4 text-emerald-200 shrink-0" strokeWidth={1.6} />
             Protected by Secure Role Access &amp; Email OTP
           </div>
         </div>
@@ -169,7 +169,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Signing in...' : 'Sign In to NSS PU'}
@@ -206,7 +206,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
+                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Verifying...' : 'Verify OTP & Sign In'}

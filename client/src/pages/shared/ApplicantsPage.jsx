@@ -710,17 +710,17 @@ export default function ApplicantsPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} /> Add Applicant
             </button>
             <button
               type="button"
               onClick={togglePortalStatus}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors duration-150 ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold border cursor-pointer transition-colors duration-150 shadow-xs ${
                 acceptingRegistrations
-                  ? 'bg-emerald-500/20 text-emerald-100 border-emerald-400/35 hover:bg-emerald-500/30'
-                  : 'bg-[#C81E2B]/25 text-red-100 border-red-400/35 hover:bg-[#C81E2B]/35'
+                  ? 'bg-emerald-50 text-[#15803D] border-emerald-200 hover:bg-emerald-100/70'
+                  : 'bg-red-50 text-[#991B1B] border-red-200 hover:bg-red-100/70'
               }`}
             >
               {acceptingRegistrations ? (
@@ -741,7 +741,7 @@ export default function ApplicantsPage() {
           value={stats.totalActive}
           subtext="Pending selection decision"
           icon={ClipboardList}
-          tone="navy"
+          accent="crimson"
         />
         <StatCard
           label="Selected Volunteers"
@@ -755,7 +755,7 @@ export default function ApplicantsPage() {
           value={stats.totalRejected}
           subtext="Not shortlisted this cycle"
           icon={XCircle}
-          tone="crimson"
+          tone="navy"
         />
       </div>
 

@@ -98,14 +98,16 @@ export default function VolunteerCertificatesPage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
-      {/* Completion Progress */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
+      {/* V14 Featured Crimson Completion Progress Card */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white p-6 shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#64748B]">Completion Progress</div>
-            <div className="text-xl font-bold tabular-nums text-[#0F1F5C] mt-0.5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-white/80">
+              NSS Completion Progress
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold tabular-nums text-white mt-1">
               {data.totalHours} / {data.requiredHours} Hours{' '}
-              <span className="text-sm font-mono text-[#64748B]">({progressPct}%)</span>
+              <span className="text-sm sm:text-base font-mono text-white/85">({progressPct}%)</span>
             </div>
           </div>
           {data.completionEligible && (
@@ -113,18 +115,16 @@ export default function VolunteerCertificatesPage() {
               type="button"
               disabled={claimingCompletion}
               onClick={claimCompletionCert}
-              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-5 min-h-[42px] rounded-full bg-white hover:bg-slate-100 disabled:opacity-60 text-[#991B1B] text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
             >
               {claimingCompletion && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {claimingCompletion ? 'Generating...' : 'Generate Completion Certificate'}
             </button>
           )}
         </div>
-        <div className="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">
+        <div className="w-full h-3 rounded-full bg-white/25 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-[width] duration-300 ${
-              progressPct >= 100 ? 'bg-[#16A34A]' : 'bg-[#0F1F5C]'
-            }`}
+            className="h-full rounded-full bg-white transition-[width] duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -152,7 +152,7 @@ export default function VolunteerCertificatesPage() {
                   type="button"
                   disabled={claimingEventId === ev.id}
                   onClick={() => claimEventCert(ev.id)}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors duration-150"
                 >
                   {claimingEventId === ev.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {claimingEventId === ev.id ? 'Generating...' : 'Generate'}
@@ -203,13 +203,13 @@ export default function VolunteerCertificatesPage() {
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/verify/${cert.verification_code}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] transition-colors duration-150"
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors duration-150"
                   >
                     Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </Link>
                   <a
                     href={`/api/certificates/${cert.id}/download`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#C81E2B] hover:bg-[#991B1B] text-white text-xs font-semibold transition-colors duration-150"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors duration-150"
                   >
                     <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Download PDF
                   </a>

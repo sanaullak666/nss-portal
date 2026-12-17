@@ -59,17 +59,17 @@ export default function ChangePasswordPage() {
   return (
     <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center px-4 py-10">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] overflow-hidden">
-        <div className="bg-[#091442] px-6 py-5 text-white flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] px-6 py-5 text-white flex items-center justify-between gap-3">
           <div>
-            <span className="inline-block font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-slate-200 mb-1.5">
+            <span className="inline-block font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
               Account Security
             </span>
             <h1 className="text-lg font-bold text-white">
               {user?.mustChangePassword ? 'Password Change Required' : 'Change Password'}
             </h1>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-            <KeyRound className="w-5 h-5 text-white" strokeWidth={1.5} />
+          <div className="w-10 h-10 rounded-full bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <KeyRound className="w-5 h-5 text-white" strokeWidth={1.6} />
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export default function ChangePasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
+              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? 'Updating...' : 'Update Password'}

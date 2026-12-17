@@ -470,15 +470,15 @@ export default function AttendanceReportSection({
           />
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white p-4 shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Events Conducted</span>
-            <CalendarDays className="w-4 h-4 text-[#2563EB] shrink-0" />
+            <span className="text-xs font-semibold text-white/85">Events Conducted</span>
+            <CalendarDays className="w-4 h-4 text-white/85 shrink-0" />
           </div>
-          <div className="text-2xl font-bold tabular-nums text-[#172033] mt-1.5">
+          <div className="text-2xl font-bold tabular-nums text-white mt-1.5">
             {summary.totalEventsConducted}
           </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
+          <div className="text-[11px] text-white/80 mt-0.5 tabular-nums">
             {summary.totalVolunteers} volunteer{summary.totalVolunteers === 1 ? '' : 's'}
           </div>
         </div>
@@ -541,7 +541,7 @@ export default function AttendanceReportSection({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] cursor-pointer shrink-0 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] cursor-pointer shrink-0 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
             </button>
@@ -825,14 +825,14 @@ export default function AttendanceReportSection({
       {/* VOLUNTEER-WISE & EVENT-WISE TABLES */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-[#F1F5F9]">
             <button
               type="button"
               onClick={() => setActiveReportTab('volunteers')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition-all ${
                 activeReportTab === 'volunteers'
-                  ? 'bg-[#991B1B] text-white'
-                  : 'bg-[#F8FAFC] text-[#475569] hover:text-[#172033]'
+                  ? 'bg-[#172033] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#172033]'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -841,10 +841,10 @@ export default function AttendanceReportSection({
             <button
               type="button"
               onClick={() => setActiveReportTab('events')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition-all ${
                 activeReportTab === 'events'
-                  ? 'bg-[#991B1B] text-white'
-                  : 'bg-[#F8FAFC] text-[#475569] hover:text-[#172033]'
+                  ? 'bg-[#172033] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#172033]'
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5" />
@@ -905,7 +905,7 @@ export default function AttendanceReportSection({
                   ? sortedVolunteerReports.length === 0
                   : sortedEventReports.length === 0
               }
-              className="inline-flex items-center gap-1.5 h-[42px] px-3.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 h-[42px] px-4 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>

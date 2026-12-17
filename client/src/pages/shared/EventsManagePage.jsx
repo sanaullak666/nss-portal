@@ -28,6 +28,7 @@ import ModernSelect from '../../components/ui/ModernSelect';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
@@ -280,7 +281,7 @@ export default function EventsManagePage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold cursor-pointer transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
           >
             <Plus className="w-4 h-4" strokeWidth={1.5} /> Create Event
           </button>
@@ -290,15 +291,47 @@ export default function EventsManagePage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* V14 Bento Event Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Total Events"
+          value={events.length}
+          subtext="All unit & university events"
+          icon={CalendarDays}
+          accent="crimson"
+        />
+        <StatCard
+          label="Open / Live Now"
+          value={events.filter((e) => e.status === 'open' || e.status === 'live').length}
+          subtext="Accepting signups or QR check-ins"
+          icon={QrCode}
+          tone="emerald"
+        />
+        <StatCard
+          label="Scheduled"
+          value={events.filter((e) => e.status === 'scheduled').length}
+          subtext="Auto-opens at set IST time"
+          icon={Clock}
+          tone="blue"
+        />
+        <StatCard
+          label="Completed / Closed"
+          value={events.filter((e) => e.status === 'closed').length}
+          subtext="Finalized event records"
+          icon={Users}
+          tone="navy"
+        />
+      </div>
+
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#F1F5F9]">
           <button
             type="button"
             onClick={() => setStatusFilter('')}
-            className={`px-3 min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 min-h-[34px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
               statusFilter === ''
-                ? 'bg-[#0F1F5C] text-white'
-                : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
+                ? 'bg-[#172033] text-white shadow-xs'
+                : 'text-[#475569] hover:text-[#172033]'
             }`}
           >
             All Statuses
@@ -308,10 +341,10 @@ export default function EventsManagePage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 min-h-[36px] rounded-xl text-xs font-semibold capitalize transition-colors cursor-pointer ${
+              className={`px-3.5 min-h-[34px] rounded-full text-xs font-semibold capitalize transition-all cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#0F1F5C] text-white'
-                  : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
+                  ? 'bg-[#172033] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#172033]'
               }`}
             >
               {st}
@@ -457,7 +490,7 @@ export default function EventsManagePage() {
                     </button>
                     <Link
                       to={`${rolePrefix}/events/${ev.id}/live`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold transition-colors duration-150"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors duration-150"
                     >
                       <QrCode className="w-4 h-4" strokeWidth={1.5} /> Live &amp; Attendance
                     </Link>

@@ -11,6 +11,7 @@ import FloatingInput from '../../components/ui/FloatingInput';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
+import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function CertificatesManagePage() {
@@ -169,14 +170,39 @@ export default function CertificatesManagePage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
+      {/* V14 Bento Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Issued Certificates"
+          value={data.certificates.length}
+          subtext="Event & completion records"
+          icon={Award}
+          accent="crimson"
+        />
+        <StatCard
+          label="Completion Eligible"
+          value={data.completionEligibleCount}
+          subtext={`Volunteers at ${data.requiredHours}+ verified hrs`}
+          icon={Mail}
+          tone="emerald"
+        />
+        <StatCard
+          label="Completion Threshold"
+          value={`${data.requiredHours} hrs`}
+          subtext="University NSS target hours"
+          icon={Settings}
+          tone="navy"
+        />
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bulk Event Certificates */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
-              <Award className="w-4 h-4" strokeWidth={1.5} />
+            <div className="w-9 h-9 rounded-xl bg-red-50 text-[#991B1B] flex items-center justify-center shrink-0">
+              <Award className="w-4 h-4" strokeWidth={1.6} />
             </div>
-            <h2 className="text-base font-semibold text-[#0F172A]">
+            <h2 className="text-base font-semibold text-[#172033]">
               Bulk Issue Event Certificates
             </h2>
           </div>
@@ -206,7 +232,7 @@ export default function CertificatesManagePage() {
             type="button"
             disabled={issuing || !selectedEventId}
             onClick={handleBulkIssueEvent}
-            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
           >
             {issuing && <Loader2 className="w-4 h-4 animate-spin" />}
             {issuing ? 'Processing...' : 'Issue Event Certificates (Verified Attendees)'}
@@ -214,26 +240,26 @@ export default function CertificatesManagePage() {
         </div>
 
         {/* Completion Certificates + Admin Hours Setting */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                <Award className="w-4 h-4" strokeWidth={1.5} />
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#15803D] flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4" strokeWidth={1.6} />
               </div>
-              <h2 className="text-base font-semibold text-[#0F172A] tabular-nums">
+              <h2 className="text-base font-semibold text-[#172033] tabular-nums">
                 Completion Certificates ({data.completionEligibleCount} Eligible)
               </h2>
             </div>
           </div>
           <p className="text-xs sm:text-sm text-[#475569]">
-            Volunteers reaching <strong className="font-semibold text-[#0F172A]">{data.requiredHours} verified hours</strong> qualify for the
+            Volunteers reaching <strong className="font-semibold text-[#172033]">{data.requiredHours} verified hours</strong> qualify for the
             official completion certificate.
           </p>
           <button
             type="button"
             disabled={issuing}
             onClick={handleBulkIssueCompletion}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#16A34A] hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150"
+            className="w-full min-h-[46px] py-2.5 px-5 rounded-full bg-[#15803D] hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
           >
             {issuing ? 'Processing...' : 'Issue Eligible Completion Certificates'}
           </button>
@@ -259,7 +285,7 @@ export default function CertificatesManagePage() {
               </div>
               <button
                 type="submit"
-                className="min-h-[50px] px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors duration-150 shrink-0"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-xs"
               >
                 Save Hours
               </button>
@@ -307,14 +333,14 @@ export default function CertificatesManagePage() {
                   <div className="flex items-center gap-2">
                     <a
                       href={`/api/certificates/${c.id}/download`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#C81E2B] hover:bg-red-800 text-white text-xs font-semibold"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold"
                     >
                       <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
                     </a>
                     <button
                       type="button"
                       onClick={() => handleEmailSingle(c.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
                     >
                       <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
                     </button>

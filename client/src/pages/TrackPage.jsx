@@ -134,7 +134,7 @@ export default function TrackPage() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 min-h-[50px] px-5 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-xs"
+            className="inline-flex items-center justify-center gap-2 min-h-[50px] px-6 py-3 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-sm"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />

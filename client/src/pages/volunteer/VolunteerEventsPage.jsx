@@ -141,17 +141,17 @@ export default function VolunteerEventsPage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       {/* Search & Quick Status Filters */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#F1F5F9]">
           {FILTER_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setFilterTab(t.id)}
-              className={`px-3 min-h-[38px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3.5 min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 filterTab === t.id
-                  ? 'bg-[#0F1F5C] text-white'
-                  : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:bg-slate-100'
+                  ? 'bg-[#172033] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#172033]'
               }`}
             >
               {t.label}

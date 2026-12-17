@@ -188,7 +188,7 @@ export default function LiveEventAttendancePage() {
               <button
                 type="button"
                 onClick={() => toggleLiveStatus('live')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 <Play className="w-4 h-4" strokeWidth={1.5} /> Go Live for Check-in
               </button>
@@ -196,14 +196,14 @@ export default function LiveEventAttendancePage() {
               <button
                 type="button"
                 onClick={() => toggleLiveStatus('closed')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 <Square className="w-4 h-4" strokeWidth={1.5} /> Close Event
               </button>
             )}
             <a
               href={`/api/events/${id}/attendance/export`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#091442] text-xs font-semibold transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs sm:text-sm font-semibold transition-colors duration-150 shadow-xs"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-700" strokeWidth={1.5} /> Export Attendance Excel
             </a>
@@ -235,7 +235,7 @@ export default function LiveEventAttendancePage() {
             Rotating Attendance Code (60s window)
           </h2>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
-            <div className="px-5 py-3 rounded-xl bg-[#091442] text-white text-3xl font-mono tabular-nums font-semibold tracking-[0.25em]">
+            <div className="px-6 py-3.5 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white text-3xl font-mono tabular-nums font-bold tracking-[0.25em] shadow-[0_10px_24px_-6px_rgba(153,27,27,0.4)]">
               {code || '------'}
             </div>
             <div className="text-sm text-[#475569] tabular-nums">
@@ -249,7 +249,7 @@ export default function LiveEventAttendancePage() {
                 loadToken();
                 loadAttendance();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#475569] hover:bg-white cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#172033] hover:bg-white cursor-pointer transition-colors duration-150"
             >
               <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Code &amp; List
             </button>
@@ -310,7 +310,7 @@ export default function LiveEventAttendancePage() {
                     <button
                       type="button"
                       onClick={() => handleManualMark(r.volunteer_id)}
-                      className="px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer"
                     >
                       Mark &amp; Verify
                     </button>
@@ -412,7 +412,7 @@ export default function LiveEventAttendancePage() {
                         <button
                           type="button"
                           onClick={() => handleManualMark(r.volunteer_id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+                          className="px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-medium cursor-pointer transition-colors duration-150"
                         >
                           Mark &amp; Verify
                         </button>

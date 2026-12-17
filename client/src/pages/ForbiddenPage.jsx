@@ -36,7 +36,7 @@ export default function ForbiddenPage({ expectedRole = null }) {
         <div className="flex flex-col gap-2.5">
           <Link
             to={backPath}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-sm font-semibold transition-colors duration-150"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-sm font-semibold transition-colors duration-150 shadow-sm"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
             {user ? 'Return to My Dashboard' : 'Return to Home'}
@@ -46,7 +46,7 @@ export default function ForbiddenPage({ expectedRole = null }) {
               type="button"
               disabled={switching}
               onClick={handleSwitchAccount}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-[#172033] text-sm font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-[#172033] text-sm font-semibold cursor-pointer transition-colors"
             >
               <LogOut className="w-4 h-4 text-[#991B1B]" strokeWidth={1.5} />
               {switching ? 'Signing out...' : 'Sign Out & Switch Account'}
