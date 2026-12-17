@@ -147,10 +147,15 @@ class EventModel {
   }
 
   static async update(id, data) {
+    const nextStatus = data.status;
+    const resetOpen = ['draft', 'scheduled'].includes(nextStatus);
+    const resetLive = ['draft', 'scheduled', 'open'].includes(nextStatus);
     const [result] = await db.query(
       `UPDATE events
        SET title = ?, description = ?, event_date = ?, start_time = ?, end_time = ?,
-           venue = ?, hours_credit = ?, unit_number = ?, signup_opening_at = ?, status = ?
+           venue = ?, hours_credit = ?, unit_number = ?, signup_opening_at = ?, status = ?,
+           open_notified_at = CASE WHEN ? THEN NULL ELSE open_notified_at END,
+           live_notified_at = CASE WHEN ? THEN NULL ELSE live_notified_at END
        WHERE id = ?`,
       [
         data.title.trim(),
@@ -163,14 +168,23 @@ class EventModel {
         data.unit_number || null,
         data.signup_opening_at || null,
         data.status,
+        resetOpen,
+        resetLive,
         id
       ]
     );
     return result.affectedRows > 0;
   }
 
-  static async updateStatus(id, status) {
-    const [result] = await db.query('UPDATE events SET status = ? WHERE id = ?', [status, id]);
+  static async updateStatus(id, status, { resetOpenNotification = false, resetLiveNotification = false } = {}) {
+    const [result] = await db.query(
+      `UPDATE events
+       SET status = ?,
+           open_notified_at = CASE WHEN ? THEN NULL ELSE open_notified_at END,
+           live_notified_at = CASE WHEN ? THEN NULL ELSE live_notified_at END
+       WHERE id = ?`,
+      [status, Boolean(resetOpenNotification), Boolean(resetLiveNotification), id]
+    );
     return result.affectedRows > 0;
   }
 

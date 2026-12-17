@@ -283,25 +283,32 @@ class OdModel {
     return res.insertId;
   }
 
-  static async updateWindow(windowId, { openingAt, closingAt, instructions, status }) {
+  static async updateWindow(windowId, { openingAt, closingAt, instructions, status, resetOpenNotification = false }) {
     await db.query(
       `UPDATE od_windows
-       SET opening_at = ?, closing_at = ?, instructions = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+       SET opening_at = ?, closing_at = ?, instructions = ?, status = ?,
+           open_notified_at = CASE WHEN ? THEN NULL ELSE open_notified_at END,
+           updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         openingAt.toISOString(),
         closingAt.toISOString(),
         instructions ? instructions.trim() : null,
         status,
+        Boolean(resetOpenNotification),
         windowId
       ]
     );
   }
 
-  static async updateWindowStatus(windowId, status) {
+  static async updateWindowStatus(windowId, status, { resetOpenNotification = false } = {}) {
     await db.query(
-      'UPDATE od_windows SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-      [status, windowId]
+      `UPDATE od_windows
+       SET status = ?,
+           open_notified_at = CASE WHEN ? THEN NULL ELSE open_notified_at END,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [status, Boolean(resetOpenNotification), windowId]
     );
   }
 

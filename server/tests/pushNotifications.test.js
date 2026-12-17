@@ -138,8 +138,14 @@ async function runTests() {
       'Volunteer must receive Event Open notification'
     );
     assert(
-      afterList.some((n) => n.category === 'od' && n.title === 'On-Duty (OD) Applications Open'),
-      'Eligible PRESENT volunteer must receive OD Open notification'
+      afterList.some(
+        (n) =>
+          n.category === 'od' &&
+          n.title.includes('On-Duty (OD) Open') &&
+          n.body.includes(`__TEST_PUSH_EVENT_${unique}`) &&
+          n.body.includes('verified PRESENT attendance')
+      ),
+      'Active volunteers must receive OD Open notification with event name & attendance eligibility details'
     );
 
     const dispatch2 = await dispatchScheduledNotifications();

@@ -182,14 +182,17 @@ app.use('/api/notifications', notificationsRoutes);
 app.get('/api/cron/notifications', notificationsController.runScheduledCronDispatch);
 app.post('/api/cron/notifications', notificationsController.runScheduledCronDispatch);
 
-// Vercel Cron & Supabase Keep-Alive Health Endpoint
+// Vercel Cron & Supabase Keep-Alive Health Endpoint (also dispatches scheduled notifications)
 app.get('/api/ping', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT 1 AS alive');
+    const { dispatchScheduledNotifications } = require('./services/pushService');
+    const scheduled = await dispatchScheduledNotifications().catch(() => null);
     return res.status(200).json({
       status: 'ok',
       message: 'Supabase database is active',
       result: rows,
+      scheduled,
       timestamp: new Date().toISOString()
     });
   } catch (error) {

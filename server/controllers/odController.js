@@ -42,6 +42,7 @@ exports.getEventEligibility = async (req, res) => {
 
 exports.listAdminWindows = async (req, res) => {
   try {
+    await dispatchScheduledNotifications().catch(() => {});
     const [windows, summary] = await Promise.all([
       OdModel.listAdminWindows(),
       OdModel.getAdminSummaryStats()
@@ -192,11 +193,18 @@ exports.updateOdWindow = async (req, res) => {
         ? 'manually_closed'
         : computeWindowState({ status: 'open', opening_at: openingAt, closing_at: closingAt });
 
+    const shouldResetNotification =
+      existing.effective_status !== 'open' ||
+      storedStatus === 'scheduled' ||
+      storedStatus === 'draft' ||
+      new Date(existing.opening_at).getTime() !== openingAt.getTime();
+
     await OdModel.updateWindow(windowId, {
       openingAt,
       closingAt,
       instructions,
-      status: storedStatus
+      status: storedStatus,
+      resetOpenNotification: shouldResetNotification
     });
 
     const updated = await OdModel.findWindowById(windowId);
@@ -250,7 +258,14 @@ exports.updateOdWindowStatus = async (req, res) => {
       });
     }
 
-    await OdModel.updateWindowStatus(windowId, nextStored);
+    const shouldResetNotification =
+      requestedAction === 'draft' ||
+      requestedAction === 'reopen' ||
+      existing.effective_status !== 'open';
+
+    await OdModel.updateWindowStatus(windowId, nextStored, {
+      resetOpenNotification: shouldResetNotification
+    });
     const updated = await OdModel.findWindowById(windowId);
 
     await logAudit(

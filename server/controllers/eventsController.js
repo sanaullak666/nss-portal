@@ -127,6 +127,7 @@ function assertEventManageScope(event, req) {
 
 exports.listManagerEvents = async (req, res) => {
   try {
+    await dispatchScheduledNotifications().catch(() => {});
     const events = await EventModel.listForManager({
       scopedUnit: req.scopedUnit,
       status: req.query.status || '',
@@ -269,7 +270,19 @@ exports.updateEventStatus = async (req, res) => {
       }
     }
 
-    await EventModel.updateStatus(existing.id, status);
+    const resetOpenNotification =
+      status === 'draft' ||
+      status === 'scheduled' ||
+      (status === 'open' && existing.status !== 'open');
+    const resetLiveNotification =
+      status === 'draft' ||
+      status === 'scheduled' ||
+      (status === 'live' && existing.status !== 'live');
+
+    await EventModel.updateStatus(existing.id, status, {
+      resetOpenNotification,
+      resetLiveNotification
+    });
     await logAudit(
       'EVENT_STATUS_CHANGE',
       req.user.username || req.user.email,

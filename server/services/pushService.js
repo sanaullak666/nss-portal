@@ -151,19 +151,20 @@ async function dispatchScheduledNotifications() {
       `UPDATE events
        SET open_notified_at = CURRENT_TIMESTAMP
        WHERE status = 'open' AND open_notified_at IS NULL
-       RETURNING id, title, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, venue, unit_number`
+       RETURNING id, title, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, venue, unit_number, open_notified_at`
     );
 
     for (const ev of newlyOpenEvents) {
       const volUserIds = await NotificationModel.getActiveVolunteerUserIds(ev.unit_number || null);
       if (volUserIds.length > 0) {
+        const cycleStamp = ev.open_notified_at ? new Date(ev.open_notified_at).getTime() : Date.now();
         await notifyUsers({
           userIds: volUserIds,
           category: 'event',
           title: 'Event Open for Sign-Up',
           body: `${ev.title} (${ev.event_date}) at ${ev.venue} is now open. Sign up in Events.`,
           url: '/volunteer/events',
-          dedupKey: `event-open-${ev.id}`,
+          dedupKey: `event-open-${ev.id}-${cycleStamp}`,
           tag: `event-open-${ev.id}`
         });
       }
@@ -179,10 +180,11 @@ async function dispatchScheduledNotifications() {
       `UPDATE events
        SET live_notified_at = CURRENT_TIMESTAMP
        WHERE status = 'live' AND live_notified_at IS NULL
-       RETURNING id, title, venue, unit_number, created_by`
+       RETURNING id, title, venue, unit_number, created_by, live_notified_at`
     );
 
     for (const ev of newlyLiveEvents) {
+      const cycleStamp = ev.live_notified_at ? new Date(ev.live_notified_at).getTime() : Date.now();
       const approvedUserIds = await NotificationModel.getApprovedSignupVolunteerUserIds(ev.id);
       if (approvedUserIds.length > 0) {
         await notifyUsers({
@@ -191,7 +193,7 @@ async function dispatchScheduledNotifications() {
           title: 'Event is LIVE — Check In Now',
           body: `${ev.title} (${ev.venue}) is live! Open QR Attendance to scan or enter the 6-digit code.`,
           url: '/volunteer/checkin',
-          dedupKey: `event-live-vol-${ev.id}`,
+          dedupKey: `event-live-vol-${ev.id}-${cycleStamp}`,
           tag: `event-live-${ev.id}`
         });
       }
@@ -208,7 +210,7 @@ async function dispatchScheduledNotifications() {
           title: 'Event Attendance Session Live',
           body: `${ev.title} is now LIVE. Live QR & 6-digit attendance check-in is active.`,
           url: staffPath,
-          dedupKey: `event-live-staff-${ev.id}`,
+          dedupKey: `event-live-staff-${ev.id}-${cycleStamp}`,
           tag: `event-live-staff-${ev.id}`
         });
       }
@@ -218,7 +220,7 @@ async function dispatchScheduledNotifications() {
     console.error('[NOTIFY LIVE EVENTS ERROR]', err.message);
   }
 
-  // 3. OD Application Windows newly OPEN (notify only eligible PRESENT volunteers who haven't applied yet)
+  // 3. OD Application Windows newly OPEN (notify ALL active volunteers in unit/university, showing event name & PRESENT attendance eligibility)
   try {
     const { rows: newlyOpenOd } = await db.pool.query(
       `UPDATE od_windows w
@@ -229,23 +231,23 @@ async function dispatchScheduledNotifications() {
          AND w.opening_at <= CURRENT_TIMESTAMP
          AND w.closing_at > CURRENT_TIMESTAMP
          AND w.open_notified_at IS NULL
-       RETURNING w.id, w.event_id, w.closing_at, e.title AS event_title, e.unit_number AS event_unit_number`
+       RETURNING w.id, w.event_id, w.closing_at, w.open_notified_at, e.title AS event_title, e.unit_number AS event_unit_number`
     );
 
     for (const win of newlyOpenOd) {
-      const eligibleUserIds = await NotificationModel.getPresentOdEligibleUserIds(
-        win.event_id,
+      const targetUserIds = await NotificationModel.getActiveVolunteerUserIds(
         win.event_unit_number || null
       );
-      if (eligibleUserIds.length > 0) {
+      if (targetUserIds.length > 0) {
         const closeDisplay = formatIstParts(win.closing_at).display;
+        const cycleStamp = win.open_notified_at ? new Date(win.open_notified_at).getTime() : Date.now();
         await notifyUsers({
-          userIds: eligibleUserIds,
+          userIds: targetUserIds,
           category: 'od',
-          title: 'On-Duty (OD) Applications Open',
-          body: `OD window is open for "${win.event_title}". Apply before ${closeDisplay}.`,
+          title: `On-Duty (OD) Open: ${win.event_title}`.slice(0, 180),
+          body: `OD application is now open for "${win.event_title}". Volunteers who have verified PRESENT attendance for "${win.event_title}" can apply before ${closeDisplay}.`,
           url: '/volunteer/od',
-          dedupKey: `od-open-${win.id}`,
+          dedupKey: `od-open-${win.id}-${cycleStamp}`,
           tag: `od-open-${win.id}`
         });
       }
