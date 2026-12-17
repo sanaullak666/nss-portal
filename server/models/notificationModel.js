@@ -56,32 +56,39 @@ class NotificationModel {
 
     if (!cleanTitle || !cleanBody) return [];
 
-    const insertedUserIds = [];
-    for (const uid of ids) {
-      try {
-        if (cleanDedup) {
-          const { rows } = await db.pool.query(
-            `INSERT INTO notifications (user_id, category, title, body, url, dedup_key)
-             VALUES ($1, $2, $3, $4, $5, $6)
-             ON CONFLICT (user_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
-             RETURNING user_id`,
-            [uid, cleanCategory, cleanTitle, cleanBody, cleanUrl, cleanDedup]
-          );
-          if (rows[0]?.user_id) insertedUserIds.push(rows[0].user_id);
-        } else {
-          const { rows } = await db.pool.query(
-            `INSERT INTO notifications (user_id, category, title, body, url)
-             VALUES ($1, $2, $3, $4, $5)
-             RETURNING user_id`,
-            [uid, cleanCategory, cleanTitle, cleanBody, cleanUrl]
-          );
-          if (rows[0]?.user_id) insertedUserIds.push(rows[0].user_id);
-        }
-      } catch (err) {
-        console.error('Insert notification error:', err.message);
+    try {
+      if (cleanDedup) {
+        const { rows } = await db.pool.query(
+          `INSERT INTO notifications (user_id, category, title, body, url, dedup_key)
+           SELECT u_id, $2, $3, $4, $5, $6
+           FROM UNNEST($1::int[]) AS u_id
+           ON CONFLICT (user_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
+           RETURNING user_id`,
+          [ids, cleanCategory, cleanTitle, cleanBody, cleanUrl, cleanDedup]
+        );
+        return rows.map((r) => r.user_id);
       }
+
+      const { rows } = await db.pool.query(
+        `INSERT INTO notifications (user_id, category, title, body, url)
+         SELECT u_id, $2, $3, $4, $5
+         FROM UNNEST($1::int[]) AS u_id
+         RETURNING user_id`,
+        [ids, cleanCategory, cleanTitle, cleanBody, cleanUrl]
+      );
+      return rows.map((r) => r.user_id);
+    } catch (err) {
+      console.error('Insert notification batch error:', err.message);
+      return [];
     }
-    return insertedUserIds;
+  }
+
+  static async hasSubscriptionForUser(userId) {
+    const [rows] = await db.query(
+      'SELECT 1 FROM push_subscriptions WHERE user_id = ? LIMIT 1',
+      [userId]
+    );
+    return rows.length > 0;
   }
 
   static async listForUser(userId, limit = 30) {

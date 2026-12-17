@@ -352,13 +352,16 @@ exports.updateSignupStatus = async (req, res) => {
       try {
         const volUserId = await NotificationModel.getUserIdBySignupId(req.params.signupId);
         if (volUserId) {
+          const isLiveNow = existing.status === 'live';
           await notifyUsers({
             userIds: [volUserId],
             category: 'event',
             title: status === 'approved' ? 'Event Sign-up Approved' : 'Event Sign-up Not Approved',
             body:
               status === 'approved'
-                ? `Your sign-up for "${existing.title}" (${existing.event_date}) has been approved.`
+                ? isLiveNow
+                  ? `"${existing.title}" is LIVE right now — your sign-up is approved. Open QR Attendance to check in!`
+                  : `Your sign-up for "${existing.title}" (${existing.event_date}) has been approved.`
                 : `Your sign-up for "${existing.title}" was not approved.`,
             url: status === 'approved' ? '/volunteer/checkin' : '/volunteer/events',
             tag: `signup-${req.params.signupId}-${status}`
@@ -402,13 +405,16 @@ exports.bulkUpdateSignupStatus = async (req, res) => {
       try {
         const volUserIds = await NotificationModel.getUserIdsBySignupIds(signupIds);
         if (volUserIds.length > 0) {
+          const isLiveNow = existing.status === 'live';
           await notifyUsers({
             userIds: volUserIds,
             category: 'event',
             title: status === 'approved' ? 'Event Sign-up Approved' : 'Event Sign-up Not Approved',
             body:
               status === 'approved'
-                ? `Your sign-up for "${existing.title}" (${existing.event_date}) has been approved.`
+                ? isLiveNow
+                  ? `"${existing.title}" is LIVE right now — your sign-up is approved. Open QR Attendance to check in!`
+                  : `Your sign-up for "${existing.title}" (${existing.event_date}) has been approved.`
                 : `Your sign-up for "${existing.title}" was not approved.`,
             url: status === 'approved' ? '/volunteer/checkin' : '/volunteer/events',
             tag: `signup-bulk-${existing.id}-${status}`
@@ -435,6 +441,9 @@ exports.listVolunteerEvents = async (req, res) => {
     }
 
     const events = await EventModel.listForVolunteer(volunteer);
+    try {
+      await dispatchScheduledNotifications();
+    } catch (pushErr) {}
     return res.json({ success: true, volunteerUnit: volunteer.unit_number, events });
   } catch (err) {
     console.error('List Volunteer Events Error:', err);

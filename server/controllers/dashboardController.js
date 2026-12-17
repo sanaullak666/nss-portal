@@ -10,6 +10,7 @@ const {
   exportUnitReportToExcel
 } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
+const { dispatchScheduledNotifications } = require('../services/pushService');
 
 async function buildAnalyticsPayload(scopedUnit = null) {
   const regWhere = scopedUnit ? 'WHERE unit_number = ?' : '';
@@ -161,6 +162,7 @@ exports.getAttendanceReport = async (req, res) => {
 
 exports.getAdminDashboard = async (req, res) => {
   try {
+    await dispatchScheduledNotifications().catch(() => {});
     const [analytics, recentAuditLogs, acceptingRegistrations, rawRequiredHours, odSummary, attendanceReport] =
       await Promise.all([
         buildAnalyticsPayload(null),
@@ -189,6 +191,7 @@ exports.getAdminDashboard = async (req, res) => {
 
 exports.getCoordinatorDashboard = async (req, res) => {
   try {
+    await dispatchScheduledNotifications().catch(() => {});
     const [analytics, acceptingRegistrations, rawRequiredHours, attendanceReport] = await Promise.all([
       buildAnalyticsPayload(req.scopedUnit),
       SettingsModel.isAcceptingRegistrations(),
@@ -213,6 +216,7 @@ exports.getCoordinatorDashboard = async (req, res) => {
 
 exports.getVolunteerDashboard = async (req, res) => {
   try {
+    await dispatchScheduledNotifications().catch(() => {});
     const volunteer = await VolunteerModel.findByUserId(req.user.id);
     if (!volunteer) {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });

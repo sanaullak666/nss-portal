@@ -66,7 +66,7 @@ async function sendWebPushPayloads(subscriptions, payloadObj) {
       } else {
         failed++;
         const code = res.reason?.statusCode;
-        if (code === 404 || code === 410) {
+        if ([400, 401, 403, 404, 410].includes(code)) {
           expiredEndpoints.push(batch[idx].endpoint);
         } else {
           console.error('[WEB PUSH ERROR]', code || '', res.reason?.message || res.reason);
@@ -115,12 +115,13 @@ async function notifyUsers({
   }
 
   const subs = await NotificationModel.getSubscriptionsForUserIds(insertedIds);
+  const uniqueTag = `${tag || category}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const push = await sendWebPushPayloads(subs, {
     title,
     body,
     url,
     category,
-    tag: tag || `${category}-${dedupKey || Date.now()}`,
+    tag: uniqueTag,
     icon: '/pwa-icons/nss-pu-192.png',
     badge: '/pwa-icons/nss-pu-192.png',
     timestamp: Date.now()

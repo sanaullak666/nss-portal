@@ -591,6 +591,28 @@ exports.updateOdApplication = async (req, res) => {
       `Updated OD application #${appId} (status: ${status})`
     );
 
+    if (status !== existing.status) {
+      try {
+        const volUserId = await NotificationModel.getUserIdByOdApplicationId(appId);
+        if (volUserId) {
+          const remarksNote = admin_remarks && String(admin_remarks).trim() ? ` Remarks: ${String(admin_remarks).trim()}` : '';
+          await notifyUsers({
+            userIds: [volUserId],
+            category: 'od',
+            title:
+              status === 'approved'
+                ? 'On-Duty (OD) Approved'
+                : status === 'rejected'
+                ? 'On-Duty (OD) Rejected'
+                : 'On-Duty (OD) Status Updated',
+            body: `Your OD application for "${existing.event_title}" is now ${status}.${remarksNote}`,
+            url: '/volunteer/od',
+            tag: `od-update-${appId}-${status}`
+          });
+        }
+      } catch (pushErr) {}
+    }
+
     return res.json({
       success: true,
       message: 'OD application updated successfully.'
@@ -676,6 +698,9 @@ exports.listVolunteerOpportunities = async (req, res) => {
     if (!volunteer) {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
+    try {
+      await dispatchScheduledNotifications();
+    } catch (pushErr) {}
     const data = await OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number);
     return res.json({ success: true, ...data });
   } catch (err) {

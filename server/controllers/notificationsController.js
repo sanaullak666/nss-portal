@@ -58,16 +58,23 @@ exports.unsubscribe = async (req, res) => {
 
 exports.listMyNotifications = async (req, res) => {
   try {
-    dispatchScheduledNotifications().catch(() => {});
-    const [notifications, unreadCount] = await Promise.all([
+    try {
+      await dispatchScheduledNotifications();
+    } catch (syncErr) {
+      console.error('Scheduled Notification Sync Error:', syncErr.message);
+    }
+
+    const [notifications, unreadCount, serverHasSubscription] = await Promise.all([
       NotificationModel.listForUser(req.user.id, req.query.limit),
-      NotificationModel.getUnreadCount(req.user.id)
+      NotificationModel.getUnreadCount(req.user.id),
+      NotificationModel.hasSubscriptionForUser(req.user.id)
     ]);
     const { configured } = getVapidConfig();
 
     return res.json({
       success: true,
       pushConfigured: configured,
+      serverHasSubscription,
       unreadCount,
       notifications
     });

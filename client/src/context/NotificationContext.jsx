@@ -1,13 +1,23 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
 import useAutoRefresh from '../hooks/useAutoRefresh';
 import { isPushSupported, urlBase64ToUint8Array } from '../utils/pwa';
 
 const NotificationContext = createContext(null);
 
+function arraysEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 export function NotificationProvider({ children }) {
   const { user } = useAuth();
+  const toast = useToast();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -25,93 +35,25 @@ export function NotificationProvider({ children }) {
     }
   });
 
+  const lastSeenMaxIdRef = useRef(0);
+  const hasLoadedOnceRef = useRef(false);
   const supported = isPushSupported();
 
-  const syncExistingSubscription = useCallback(async (canSubscribe = false) => {
-    if (!supported || !user) return false;
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub && canSubscribe && Notification.permission === 'granted') {
-        const keyRes = await api.get('/notifications/vapid-public-key', { background: true });
-        if (keyRes.data?.configured && keyRes.data?.publicKey) {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(keyRes.data.publicKey)
-          });
-        }
-      }
-      if (sub) {
-        const json = sub.toJSON();
-        await api.post('/notifications/subscribe', {
-          endpoint: json.endpoint,
-          keys: json.keys
-        });
-        setPushSubscribed(true);
-        return true;
-      }
-      setPushSubscribed(false);
-      return false;
-    } catch {
-      return false;
-    }
-  }, [supported, user]);
+  const ensureValidPushSubscription = useCallback(
+    async ({ forceResubscribe = false, requestPermission = false } = {}) => {
+      if (!supported || !user) return { ok: false, error: 'Push notifications are not supported on this browser.' };
 
-  const loadNotifications = useCallback(
-    async ({ silent = false } = {}) => {
-      if (!user) return;
-      if (!silent) setLoading(true);
-      try {
-        const res = await api.get('/notifications', { background: silent });
-        setNotifications(res.data?.notifications || []);
-        setUnreadCount(Number(res.data?.unreadCount || 0));
-        setPushConfigured(Boolean(res.data?.pushConfigured));
-      } catch {
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [user]
-  );
-
-  useEffect(() => {
-    if (!user) {
-      setNotifications([]);
-      setUnreadCount(0);
-      setPushSubscribed(false);
-      return;
-    }
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setPermission(Notification.permission);
-    }
-    loadNotifications();
-    if (supported && Notification.permission === 'granted') {
-      syncExistingSubscription(true);
-    }
-  }, [user, supported, loadNotifications, syncExistingSubscription]);
-
-  useAutoRefresh(() => loadNotifications({ silent: true }), {
-    enabled: Boolean(user),
-    minIntervalMs: 8000,
-    pollIntervalMs: 25000
-  });
-
-  const enablePushNotifications = useCallback(async () => {
-    if (!supported) {
-      return { ok: false, error: 'Push notifications are not supported on this browser.' };
-    }
-    setPushBusy(true);
-    try {
-      const keyRes = await api.get('/notifications/vapid-public-key');
+      const keyRes = await api.get('/notifications/vapid-public-key', { background: !requestPermission });
       if (!keyRes.data?.configured || !keyRes.data?.publicKey) {
-        return {
-          ok: false,
-          error: 'Push keys (VAPID) are not configured on the server yet.'
-        };
+        return { ok: false, error: 'Push keys (VAPID) are not configured on the server yet.' };
       }
 
-      const perm = await Notification.requestPermission();
+      let perm = Notification.permission;
+      if (requestPermission && perm !== 'granted') {
+        perm = await Notification.requestPermission();
+      }
       setPermission(perm);
+
       if (perm !== 'granted') {
         return {
           ok: false,
@@ -122,12 +64,23 @@ export function NotificationProvider({ children }) {
         };
       }
 
+      const expectedKeyBytes = urlBase64ToUint8Array(keyRes.data.publicKey);
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
+
+      if (sub) {
+        const currentKeyBuffer = sub.options?.applicationServerKey;
+        const currentKeyBytes = currentKeyBuffer ? new Uint8Array(currentKeyBuffer) : null;
+        if (forceResubscribe || (currentKeyBytes && !arraysEqual(currentKeyBytes, expectedKeyBytes))) {
+          await sub.unsubscribe().catch(() => {});
+          sub = null;
+        }
+      }
+
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(keyRes.data.publicKey)
+          applicationServerKey: expectedKeyBytes
         });
       }
 
@@ -137,11 +90,86 @@ export function NotificationProvider({ children }) {
         keys: json.keys
       });
       setPushSubscribed(true);
-      setBannerDismissed(true);
-      try {
-        localStorage.setItem('nss_pu_push_banner_dismissed', '1');
-      } catch {}
       return { ok: true };
+    },
+    [supported, user]
+  );
+
+  const loadNotifications = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const res = await api.get('/notifications', { background: silent });
+        const list = res.data?.notifications || [];
+        const maxId = list.reduce((m, item) => Math.max(m, Number(item.id || 0)), 0);
+
+        if (hasLoadedOnceRef.current && silent && maxId > lastSeenNotifId(lastSeenMaxIdRef.current)) {
+          const freshUnread = list.filter(
+            (n) => !n.is_read && Number(n.id || 0) > lastSeenMaxIdRef.current
+          );
+          for (const item of freshUnread.slice(0, 3).reverse()) {
+            toast?.info?.(item.body, item.title);
+          }
+        }
+        if (maxId > lastSeenMaxIdRef.current) {
+          lastSeenMaxIdRef.current = maxId;
+        }
+        hasLoadedOnceRef.current = true;
+
+        setNotifications(list);
+        setUnreadCount(Number(res.data?.unreadCount || 0));
+        setPushConfigured(Boolean(res.data?.pushConfigured));
+
+        if (res.data?.pushConfigured && res.data?.serverHasSubscription === false && supported && Notification.permission === 'granted') {
+          ensureValidPushSubscription().catch(() => {});
+        }
+      } catch {
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, supported, toast, ensureValidPushSubscription]
+  );
+
+  useEffect(() => {
+    lastSeenMaxIdRef.current = 0;
+    hasLoadedOnceRef.current = false;
+
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setPushSubscribed(false);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setPermission(Notification.permission);
+    }
+
+    loadNotifications();
+    if (supported && Notification.permission === 'granted') {
+      ensureValidPushSubscription().catch(() => {});
+    }
+  }, [user, supported, loadNotifications, ensureValidPushSubscription]);
+
+  useAutoRefresh(() => loadNotifications({ silent: true }), {
+    enabled: Boolean(user),
+    minIntervalMs: 8000,
+    pollIntervalMs: 25000
+  });
+
+  const enablePushNotifications = useCallback(async () => {
+    setPushBusy(true);
+    try {
+      const res = await ensureValidPushSubscription({ requestPermission: true });
+      if (res.ok) {
+        setBannerDismissed(true);
+        try {
+          localStorage.setItem('nss_pu_push_banner_dismissed', '1');
+        } catch {}
+      }
+      return res;
     } catch (err) {
       return {
         ok: false,
@@ -150,7 +178,7 @@ export function NotificationProvider({ children }) {
     } finally {
       setPushBusy(false);
     }
-  }, [supported]);
+  }, [ensureValidPushSubscription]);
 
   const disablePushNotifications = useCallback(async () => {
     if (!supported) return;
@@ -169,10 +197,13 @@ export function NotificationProvider({ children }) {
   }, [supported]);
 
   const sendTestPush = useCallback(async () => {
+    if (supported && Notification.permission === 'granted') {
+      await ensureValidPushSubscription().catch(() => {});
+    }
     const res = await api.post('/notifications/test');
     await loadNotifications({ silent: true });
     return res.data;
-  }, [loadNotifications]);
+  }, [supported, ensureValidPushSubscription, loadNotifications]);
 
   const markAsRead = useCallback(async (id) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
@@ -233,6 +264,10 @@ export function NotificationProvider({ children }) {
       {children}
     </NotificationContext.Provider>
   );
+}
+
+function lastSeenNotifId(val) {
+  return Number(val || 0);
 }
 
 export function useNotifications() {
