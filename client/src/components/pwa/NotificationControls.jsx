@@ -17,6 +17,7 @@ import {
 import { useNotifications } from '../../context/NotificationContext';
 import { usePwa } from '../../context/PwaContext';
 import { useToast } from '../../context/ToastContext';
+import GlassModal from '../ui/GlassModal';
 import GlassPopover from '../ui/GlassPopover';
 import GlassBottomSheet from '../ui/GlassBottomSheet';
 import { useIsMobile } from '../ui/OverlayPortal';
@@ -50,8 +51,89 @@ function formatTimeAgo(dateStr) {
 }
 
 export function PushEnableBanner() {
-  const { showEnableBanner, pushBusy, enablePushNotifications, dismissBanner } = useNotifications();
+  const {
+    pushSupported,
+    pushConfigured,
+    pushSubscribed,
+    permission,
+    showEnableBanner,
+    bannerSuppressed,
+    pushBusy,
+    enablePushNotifications,
+    dismissBanner
+  } = useNotifications();
+  const { isIos, isStandalone, setIosGuideOpen } = usePwa();
   const toast = useToast();
+
+  // iOS Safari browser tab (not installed to Home Screen yet): show install-to-enable guidance banner
+  if (isIos && !isStandalone && !pushSupported && !bannerSuppressed) {
+    return (
+      <div className="rounded-2xl border border-[#C7D2FE] bg-[#EEF2FF]/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#091442] text-white flex items-center justify-center shrink-0">
+            <BellRing className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-[#0F1F5C]">
+              Install NSS PU on Home Screen for Push Alerts
+            </div>
+            <div className="text-[11px] sm:text-xs text-[#475569] leading-snug mt-0.5">
+              On iPhone/iPad (iOS 16.4+), push notifications work only when opened from the installed Home-Screen icon.
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+          <button
+            type="button"
+            onClick={() => setIosGuideOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-xl text-xs font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] cursor-pointer transition-colors"
+          >
+            <BellRing className="w-3.5 h-3.5 shrink-0" />
+            How to Enable
+          </button>
+          <button
+            type="button"
+            onClick={dismissBanner}
+            className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl text-[#64748B] hover:bg-white/80 cursor-pointer"
+            aria-label="Dismiss iOS notification guide"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Permission previously blocked in OS/browser: show clear recovery banner unless dismissed
+  if (pushSupported && pushConfigured && !pushSubscribed && permission === 'denied' && !bannerSuppressed) {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+            <BellOff className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-amber-950">
+              Push Notifications Are Blocked
+            </div>
+            <div className="text-[11px] sm:text-xs text-amber-900/90 leading-snug mt-0.5">
+              {isIos
+                ? 'You are missing live attendance & OD alerts. Re-enable in iOS Settings > Notifications > NSS PU.'
+                : 'You are missing live attendance, OD & event alerts. Allow Notifications in your browser/app settings and reload.'}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={dismissBanner}
+          className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl text-amber-800 hover:bg-white/70 cursor-pointer shrink-0"
+          aria-label="Dismiss blocked notifications notice"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
 
   if (!showEnableBanner) return null;
 
@@ -68,41 +150,127 @@ export function PushEnableBanner() {
   };
 
   return (
-    <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF]/70 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="rounded-2xl border border-[#C7D2FE] bg-[#EEF2FF]/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-start sm:items-center gap-3 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-[#091442] text-white flex items-center justify-center shrink-0">
           <BellRing className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-bold text-[#0F1F5C] truncate">
+          <div className="text-xs sm:text-sm font-bold text-[#0F1F5C]">
             Enable NSS PU Push Notifications
           </div>
-          <div className="text-[11px] sm:text-xs text-[#475569] truncate">
-            Get instant alerts when events go live, OD windows open, or applications are approved.
+          <div className="text-[11px] sm:text-xs text-[#475569] leading-snug mt-0.5">
+            Get instant alerts when events open or go live, OD windows open, or applications are approved.
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
         <button
           type="button"
           onClick={handleEnable}
           disabled={pushBusy}
-          className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-lg text-xs font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-xl text-xs font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer transition-colors"
         >
           <BellRing className="w-3.5 h-3.5 shrink-0" />
-          {pushBusy ? 'Enabling...' : 'Enable'}
+          {pushBusy ? 'Enabling...' : 'Enable Notifications'}
         </button>
         <button
           type="button"
           onClick={dismissBanner}
-          className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-lg text-[#64748B] hover:bg-white/80 cursor-pointer"
+          className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl text-[#64748B] hover:bg-white/80 cursor-pointer"
           aria-label="Dismiss notification prompt"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
     </div>
+  );
+}
+
+export function PushEnablePromptModal() {
+  const {
+    showEnablePromptModal,
+    pushBusy,
+    enablePushNotifications,
+    dismissPromptModal
+  } = useNotifications();
+  const { isIos, isStandalone } = usePwa();
+  const toast = useToast();
+
+  const handleEnable = async () => {
+    const res = await enablePushNotifications();
+    if (res.ok) {
+      toast.success(
+        'Push alerts enabled for live QR attendance, OD windows, event openings & notices.',
+        'Notifications Enabled'
+      );
+    } else if (res.error) {
+      toast.warning(res.error, 'Notification Setup');
+      dismissPromptModal();
+    }
+  };
+
+  return (
+    <GlassModal
+      open={showEnablePromptModal}
+      onClose={dismissPromptModal}
+      size="sm"
+      busy={pushBusy}
+      title="Enable NSS PU Notifications"
+      subtitle="Stay updated even when the app is closed"
+      headerBadge={
+        <div className="w-10 h-10 rounded-xl bg-[#991B1B] text-white flex items-center justify-center shrink-0">
+          <BellRing className="w-5 h-5" />
+        </div>
+      }
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <button
+            type="button"
+            disabled={pushBusy}
+            onClick={dismissPromptModal}
+            className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
+          >
+            Remind Me Later
+          </button>
+          <button
+            type="button"
+            disabled={pushBusy}
+            onClick={handleEnable}
+            className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <BellRing className="w-3.5 h-3.5" />
+            {pushBusy ? 'Enabling...' : 'Enable Notifications'}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-3 text-xs text-[#475569] leading-relaxed">
+        <p className="text-[#172033] font-medium">
+          Allow notifications on this device so you never miss time-sensitive NSS PU updates:
+        </p>
+        <ul className="space-y-2">
+          <li className="flex items-start gap-2">
+            <ClipboardCheck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
+            <span><strong className="text-[#172033]">Live Attendance:</strong> Instant alert when QR / 6-digit check-in goes live.</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <FileCheck2 className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+            <span><strong className="text-[#172033]">On-Duty (OD) Windows:</strong> Alerts when eligible OD forms open or get approved/rejected.</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <CalendarDays className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <span><strong className="text-[#172033]">Events &amp; Notices:</strong> Event openings, signup decisions, certificates &amp; announcements.</span>
+          </li>
+        </ul>
+        {isIos && isStandalone && (
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[11px] text-[#64748B]">
+            Each iOS Home-Screen install has its own notification permission tied to your signed-in account.
+          </div>
+        )}
+      </div>
+    </GlassModal>
   );
 }
 
@@ -312,13 +480,26 @@ export function NotificationBell({ variant = 'light' }) {
         aria-haspopup="dialog"
         onClick={() => setOpen((p) => !p)}
         className={buttonClasses}
-        aria-label="Open notifications"
+        aria-label={
+          pushConfigured && pushSupported && !pushSubscribed
+            ? 'Open notifications (push alerts disabled)'
+            : 'Open notifications'
+        }
       >
         <Bell className="w-4 h-4" strokeWidth={1.75} />
-        {unreadCount > 0 && (
+        {unreadCount > 0 ? (
           <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center leading-none border border-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
+        ) : (
+          pushConfigured &&
+          pushSupported &&
+          !pushSubscribed && (
+            <span
+              className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border border-white"
+              title="Enable push notifications"
+            />
+          )
         )}
       </button>
 

@@ -7,7 +7,9 @@ import { isPushSupported, urlBase64ToUint8Array } from '../utils/pwa';
 
 const NotificationContext = createContext(null);
 const BANNER_DISMISS_KEY = 'nss_pu_push_banner_dismissed';
+const MODAL_SNOOZE_KEY = 'nss_pu_push_modal_snoozed_at';
 const BANNER_RESHOW_MS = 7 * 24 * 60 * 60 * 1000;
+const MODAL_SNOOZE_MS = 24 * 60 * 60 * 1000;
 
 function readBannerDismissedAt() {
   try {
@@ -21,9 +23,20 @@ function readBannerDismissedAt() {
   }
 }
 
-function isDismissStillActive(dismissedAt) {
+function isDismissStillActive(dismissedAt, windowMs = BANNER_RESHOW_MS) {
   if (!dismissedAt) return false;
-  return Date.now() - dismissedAt < BANNER_RESHOW_MS;
+  return Date.now() - dismissedAt < windowMs;
+}
+
+function readTimestampKey(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const ts = Number(raw);
+    return Number.isFinite(ts) && ts > 0 ? ts : null;
+  } catch {
+    return null;
+  }
 }
 
 function arraysEqual(a, b) {
@@ -43,11 +56,13 @@ export function NotificationProvider({ children }) {
   const [pushConfigured, setPushConfigured] = useState(false);
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [serverHasSubscription, setServerHasSubscription] = useState(null);
+  const [pushCheckReady, setPushCheckReady] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [permission, setPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
   );
   const [bannerDismissedAt, setBannerDismissedAt] = useState(() => readBannerDismissedAt());
+  const [modalSnoozedAt, setModalSnoozedAt] = useState(() => readTimestampKey(MODAL_SNOOZE_KEY));
 
   const cachedVapidKeyRef = useRef(null);
   const lastSeenMaxIdRef = useRef(0);
@@ -185,6 +200,7 @@ export function NotificationProvider({ children }) {
         }
       } catch {
       } finally {
+        setPushCheckReady(true);
         if (!silent) setLoading(false);
       }
     },
@@ -201,9 +217,11 @@ export function NotificationProvider({ children }) {
       setUnreadCount(0);
       setPushSubscribed(false);
       setServerHasSubscription(null);
+      setPushCheckReady(false);
       return;
     }
 
+    setPushCheckReady(false);
     if (typeof window !== 'undefined' && 'Notification' in window) {
       setPermission(Notification.permission);
     }
@@ -311,7 +329,16 @@ export function NotificationProvider({ children }) {
     } catch {}
   }, []);
 
-  const bannerSuppressed = isDismissStillActive(bannerDismissedAt);
+  const dismissPromptModal = useCallback(() => {
+    const now = Date.now();
+    setModalSnoozedAt(now);
+    try {
+      localStorage.setItem(MODAL_SNOOZE_KEY, String(now));
+    } catch {}
+  }, []);
+
+  const bannerSuppressed = isDismissStillActive(bannerDismissedAt, BANNER_RESHOW_MS);
+  const modalSnoozed = isDismissStillActive(modalSnoozedAt, MODAL_SNOOZE_MS);
   const showEnableBanner = Boolean(
     user &&
       supported &&
@@ -319,6 +346,16 @@ export function NotificationProvider({ children }) {
       !pushSubscribed &&
       permission !== 'denied' &&
       !bannerSuppressed
+  );
+  const showEnablePromptModal = Boolean(
+    user &&
+      pushCheckReady &&
+      supported &&
+      pushConfigured &&
+      !pushSubscribed &&
+      serverHasSubscription === false &&
+      permission === 'default' &&
+      !modalSnoozed
   );
 
   return (
@@ -331,16 +368,20 @@ export function NotificationProvider({ children }) {
         pushConfigured,
         pushSubscribed,
         serverHasSubscription,
+        pushCheckReady,
         pushBusy,
         permission,
         showEnableBanner,
+        showEnablePromptModal,
+        bannerSuppressed,
         loadNotifications,
         enablePushNotifications,
         disablePushNotifications,
         sendTestPush,
         markAsRead,
         markAllAsRead,
-        dismissBanner
+        dismissBanner,
+        dismissPromptModal
       }}
     >
       {children}

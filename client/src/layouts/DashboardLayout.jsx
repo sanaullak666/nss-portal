@@ -33,7 +33,8 @@ import {
 } from '../components/pwa/PwaInstallControl';
 import {
   NotificationBell,
-  PushEnableBanner
+  PushEnableBanner,
+  PushEnablePromptModal
 } from '../components/pwa/NotificationControls';
 
 function getNavGroups(role) {
@@ -959,6 +960,7 @@ export default function DashboardLayout() {
 
           <PwaInstallBanner />
           <PushEnableBanner />
+          <PushEnablePromptModal />
           <div key={location.pathname} className="nss-page-enter space-y-5">
             <Outlet />
           </div>
