@@ -102,6 +102,81 @@ class NotificationModel {
     return rows;
   }
 
+  static async getTelegramLinkedUsers(userIds = []) {
+    const ids = Array.from(new Set(userIds.map(Number).filter((n) => Number.isInteger(n) && n > 0)));
+    if (ids.length === 0) return [];
+    const [rows] = await db.query(
+      `SELECT id, telegram_chat_id, telegram_username
+       FROM users
+       WHERE id = ANY(?::int[])
+         AND telegram_chat_id IS NOT NULL
+         AND status = 'active'`,
+      [ids]
+    );
+    return rows;
+  }
+
+  static async getTelegramStatusForUser(userId) {
+    const [rows] = await db.query(
+      `SELECT id, name, role, telegram_chat_id, telegram_username, telegram_linked_at
+       FROM users
+       WHERE id = ?
+       LIMIT 1`,
+      [userId]
+    );
+    const row = rows[0];
+    return {
+      linked: Boolean(row?.telegram_chat_id),
+      chatId: row?.telegram_chat_id || null,
+      telegramUsername: row?.telegram_username || null,
+      linkedAt: row?.telegram_linked_at || null,
+      userName: row?.name || null,
+      userRole: row?.role || null
+    };
+  }
+
+  static async linkTelegramChat(userId, { chatId, username = null }) {
+    const cleanChatId = Number(chatId);
+    if (!Number.isFinite(cleanChatId) || cleanChatId === 0) return false;
+
+    const cleanUsername = username ? String(username).trim().replace(/^@+/, '').slice(0, 120) : null;
+    await db.query(
+      `UPDATE users
+       SET telegram_chat_id = NULL, telegram_username = NULL, telegram_linked_at = NULL
+       WHERE telegram_chat_id = ? AND id <> ?`,
+      [cleanChatId, userId]
+    );
+    const [result] = await db.query(
+      `UPDATE users
+       SET telegram_chat_id = ?, telegram_username = ?, telegram_linked_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [cleanChatId, cleanUsername, userId]
+    );
+    return (result?.affectedRows || 0) > 0;
+  }
+
+  static async unlinkTelegramForUser(userId) {
+    const [result] = await db.query(
+      `UPDATE users
+       SET telegram_chat_id = NULL, telegram_username = NULL, telegram_linked_at = NULL
+       WHERE id = ?`,
+      [userId]
+    );
+    return (result?.affectedRows || 0) > 0;
+  }
+
+  static async unlinkTelegramByChatIds(chatIds = []) {
+    const ids = Array.from(new Set(chatIds.map(Number).filter((n) => Number.isFinite(n) && n !== 0)));
+    if (ids.length === 0) return 0;
+    const [result] = await db.query(
+      `UPDATE users
+       SET telegram_chat_id = NULL, telegram_username = NULL, telegram_linked_at = NULL
+       WHERE telegram_chat_id = ANY(?::bigint[])`,
+      [ids]
+    );
+    return result?.affectedRows || 0;
+  }
+
   static async listForUser(userId, limit = 30) {
     const safeLimit = Math.min(Math.max(Number(limit) || 30, 1), 100);
     const [rows] = await db.query(

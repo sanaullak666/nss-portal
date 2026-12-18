@@ -1,9 +1,18 @@
+const crypto = require('crypto');
 const NotificationModel = require('../models/notificationModel');
 const {
   getVapidConfig,
   notifyUsers,
   dispatchScheduledNotifications
 } = require('../services/pushService');
+const {
+  getTelegramConfig,
+  getTelegramWebhookSecret,
+  createTelegramDeepLink,
+  verifyTelegramLinkToken,
+  escapeHtml,
+  sendTelegramMessage
+} = require('../utils/telegramService');
 
 exports.getVapidPublicKey = (req, res) => {
   const { configured, publicKey } = getVapidConfig();
@@ -64,17 +73,23 @@ exports.listMyNotifications = async (req, res) => {
       console.error('Scheduled Notification Sync Error:', syncErr.message);
     }
 
-    const [notifications, unreadCount, serverHasSubscription] = await Promise.all([
+    const [notifications, unreadCount, serverHasSubscription, telegramStatus] = await Promise.all([
       NotificationModel.listForUser(req.user.id, req.query.limit),
       NotificationModel.getUnreadCount(req.user.id),
-      NotificationModel.hasSubscriptionForUser(req.user.id)
+      NotificationModel.hasSubscriptionForUser(req.user.id),
+      NotificationModel.getTelegramStatusForUser(req.user.id).catch(() => ({ linked: false }))
     ]);
     const { configured } = getVapidConfig();
+    const tgConfig = getTelegramConfig();
 
     return res.json({
       success: true,
       pushConfigured: configured,
       serverHasSubscription,
+      telegramConfigured: tgConfig.configured,
+      telegramBotUsername: tgConfig.botUsername || null,
+      telegramLinked: Boolean(telegramStatus?.linked),
+      telegramUsername: telegramStatus?.telegramUsername || null,
       unreadCount,
       notifications
     });
@@ -112,13 +127,17 @@ exports.markAllNotificationsRead = async (req, res) => {
 
 exports.sendTestNotification = async (req, res) => {
   const { configured, keysPresent, subjectValid, subjectError } = getVapidConfig();
-  if (!subjectValid) {
+  const tgConfig = getTelegramConfig();
+  const tgStatus = await NotificationModel.getTelegramStatusForUser(req.user.id).catch(() => ({ linked: false }));
+  const canTryTelegram = Boolean(tgConfig.configured && tgStatus?.linked);
+
+  if (!subjectValid && !canTryTelegram) {
     return res.status(503).json({
       success: false,
       error: subjectError || 'VAPID_SUBJECT is invalid on the server.'
     });
   }
-  if (!configured || !keysPresent) {
+  if ((!configured || !keysPresent) && !canTryTelegram) {
     return res.status(503).json({
       success: false,
       error: 'Push notifications are not configured yet on the server (missing VAPID keys).'
@@ -145,16 +164,24 @@ exports.sendTestNotification = async (req, res) => {
     const sent = Number(result.push?.sent || 0);
     const failed = Number(result.push?.failed || 0);
     const cleaned = Number(result.push?.cleaned || 0);
+    const telegramSent = Number(result.telegram?.sent || 0);
     const errors = Array.isArray(result.push?.errors) ? result.push.errors : [];
     const statusList = Array.from(
       new Set(errors.map((e) => e.status).filter((s) => s !== null && s !== undefined))
     ).join(', ');
 
     let message;
-    if (subscriptionsFound === 0) {
-      message = 'Notification saved, but no active browser/PWA device subscription was found for this account.';
-    } else if (sent > 0 && failed === 0) {
-      message = 'Test push notification sent to your subscribed device(s)!';
+    if (sent > 0 && failed === 0) {
+      message =
+        telegramSent > 0
+          ? 'Test notification sent to your browser/PWA device(s) and Telegram!'
+          : 'Test push notification sent to your subscribed device(s)!';
+    } else if (telegramSent > 0 && subscriptionsFound === 0) {
+      message = 'Test notification sent to your linked Telegram account!';
+    } else if (telegramSent > 0 && sent === 0) {
+      message = `Test sent on Telegram! (Browser push service rejected delivery with status ${statusList || 'unknown'}).`;
+    } else if (subscriptionsFound === 0) {
+      message = 'Notification saved, but no active browser/PWA device subscription or Telegram link was found for this account.';
     } else if (sent > 0 && failed > 0) {
       message = `Sent to ${sent} device(s), but ${failed} subscription(s) were rejected by the push service (status ${statusList || 'unknown'}).`;
     } else {
@@ -166,6 +193,7 @@ exports.sendTestNotification = async (req, res) => {
       sent,
       failed,
       cleaned,
+      telegramSent,
       subscriptionsFound,
       errors,
       message
@@ -173,6 +201,126 @@ exports.sendTestNotification = async (req, res) => {
   } catch (err) {
     console.error('Send Test Push Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to send test push notification.' });
+  }
+};
+
+exports.getTelegramLink = async (req, res) => {
+  try {
+    const { configured, botUsername } = getTelegramConfig();
+    const status = await NotificationModel.getTelegramStatusForUser(req.user.id);
+    const deepLink = configured ? createTelegramDeepLink(req.user.id) : null;
+
+    return res.json({
+      success: true,
+      configured,
+      botUsername: botUsername || null,
+      deepLink,
+      linked: Boolean(status.linked),
+      telegramUsername: status.telegramUsername,
+      linkedAt: status.linkedAt
+    });
+  } catch (err) {
+    console.error('Get Telegram Link Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to generate Telegram connection link.' });
+  }
+};
+
+exports.unlinkTelegram = async (req, res) => {
+  try {
+    await NotificationModel.unlinkTelegramForUser(req.user.id);
+    return res.json({ success: true, message: 'Telegram alerts disconnected for your account.' });
+  } catch (err) {
+    console.error('Unlink Telegram Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to disconnect Telegram.' });
+  }
+};
+
+exports.handleTelegramWebhook = async (req, res) => {
+  const expectedSecret = getTelegramWebhookSecret();
+  if (expectedSecret) {
+    const provided = String(req.get('x-telegram-bot-api-secret-token') || '').trim();
+    const a = Buffer.from(provided);
+    const b = Buffer.from(expectedSecret);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(403).json({ ok: false, error: 'Forbidden' });
+    }
+  }
+
+  const msg = req.body?.message;
+  const chatId = msg?.chat?.id;
+  const text = typeof msg?.text === 'string' ? msg.text.trim() : '';
+
+  if (!chatId || !text) {
+    return res.json({ ok: true });
+  }
+
+  try {
+    if (/^\/start(?:\s+|$)/i.test(text)) {
+      const parts = text.split(/\s+/);
+      const token = parts[1] || '';
+
+      if (!token) {
+        await sendTelegramMessage(
+          chatId,
+          'Welcome to <b>Pondicherry University NSS Alerts</b>!\n\nTo connect your account, open the portal, log in, open the <b>Notification Bell</b>, and click <b>Connect Telegram</b>.',
+          { buttonText: 'Open NSS PU Portal', buttonUrl: '/login' }
+        );
+        return res.json({ ok: true });
+      }
+
+      const check = verifyTelegramLinkToken(token);
+      if (!check.valid) {
+        await sendTelegramMessage(
+          chatId,
+          `⚠️ Could not link your account: ${check.reason}\n\nPlease open the portal and click <b>Connect Telegram</b> again.`,
+          { buttonText: 'Open NSS PU Portal', buttonUrl: '/login' }
+        );
+        return res.json({ ok: true });
+      }
+
+      const username = msg.from?.username || msg.chat?.username || null;
+      const linked = await NotificationModel.linkTelegramChat(check.userId, { chatId, username });
+      if (!linked) {
+        await sendTelegramMessage(chatId, '❌ Account not found. Please log in to NSS PU Portal and try again.');
+        return res.json({ ok: true });
+      }
+
+      const status = await NotificationModel.getTelegramStatusForUser(check.userId);
+      const roleHome =
+        status.userRole === 'admin'
+          ? '/admin/dashboard'
+          : status.userRole === 'coordinator'
+          ? '/coordinator/dashboard'
+          : '/volunteer/dashboard';
+
+      await sendTelegramMessage(
+        chatId,
+        `✅ <b>Connected to NSS PU Portal!</b>\n\nAccount: <b>${escapeHtml(status.userName || 'NSS User')}</b> (${escapeHtml(status.userRole || 'member')})\n\nYou will now receive instant NSS alerts${
+          status.userRole === 'admin' || status.userRole === 'coordinator' ? ' and 2FA login OTPs' : ''
+        } right here.\nSend /stop anytime to disconnect.`,
+        { buttonText: 'Open Dashboard', buttonUrl: roleHome }
+      );
+      return res.json({ ok: true });
+    }
+
+    if (/^\/(stop|unlink)(?:\s|$)/i.test(text)) {
+      await NotificationModel.unlinkTelegramByChatIds([chatId]);
+      await sendTelegramMessage(
+        chatId,
+        '🔕 Disconnected from NSS PU Portal notifications. You can reconnect anytime from your portal Notification Bell.'
+      );
+      return res.json({ ok: true });
+    }
+
+    await sendTelegramMessage(
+      chatId,
+      'This bot sends official Pondicherry University NSS notifications and verification OTPs. Send /stop to disconnect.',
+      { buttonText: 'Open NSS PU Portal', buttonUrl: '/' }
+    );
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[TELEGRAM WEBHOOK ERROR]', err?.message || err);
+    return res.json({ ok: true });
   }
 };
 

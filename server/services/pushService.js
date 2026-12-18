@@ -3,6 +3,7 @@ const db = require('../config/database');
 const EventModel = require('../models/eventModel');
 const NotificationModel = require('../models/notificationModel');
 const { formatIstParts } = require('../utils/odHelper');
+const { sendTelegramNotificationBatch } = require('../utils/telegramService');
 
 let cachedWebPush = null;
 let configuredVapidSignature = null;
@@ -290,7 +291,13 @@ async function notifyUsers({
     };
   }
 
-  const subs = await NotificationModel.getSubscriptionsForUserIds(insertedIds);
+  const [subs, telegramUsers] = await Promise.all([
+    NotificationModel.getSubscriptionsForUserIds(insertedIds),
+    NotificationModel.getTelegramLinkedUsers(insertedIds).catch((err) => {
+      console.error('[TELEGRAM LOOKUP ERROR]', err?.message || err);
+      return [];
+    })
+  ]);
   const effectiveTag = tag || category;
   const uniqueTag = `${effectiveTag}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const effectiveUrgency = resolveUrgency({ category, tag: effectiveTag }, { urgency });
@@ -309,7 +316,20 @@ async function notifyUsers({
     { urgency: effectiveUrgency }
   );
 
-  return { savedCount: insertedIds.length, subscriptionsFound: subs.length, push };
+  let telegram = { sent: 0, failed: 0 };
+  if (telegramUsers.length > 0) {
+    try {
+      const tgRes = await sendTelegramNotificationBatch(telegramUsers, { title, body, url });
+      telegram = { sent: tgRes.sent, failed: tgRes.failed };
+      if (tgRes.blockedChatIds && tgRes.blockedChatIds.length > 0) {
+        await NotificationModel.unlinkTelegramByChatIds(tgRes.blockedChatIds).catch(() => {});
+      }
+    } catch (tgErr) {
+      console.error('[TELEGRAM BATCH ERROR]', tgErr?.message || tgErr);
+    }
+  }
+
+  return { savedCount: insertedIds.length, subscriptionsFound: subs.length, push, telegram };
 }
 
 /**

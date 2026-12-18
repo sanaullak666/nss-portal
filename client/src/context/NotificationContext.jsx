@@ -56,6 +56,11 @@ export function NotificationProvider({ children }) {
   const [pushConfigured, setPushConfigured] = useState(false);
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [serverHasSubscription, setServerHasSubscription] = useState(null);
+  const [telegramConfigured, setTelegramConfigured] = useState(false);
+  const [telegramBotUsername, setTelegramBotUsername] = useState(null);
+  const [telegramLinked, setTelegramLinked] = useState(false);
+  const [telegramUsername, setTelegramUsername] = useState(null);
+  const [telegramBusy, setTelegramBusy] = useState(false);
   const [pushCheckReady, setPushCheckReady] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [permission, setPermission] = useState(() =>
@@ -189,6 +194,10 @@ export function NotificationProvider({ children }) {
         setUnreadCount(Number(res.data?.unreadCount || 0));
         setPushConfigured(Boolean(res.data?.pushConfigured));
         setServerHasSubscription(nextHasSub);
+        setTelegramConfigured(Boolean(res.data?.telegramConfigured));
+        setTelegramBotUsername(res.data?.telegramBotUsername || null);
+        setTelegramLinked(Boolean(res.data?.telegramLinked));
+        setTelegramUsername(res.data?.telegramUsername || null);
 
         if (
           res.data?.pushConfigured &&
@@ -217,6 +226,10 @@ export function NotificationProvider({ children }) {
       setUnreadCount(0);
       setPushSubscribed(false);
       setServerHasSubscription(null);
+      setTelegramConfigured(false);
+      setTelegramBotUsername(null);
+      setTelegramLinked(false);
+      setTelegramUsername(null);
       setPushCheckReady(false);
       return;
     }
@@ -337,6 +350,45 @@ export function NotificationProvider({ children }) {
     } catch {}
   }, []);
 
+  const connectTelegram = useCallback(async () => {
+    setTelegramBusy(true);
+    try {
+      const res = await api.get('/notifications/telegram/link');
+      if (!res.data?.configured || !res.data?.deepLink) {
+        return { ok: false, error: 'Telegram alerts are not configured on the server yet.' };
+      }
+      const deepLink = res.data.deepLink;
+      if (typeof window !== 'undefined') {
+        window.open(deepLink, '_blank', 'noopener,noreferrer');
+      }
+      return { ok: true, deepLink, botUsername: res.data.botUsername };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err?.response?.data?.error || 'Could not generate Telegram connection link.'
+      };
+    } finally {
+      setTelegramBusy(false);
+    }
+  }, []);
+
+  const disconnectTelegram = useCallback(async () => {
+    setTelegramBusy(true);
+    try {
+      await api.post('/notifications/telegram/unlink');
+      setTelegramLinked(false);
+      setTelegramUsername(null);
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err?.response?.data?.error || 'Failed to disconnect Telegram.'
+      };
+    } finally {
+      setTelegramBusy(false);
+    }
+  }, []);
+
   const bannerSuppressed = isDismissStillActive(bannerDismissedAt, BANNER_RESHOW_MS);
   const modalSnoozed = isDismissStillActive(modalSnoozedAt, MODAL_SNOOZE_MS);
   const showEnableBanner = Boolean(
@@ -368,6 +420,11 @@ export function NotificationProvider({ children }) {
         pushConfigured,
         pushSubscribed,
         serverHasSubscription,
+        telegramConfigured,
+        telegramBotUsername,
+        telegramLinked,
+        telegramUsername,
+        telegramBusy,
         pushCheckReady,
         pushBusy,
         permission,
@@ -377,6 +434,8 @@ export function NotificationProvider({ children }) {
         loadNotifications,
         enablePushNotifications,
         disablePushNotifications,
+        connectTelegram,
+        disconnectTelegram,
         sendTestPush,
         markAsRead,
         markAllAsRead,

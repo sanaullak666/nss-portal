@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FileCheck2,
   Megaphone,
+  MessageCircle,
   Send,
   UserPlus,
   X
@@ -192,7 +193,11 @@ export function PushEnablePromptModal() {
   const {
     showEnablePromptModal,
     pushBusy,
+    telegramConfigured,
+    telegramLinked,
+    telegramBusy,
     enablePushNotifications,
+    connectTelegram,
     dismissPromptModal
   } = useNotifications();
   const { isIos, isStandalone } = usePwa();
@@ -211,6 +216,18 @@ export function PushEnablePromptModal() {
     }
   };
 
+  const handleTelegramConnect = async () => {
+    const res = await connectTelegram();
+    if (res.ok) {
+      toast.info(
+        `Tap Start in @${res.botUsername || 'PU_NSS_Bot'} inside Telegram to complete linking.`,
+        'Opening Telegram'
+      );
+    } else if (res.error) {
+      toast.warning(res.error, 'Telegram Setup');
+    }
+  };
+
   return (
     <GlassModal
       open={showEnablePromptModal}
@@ -225,24 +242,37 @@ export function PushEnablePromptModal() {
         </div>
       }
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button
-            type="button"
-            disabled={pushBusy}
-            onClick={dismissPromptModal}
-            className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
-          >
-            Remind Me Later
-          </button>
-          <button
-            type="button"
-            disabled={pushBusy}
-            onClick={handleEnable}
-            className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
-          >
-            <BellRing className="w-3.5 h-3.5" />
-            {pushBusy ? 'Enabling...' : 'Enable Notifications'}
-          </button>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={dismissPromptModal}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
+            >
+              Remind Me Later
+            </button>
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={handleEnable}
+              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <BellRing className="w-3.5 h-3.5" />
+              {pushBusy ? 'Enabling...' : 'Enable Notifications'}
+            </button>
+          </div>
+          {telegramConfigured && !telegramLinked && (
+            <button
+              type="button"
+              disabled={telegramBusy}
+              onClick={handleTelegramConnect}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#0284C7]/30 bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              {telegramBusy ? 'Opening Telegram...' : 'Also Connect Telegram Alerts'}
+            </button>
+          )}
         </div>
       }
     >
@@ -281,10 +311,17 @@ export function NotificationBell({ variant = 'light' }) {
     pushSupported,
     pushConfigured,
     pushSubscribed,
+    telegramConfigured,
+    telegramBotUsername,
+    telegramLinked,
+    telegramUsername,
+    telegramBusy,
     pushBusy,
     permission,
     enablePushNotifications,
     disablePushNotifications,
+    connectTelegram,
+    disconnectTelegram,
     sendTestPush,
     markAsRead,
     markAllAsRead
@@ -295,6 +332,7 @@ export function NotificationBell({ variant = 'light' }) {
 
   const [open, setOpen] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [tgFallbackUrl, setTgFallbackUrl] = useState('');
   const isMobile = useIsMobile();
   const triggerRef = useRef(null);
 
@@ -310,6 +348,29 @@ export function NotificationBell({ variant = 'light' }) {
   const handleDisable = async () => {
     await disablePushNotifications();
     toast.info('Push alerts turned off for this device.', 'Notifications Off');
+  };
+
+  const handleConnectTelegram = async () => {
+    const res = await connectTelegram();
+    if (res.ok) {
+      setTgFallbackUrl(res.deepLink);
+      toast.info(
+        `Telegram opened! Tap Start in @${res.botUsername || 'PU_NSS_Bot'} to finish linking.`,
+        'Connect Telegram'
+      );
+    } else {
+      toast.warning(res.error || 'Could not open Telegram link.', 'Telegram');
+    }
+  };
+
+  const handleDisconnectTelegram = async () => {
+    const res = await disconnectTelegram();
+    if (res.ok) {
+      setTgFallbackUrl('');
+      toast.info('Telegram notifications disconnected for your account.', 'Telegram Unlinked');
+    } else if (res.error) {
+      toast.error(res.error, 'Error');
+    }
   };
 
   const handleTest = async () => {
@@ -431,6 +492,66 @@ export function NotificationBell({ variant = 'light' }) {
           </>
         )}
       </div>
+
+      {/* Telegram Instant Alerts & OTP Control */}
+      {telegramConfigured && (
+        <div className="px-4 py-2.5 border-b border-[#E2E8F0]/80 bg-[#F0F9FF]/60 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          {telegramLinked ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-[#0369A1] font-semibold">
+                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                Telegram active{telegramUsername ? ` (@${telegramUsername})` : ''}
+              </span>
+              <div className="flex items-center gap-2">
+                {!pushSubscribed && (
+                  <button
+                    type="button"
+                    onClick={handleTest}
+                    disabled={testing}
+                    className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[30px] rounded-lg border border-[#BAE6FD] bg-white hover:bg-[#F0F9FF] text-[11px] font-semibold text-[#0369A1] cursor-pointer"
+                  >
+                    <Send className="w-3 h-3" /> {testing ? 'Sending...' : 'Test'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleDisconnectTelegram}
+                  disabled={telegramBusy}
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[44px] md:min-h-[30px] rounded-lg text-[11px] font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
+                >
+                  Disconnect
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="w-full flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <span className="text-[#0F172A] font-medium block">
+                  Get instant alerts{telegramBotUsername ? ` via @${telegramBotUsername}` : ' via Telegram'}
+                </span>
+                {tgFallbackUrl && (
+                  <a
+                    href={tgFallbackUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] text-[#0369A1] underline font-semibold inline-block mt-0.5"
+                  >
+                    Open Telegram Bot &rarr;
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleConnectTelegram}
+                disabled={telegramBusy}
+                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-semibold cursor-pointer shrink-0"
+              >
+                <MessageCircle className="w-3 h-3" /> {telegramBusy ? 'Linking...' : 'Connect Telegram'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 max-h-80 overflow-y-auto divide-y divide-[#F1F5F9]">
         {notifications.length === 0 ? (

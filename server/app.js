@@ -186,6 +186,9 @@ app.use('/api/notifications', notificationsRoutes);
 app.get('/api/cron/notifications', notificationsController.runScheduledCronDispatch);
 app.post('/api/cron/notifications', notificationsController.runScheduledCronDispatch);
 
+// Telegram Bot Webhook (secured with X-Telegram-Bot-Api-Secret-Token, no browser CSRF)
+app.post('/api/telegram/webhook', notificationsController.handleTelegramWebhook);
+
 // Vercel Cron & Supabase Keep-Alive Health Endpoint (also dispatches scheduled notifications)
 app.get('/api/ping', async (req, res) => {
   try {

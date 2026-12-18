@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const UserModel = require('../models/userModel');
 const AdminModel = require('../models/adminModel');
+const NotificationModel = require('../models/notificationModel');
 const { logAudit } = require('../utils/auditLogger');
 const { clearAuthCookies } = require('../middleware/authMiddleware');
 const {
@@ -9,6 +10,39 @@ const {
   sendLoginOTPEmail,
   sendLoginNotificationEmail
 } = require('../utils/emailService');
+const {
+  getTelegramConfig,
+  sendTelegramLoginOtp
+} = require('../utils/telegramService');
+
+async function deliverOtpWithOptionalTelegram({ userId, otpCode, label, sendEmailFn }) {
+  let emailErr = null;
+  let emailSent = false;
+  let telegramSent = false;
+
+  const tgConfig = getTelegramConfig();
+  const tgUsers = tgConfig.configured
+    ? await NotificationModel.getTelegramLinkedUsers([userId]).catch(() => [])
+    : [];
+  const tgChatId = tgUsers[0]?.telegram_chat_id || null;
+
+  const [emailRes, tgRes] = await Promise.allSettled([
+    sendEmailFn(),
+    tgChatId ? sendTelegramLoginOtp(tgChatId, otpCode, label) : Promise.resolve({ ok: false, skipped: true })
+  ]);
+
+  if (emailRes.status === 'fulfilled') {
+    emailSent = true;
+  } else {
+    emailErr = emailRes.reason;
+  }
+
+  if (tgRes.status === 'fulfilled' && tgRes.value?.ok) {
+    telegramSent = true;
+  }
+
+  return { emailSent, telegramSent, emailErr };
+}
 
 function toSessionUser(user) {
   return {
@@ -163,10 +197,15 @@ exports.login = async (req, res) => {
       mustChangePassword: !!user.must_change_password
     };
 
-    try {
-      await sendLoginOTPEmail(otpRecipient, otpCode, user.username || user.name);
-    } catch (mailErr) {
-      console.error('API Login OTP Email Error:', mailErr.message);
+    const otpDelivery = await deliverOtpWithOptionalTelegram({
+      userId: user.id,
+      otpCode,
+      label: user.username || user.name,
+      sendEmailFn: () => sendLoginOTPEmail(otpRecipient, otpCode, user.username || user.name)
+    });
+
+    if (!otpDelivery.emailSent && !otpDelivery.telegramSent) {
+      console.error('API Login OTP Email Error:', otpDelivery.emailErr?.message || 'OTP delivery failed');
       return res.status(503).json({
         success: false,
         error:
@@ -182,7 +221,10 @@ exports.login = async (req, res) => {
         success: true,
         otpRequired: true,
         emailHint: maskEmail(otpRecipient),
-        message: 'A 6-digit login verification OTP has been sent to your registered email.'
+        telegramSent: otpDelivery.telegramSent,
+        message: otpDelivery.telegramSent
+          ? 'A 6-digit login verification OTP has been sent to your registered email and linked Telegram.'
+          : 'A 6-digit login verification OTP has been sent to your registered email.'
       });
     });
   } catch (err) {
@@ -296,10 +338,15 @@ exports.resendLoginOtp = async (req, res) => {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     await AdminModel.saveOTP(pending.userId, otpTargetEmail, otpCode, expiresAt);
-    try {
-      await sendLoginOTPEmail(otpTargetEmail, otpCode, pending.username || pending.name);
-    } catch (mailErr) {
-      console.error('API Resend Login OTP Email Error:', mailErr.message);
+    const otpDelivery = await deliverOtpWithOptionalTelegram({
+      userId: pending.userId,
+      otpCode,
+      label: pending.username || pending.name,
+      sendEmailFn: () => sendLoginOTPEmail(otpTargetEmail, otpCode, pending.username || pending.name)
+    });
+
+    if (!otpDelivery.emailSent && !otpDelivery.telegramSent) {
+      console.error('API Resend Login OTP Email Error:', otpDelivery.emailErr?.message || 'OTP delivery failed');
       return res.status(503).json({
         success: false,
         error:
@@ -310,7 +357,10 @@ exports.resendLoginOtp = async (req, res) => {
     return res.json({
       success: true,
       emailHint: maskEmail(otpTargetEmail),
-      message: 'A new 6-digit login OTP has been sent to your registered email.'
+      telegramSent: otpDelivery.telegramSent,
+      message: otpDelivery.telegramSent
+        ? 'A new 6-digit login OTP has been sent to your registered email and Telegram.'
+        : 'A new 6-digit login OTP has been sent to your registered email.'
     });
   } catch (err) {
     console.error('API Resend Login OTP Error:', err);
@@ -444,10 +494,15 @@ exports.forgotPassword = async (req, res) => {
     const otpRecipient = getOtpRecipient(targetEmail);
 
     await AdminModel.saveOTP(user.id, otpRecipient, otpCode, expiresAt);
-    try {
-      await sendOTPEmail(otpRecipient, otpCode);
-    } catch (mailErr) {
-      console.error('API Forgot Password Email Error:', mailErr.message);
+    const otpDelivery = await deliverOtpWithOptionalTelegram({
+      userId: user.id,
+      otpCode,
+      label: user.name || user.username || targetEmail,
+      sendEmailFn: () => sendOTPEmail(otpRecipient, otpCode)
+    });
+
+    if (!otpDelivery.emailSent && !otpDelivery.telegramSent) {
+      console.error('API Forgot Password Email Error:', otpDelivery.emailErr?.message || 'OTP delivery failed');
       return res.status(503).json({
         success: false,
         error:
@@ -457,7 +512,10 @@ exports.forgotPassword = async (req, res) => {
 
     return res.json({
       success: true,
-      message: `A 6-digit password reset OTP has been sent to ${maskEmail(otpRecipient)}.`
+      telegramSent: otpDelivery.telegramSent,
+      message: otpDelivery.telegramSent
+        ? `A 6-digit password reset OTP has been sent to ${maskEmail(otpRecipient)} and your linked Telegram.`
+        : `A 6-digit password reset OTP has been sent to ${maskEmail(otpRecipient)}.`
     });
   } catch (err) {
     console.error('API Forgot Password Error:', err);

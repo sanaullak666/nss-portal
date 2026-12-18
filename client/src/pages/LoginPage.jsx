@@ -205,7 +205,7 @@ export default function LoginPage() {
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
-                label="Email OTP"
+                label="Verification OTP"
                 hint="6 digits"
                 placeholder="Enter 6-digit code"
                 value={otpCode}
