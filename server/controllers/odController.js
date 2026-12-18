@@ -42,7 +42,9 @@ exports.getEventEligibility = async (req, res) => {
 
 exports.listAdminWindows = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch(() => {});
+    await dispatchScheduledNotifications().catch((err) =>
+      console.error('Admin OD Scheduled Dispatch Error:', err?.message || err)
+    );
     const [windows, summary] = await Promise.all([
       OdModel.listAdminWindows(),
       OdModel.getAdminSummaryStats()
@@ -217,7 +219,9 @@ exports.updateOdWindow = async (req, res) => {
     if (updated.effective_status === 'open') {
       try {
         await dispatchScheduledNotifications();
-      } catch (pushErr) {}
+      } catch (pushErr) {
+        console.error('Update OD Application Push Error:', pushErr?.message || pushErr);
+      }
     }
 
     return res.json({ success: true, window: updated });
@@ -277,7 +281,9 @@ exports.updateOdWindowStatus = async (req, res) => {
     if (updated.effective_status === 'open') {
       try {
         await dispatchScheduledNotifications();
-      } catch (pushErr) {}
+      } catch (pushErr) {
+        console.error('Update OD Application Push Error:', pushErr?.message || pushErr);
+      }
     }
 
     return res.json({ success: true, window: updated });
@@ -560,7 +566,9 @@ exports.createAdminOdApplication = async (req, res) => {
           tag: `od-admin-create-${applicationId}`
         });
       }
-    } catch (pushErr) {}
+    } catch (pushErr) {
+      console.error('Admin Create OD Push Error:', pushErr?.message || pushErr);
+    }
 
     return res.status(201).json({
       success: true,
@@ -625,7 +633,9 @@ exports.updateOdApplication = async (req, res) => {
             tag: `od-update-${appId}-${status}`
           });
         }
-      } catch (pushErr) {}
+      } catch (pushErr) {
+        console.error('Update OD Application Push Error:', pushErr?.message || pushErr);
+      }
     }
 
     return res.json({
@@ -715,7 +725,9 @@ exports.listVolunteerOpportunities = async (req, res) => {
     }
     try {
       await dispatchScheduledNotifications();
-    } catch (pushErr) {}
+    } catch (pushErr) {
+      console.error('OD Window Dispatch Push Error:', pushErr?.message || pushErr);
+    }
     const data = await OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number);
     return res.json({ success: true, ...data });
   } catch (err) {

@@ -111,8 +111,14 @@ exports.markAllNotificationsRead = async (req, res) => {
 };
 
 exports.sendTestNotification = async (req, res) => {
-  const { configured } = getVapidConfig();
-  if (!configured) {
+  const { configured, keysPresent, subjectValid, subjectError } = getVapidConfig();
+  if (!subjectValid) {
+    return res.status(503).json({
+      success: false,
+      error: subjectError || 'VAPID_SUBJECT is invalid on the server.'
+    });
+  }
+  if (!configured || !keysPresent) {
     return res.status(503).json({
       success: false,
       error: 'Push notifications are not configured yet on the server (missing VAPID keys).'
@@ -135,17 +141,72 @@ exports.sendTestNotification = async (req, res) => {
       url: roleHome,
       tag: `test-${req.user.id}`
     });
+    const subscriptionsFound = Number(result.subscriptionsFound || 0);
+    const sent = Number(result.push?.sent || 0);
+    const failed = Number(result.push?.failed || 0);
+    const cleaned = Number(result.push?.cleaned || 0);
+    const errors = Array.isArray(result.push?.errors) ? result.push.errors : [];
+    const statusList = Array.from(
+      new Set(errors.map((e) => e.status).filter((s) => s !== null && s !== undefined))
+    ).join(', ');
+
+    let message;
+    if (subscriptionsFound === 0) {
+      message = 'Notification saved, but no active browser/PWA device subscription was found for this account.';
+    } else if (sent > 0 && failed === 0) {
+      message = 'Test push notification sent to your subscribed device(s)!';
+    } else if (sent > 0 && failed > 0) {
+      message = `Sent to ${sent} device(s), but ${failed} subscription(s) were rejected by the push service (status ${statusList || 'unknown'}).`;
+    } else {
+      message = `Notification saved (${subscriptionsFound} device subscription(s) found), but push service rejected delivery (status ${statusList || 'unknown'}).`;
+    }
+
     return res.json({
       success: true,
-      sent: result.push.sent,
-      message:
-        result.push.sent > 0
-          ? 'Test push notification sent to your subscribed device(s)!'
-          : 'Notification saved, but no active browser/PWA device subscription was found.'
+      sent,
+      failed,
+      cleaned,
+      subscriptionsFound,
+      errors,
+      message
     });
   } catch (err) {
     console.error('Send Test Push Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to send test push notification.' });
+  }
+};
+
+exports.getDebugStatus = async (req, res) => {
+  try {
+    const { configured, keysPresent, subjectValid, subjectError, publicKeyPrefix } = getVapidConfig();
+    const subs = await NotificationModel.getSubscriptionsDetailedForUser(req.user.id);
+    const safeHost = (ep) => {
+      try {
+        return new URL(String(ep || '')).host;
+      } catch {
+        return 'invalid-endpoint';
+      }
+    };
+
+    return res.json({
+      success: true,
+      vapid: {
+        configured,
+        keysPresent,
+        subjectValid,
+        subjectError: subjectError || null,
+        publicKeyPrefix
+      },
+      subscriptionCount: subs.length,
+      subscriptions: subs.map((s) => ({
+        host: safeHost(s.endpoint),
+        user_agent: s.user_agent || null,
+        updated_at: s.updated_at
+      }))
+    });
+  } catch (err) {
+    console.error('Notification Debug Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to inspect notification configuration.' });
   }
 };
 

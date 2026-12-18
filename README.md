@@ -122,3 +122,53 @@ Never drop the legacy `admins` table manually if existing tooling depends on it;
 2. Add all production environment variables from `.env.example` in Vercel Project Settings (with `COOKIE_SECURE=true`).
 3. Ensure database migrations have been run (`npm run migrate`) against your production Supabase database.
 4. `vercel.json` runs `npm run build` (`client/dist`), routes all requests through `api/index.js` (Express `/api/*` + SPA fallback), and configures the daily `/api/ping` keep-alive cron job.
+
+---
+
+## Web Push & Every-Minute Scheduled Notification Setup
+
+On Vercel Hobby, `vercel.json` only permits daily crons (`0 4 * * *` on `/api/ping`), and client polling in `useAutoRefresh.js` pauses when tabs or installed PWAs are backgrounded/closed. To deliver scheduled **Event Open**, **Event Live (Attendance)**, and **OD Window Open** notifications while apps are closed:
+
+1. **Set Required Environment Variables (Vercel / `.env`)**:
+   - Generate VAPID keys once with:
+     ```bash
+     npx web-push generate-vapid-keys
+     ```
+   - `VAPID_PUBLIC_KEY`: Base64url public key.
+   - `VAPID_PRIVATE_KEY`: Base64url private key.
+   - `VAPID_SUBJECT`: Must begin with `mailto:` or `https://` (e.g. `mailto:nss@pondiuni.edu.in`). Missing `mailto:` causes Web Push services to reject deliveries.
+   - `CRON_SECRET`: Random bearer/query secret protecting `GET /api/cron/notifications`.
+   - You can inspect active VAPID health and your device subscriptions at `GET /api/notifications/debug`.
+
+2. **Configure an External Cron Trigger (`GET /api/cron/notifications`)**:
+   The endpoint is idempotent (backed by atomic PostgreSQL `UPDATE ... WHERE ..._notified_at IS NULL RETURNING`) and accepts `Authorization: Bearer <CRON_SECRET>` or `?secret=<CRON_SECRET>`. Choose one of the following:
+   - **Option A — cron-job.org (1-minute resolution, free)**:
+     Create a monitor calling `GET https://<your-domain>/api/cron/notifications` every **1 minute** with header `Authorization: Bearer <CRON_SECRET>` (or append `?secret=<CRON_SECRET>`).
+   - **Option B — Supabase `pg_cron` + `pg_net` (1-minute resolution inside Postgres)**:
+     Enable the `pg_cron` and `pg_net` extensions in Supabase and run:
+     ```sql
+     SELECT cron.schedule(
+       'nss-pu-scheduled-notifications',
+       '* * * * *',
+       $$
+       SELECT net.http_get(
+         url := 'https://<your-domain>/api/cron/notifications',
+         headers := jsonb_build_object('Authorization', 'Bearer <YOUR_CRON_SECRET>')
+       );
+       $$
+     );
+     ```
+   - **Option C — GitHub Actions (`.github/workflows/push-notifications-cron.yml`, every 5 minutes)**:
+     Add `CRON_SECRET` under GitHub Repository **Settings → Secrets and variables → Actions → Secrets** (and optionally set variable `NSS_PORTAL_URL`). Enable Actions in the repository to run on `*/5 * * * *` or trigger manually via **workflow_dispatch**.
+
+---
+
+## Real-Device Push Notification Verification Matrix
+
+Because browser push providers (FCM / Apple Push) and background OS behaviors cannot be simulated purely in unit tests, verify end-to-end delivery on physical devices before closing rollout:
+
+| Platform / Install Mode | Enable & Subscribe | Send Test Push | Event Goes Live (Admin) | Scheduled Event Opens While Closed (via Cron) |
+|---|---|---|---|---|
+| **Android Chrome** (Installed PWA, swiped closed) | Tap *Enable Push* in bell menu; allow OS permission | Notification arrives with app swiped away | High-urgency attendance alert arrives | Received within cron interval after opening time |
+| **iPhone / iPad Safari** (iOS 16.4+ *Add to Home Screen* PWA) | Launch installed **NSS PU** icon; tap *Enable Push* | Notification arrives outside app | Alert banner & lock-screen delivery work | Alert arrives via APNs for that Home-Screen install |
+| **Desktop Chrome** (Installed Desktop App, closed) | Click *Enable Push* in bell menu | Notification arrives from OS tray | Instant high-urgency alert arrives | Delivered via cron trigger while app window is closed |

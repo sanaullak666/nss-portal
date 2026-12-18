@@ -208,9 +208,9 @@ export function NotificationBell({ variant = 'light' }) {
       {/* Push Subscription Controls */}
       <div className="px-4 py-2.5 border-b border-[#E2E8F0]/80 bg-white/75 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
         {!pushSupported ? (
-          <span className="text-[#64748B]">
+          <span className="text-[#64748B] leading-relaxed">
             {isIos && !isStandalone
-              ? 'On iPhone/iPad, install NSS PU to Home Screen first to enable push notifications.'
+              ? 'On iPhone/iPad (iOS 16.4+), push alerts work only inside the Home-Screen-installed NSS PU app (Safari > Share > Add to Home Screen). Each install has its own notification permission.'
               : 'Push alerts are not supported in this browser.'}
           </span>
         ) : !pushConfigured ? (
@@ -241,9 +241,13 @@ export function NotificationBell({ variant = 'light' }) {
           </>
         ) : (
           <>
-            <span className="text-[#64748B]">
+            <span className="text-[#64748B] leading-relaxed">
               {permission === 'denied'
-                ? 'Blocked in browser settings.'
+                ? isIos
+                  ? 'Blocked on this iOS install. Re-enable in iOS Settings > Notifications > NSS PU.'
+                  : 'Blocked in browser settings. Allow notifications for this site to enable push alerts.'
+                : isIos && isStandalone
+                ? 'Enable alerts for this Home-Screen NSS PU app (each install has its own permission).'
                 : 'Turn on device alerts for OD, events & attendance.'}
             </span>
             {permission !== 'denied' && (

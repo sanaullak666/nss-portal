@@ -162,7 +162,9 @@ exports.getAttendanceReport = async (req, res) => {
 
 exports.getAdminDashboard = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch(() => {});
+    await dispatchScheduledNotifications().catch((err) =>
+      console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
+    );
     const [analytics, recentAuditLogs, acceptingRegistrations, rawRequiredHours, odSummary, attendanceReport] =
       await Promise.all([
         buildAnalyticsPayload(null),
@@ -191,7 +193,9 @@ exports.getAdminDashboard = async (req, res) => {
 
 exports.getCoordinatorDashboard = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch(() => {});
+    await dispatchScheduledNotifications().catch((err) =>
+      console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
+    );
     const [analytics, acceptingRegistrations, rawRequiredHours, attendanceReport] = await Promise.all([
       buildAnalyticsPayload(req.scopedUnit),
       SettingsModel.isAcceptingRegistrations(),
@@ -216,7 +220,9 @@ exports.getCoordinatorDashboard = async (req, res) => {
 
 exports.getVolunteerDashboard = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch(() => {});
+    await dispatchScheduledNotifications().catch((err) =>
+      console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
+    );
     const volunteer = await VolunteerModel.findByUserId(req.user.id);
     if (!volunteer) {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });

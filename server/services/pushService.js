@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const db = require('../config/database');
 const EventModel = require('../models/eventModel');
 const NotificationModel = require('../models/notificationModel');
@@ -5,8 +6,15 @@ const { formatIstParts } = require('../utils/odHelper');
 
 let cachedWebPush = null;
 let configuredVapidSignature = null;
+let webPushOverride = null;
+
+function setWebPushOverride(impl) {
+  webPushOverride = impl || null;
+  configuredVapidSignature = null;
+}
 
 async function getWebPush() {
+  if (webPushOverride) return webPushOverride;
   if (!cachedWebPush) {
     const mod = await import('web-push');
     cachedWebPush = typeof mod.setVapidDetails === 'function' ? mod : mod.default;
@@ -14,30 +22,179 @@ async function getWebPush() {
   return cachedWebPush;
 }
 
+function validateVapidSubject(rawSubject) {
+  const value = String(rawSubject || '').trim();
+  if (!value) {
+    return { valid: false, error: 'VAPID_SUBJECT is empty.' };
+  }
+  if (!/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(value) && !/^https:\/\/[^\s]+$/i.test(value)) {
+    return {
+      valid: false,
+      error: `Invalid VAPID_SUBJECT "${value}". Must start with mailto: (e.g. mailto:nss@pondiuni.edu.in) or https://.`
+    };
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'mailto:' && parsed.protocol !== 'https:') {
+      return {
+        valid: false,
+        error: `Invalid VAPID_SUBJECT protocol "${parsed.protocol}". Use mailto: or https://.`
+      };
+    }
+    return { valid: true, error: null };
+  } catch (err) {
+    return {
+      valid: false,
+      error: `Invalid VAPID_SUBJECT URL "${value}": ${err.message}`
+    };
+  }
+}
+
+function safeEndpointHost(endpoint) {
+  try {
+    return new URL(String(endpoint || '')).host || 'unknown-host';
+  } catch {
+    return 'invalid-endpoint';
+  }
+}
+
+function resolveUrgency(payloadObj, options = {}) {
+  const explicit = options?.urgency || payloadObj?.urgency;
+  if (explicit === 'high' || explicit === 'normal') return explicit;
+  const cat = String(payloadObj?.category || '').toLowerCase();
+  const tag = String(payloadObj?.tag || '').toLowerCase();
+  if (cat === 'attendance') return 'high';
+  if (cat === 'od' && (tag.startsWith('od-open') || tag.includes('od-open'))) return 'high';
+  return 'normal';
+}
+
 function getVapidConfig() {
   const publicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
   const privateKey = (process.env.VAPID_PRIVATE_KEY || '').trim();
-  const subject = (process.env.VAPID_SUBJECT || '').trim() || 'mailto:nss@pondiuni.edu.in';
-  const configured = Boolean(publicKey && privateKey);
+  const hasExplicitSubject = Boolean((process.env.VAPID_SUBJECT || '').trim());
+  const subject = hasExplicitSubject
+    ? (process.env.VAPID_SUBJECT || '').trim()
+    : 'mailto:nss@pondiuni.edu.in';
+  const keysPresent = Boolean(publicKey && privateKey);
+  const subjectCheck = validateVapidSubject(subject);
+  const configured = Boolean(keysPresent && subjectCheck.valid);
 
-  return { configured, publicKey, privateKey, subject };
+  return {
+    configured,
+    keysPresent,
+    subjectValid: subjectCheck.valid,
+    subjectError: subjectCheck.error,
+    publicKey,
+    privateKey,
+    subject,
+    publicKeyPrefix: publicKey ? publicKey.slice(0, 8) : null
+  };
 }
 
-async function sendWebPushPayloads(subscriptions, payloadObj) {
-  const { configured, publicKey, privateKey, subject } = getVapidConfig();
+let vapidSelfCheckedSig = null;
+
+async function verifyVapidSetup() {
+  const cfg = getVapidConfig();
+  if (!cfg.keysPresent) {
+    return { ok: false, configured: false, reason: 'VAPID keys not set.' };
+  }
+  if (!cfg.subjectValid) {
+    console.error('[VAPID CONFIG ERROR]', cfg.subjectError);
+    return { ok: false, configured: false, reason: cfg.subjectError };
+  }
+
+  const sig = `${cfg.subject}|${cfg.publicKey}|${cfg.privateKey}`;
+  if (vapidSelfCheckedSig === sig) {
+    return { ok: true, configured: true };
+  }
+
+  try {
+    // Check if EC P-256 public/private keypair match locally
+    try {
+      const ecdh = crypto.createECDH('prime256v1');
+      ecdh.setPrivateKey(Buffer.from(cfg.privateKey, 'base64url'));
+      const derivedPub = ecdh.getPublicKey();
+      const providedPub = Buffer.from(cfg.publicKey, 'base64url');
+      if (!derivedPub.equals(providedPub)) {
+        const msg = 'VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY do not match as a keypair.';
+        console.error('[VAPID SELF-CHECK ERROR]', msg);
+        return { ok: false, configured: false, reason: msg };
+      }
+    } catch (keyErr) {
+      const msg = `Invalid VAPID EC key format: ${keyErr.message}`;
+      console.error('[VAPID SELF-CHECK ERROR]', msg);
+      return { ok: false, configured: false, reason: msg };
+    }
+
+    const webpush = await getWebPush();
+    if (typeof webpush.generateRequestDetails === 'function') {
+      const dummyEcdh = crypto.createECDH('prime256v1');
+      dummyEcdh.generateKeys();
+      webpush.generateRequestDetails(
+        {
+          endpoint: 'https://fcm.googleapis.com/fcm/send/self-check',
+          keys: {
+            p256dh: dummyEcdh.getPublicKey().toString('base64url'),
+            auth: crypto.randomBytes(16).toString('base64url')
+          }
+        },
+        JSON.stringify({ title: 'self-check' }),
+        {
+          TTL: 60,
+          vapidDetails: {
+            subject: cfg.subject,
+            publicKey: cfg.publicKey,
+            privateKey: cfg.privateKey
+          }
+        }
+      );
+    }
+
+    vapidSelfCheckedSig = sig;
+    return { ok: true, configured: true };
+  } catch (err) {
+    console.error('[VAPID SELF-CHECK ERROR]', err?.message || err);
+    return { ok: false, configured: false, reason: err?.message || 'VAPID self-check failed.' };
+  }
+}
+
+async function sendWebPushPayloads(subscriptions, payloadObj, options = {}) {
+  const { configured, subjectValid, subjectError, publicKey, privateKey, subject } = getVapidConfig();
+  if (!subjectValid) {
+    console.error('[WEB PUSH CONFIG ERROR]', subjectError);
+    return {
+      sent: 0,
+      failed: Array.isArray(subscriptions) ? subscriptions.length : 0,
+      cleaned: 0,
+      errors: [{ status: null, host: null }]
+    };
+  }
   if (!configured || !Array.isArray(subscriptions) || subscriptions.length === 0) {
-    return { sent: 0, failed: 0, cleaned: 0 };
+    return { sent: 0, failed: 0, cleaned: 0, errors: [] };
   }
 
-  const webpush = await getWebPush();
-  const sig = `${subject}|${publicKey}|${privateKey}`;
-  if (configuredVapidSignature !== sig) {
-    webpush.setVapidDetails(subject, publicKey, privateKey);
-    configuredVapidSignature = sig;
+  let webpush;
+  try {
+    webpush = await getWebPush();
+    const sig = `${subject}|${publicKey}|${privateKey}`;
+    if (configuredVapidSignature !== sig) {
+      webpush.setVapidDetails(subject, publicKey, privateKey);
+      configuredVapidSignature = sig;
+    }
+  } catch (setupErr) {
+    console.error('[WEB PUSH SETUP ERROR]', setupErr?.message || setupErr);
+    return {
+      sent: 0,
+      failed: subscriptions.length,
+      cleaned: 0,
+      errors: subscriptions.map((sub) => ({ status: null, host: safeEndpointHost(sub?.endpoint) }))
+    };
   }
 
+  const urgency = resolveUrgency(payloadObj, options);
   const payloadStr = JSON.stringify(payloadObj);
   const expiredEndpoints = [];
+  const errors = [];
   let sent = 0;
   let failed = 0;
 
@@ -55,7 +212,7 @@ async function sendWebPushPayloads(subscriptions, payloadObj) {
             }
           },
           payloadStr,
-          { TTL: 86400 }
+          { TTL: 86400, urgency }
         )
       )
     );
@@ -65,11 +222,17 @@ async function sendWebPushPayloads(subscriptions, payloadObj) {
         sent++;
       } else {
         failed++;
-        const code = res.reason?.statusCode;
-        if ([400, 401, 403, 404, 410].includes(code)) {
+        const code = Number(res.reason?.statusCode) || null;
+        const host = safeEndpointHost(batch[idx]?.endpoint);
+        const rawBody = res.reason?.body || res.reason?.message || String(res.reason || 'Unknown error');
+        const shortBody = String(rawBody).replace(/\s+/g, ' ').slice(0, 160);
+        console.error('[WEB PUSH]', code || 'ERR', host, shortBody);
+        errors.push({ status: code, host });
+
+        // Delete subscriptions ONLY for permanent gone/missing responses (404 / 410).
+        // Preserve subscriptions on 400/401/403/5xx so VAPID or transient issues never wipe user devices.
+        if (code === 404 || code === 410) {
           expiredEndpoints.push(batch[idx].endpoint);
-        } else {
-          console.error('[WEB PUSH ERROR]', code || '', res.reason?.message || res.reason);
         }
       }
     });
@@ -79,10 +242,12 @@ async function sendWebPushPayloads(subscriptions, payloadObj) {
   if (expiredEndpoints.length > 0) {
     try {
       cleaned = await NotificationModel.deleteSubscriptionsByEndpoints(expiredEndpoints);
-    } catch (e) {}
+    } catch (e) {
+      console.error('[WEB PUSH CLEANUP ERROR]', e?.message || e);
+    }
   }
 
-  return { sent, failed, cleaned };
+  return { sent, failed, cleaned, errors };
 }
 
 /**
@@ -95,12 +260,19 @@ async function notifyUsers({
   body,
   url = '/',
   dedupKey = null,
-  tag = null
+  tag = null,
+  urgency = null
 }) {
   const uniqueUserIds = Array.from(
     new Set((userIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))
   );
-  if (uniqueUserIds.length === 0) return { savedCount: 0, push: { sent: 0, failed: 0, cleaned: 0 } };
+  if (uniqueUserIds.length === 0) {
+    return {
+      savedCount: 0,
+      subscriptionsFound: 0,
+      push: { sent: 0, failed: 0, cleaned: 0, errors: [] }
+    };
+  }
 
   const insertedIds = await NotificationModel.createMany(uniqueUserIds, {
     category,
@@ -111,23 +283,33 @@ async function notifyUsers({
   });
 
   if (insertedIds.length === 0) {
-    return { savedCount: 0, push: { sent: 0, failed: 0, cleaned: 0 } };
+    return {
+      savedCount: 0,
+      subscriptionsFound: 0,
+      push: { sent: 0, failed: 0, cleaned: 0, errors: [] }
+    };
   }
 
   const subs = await NotificationModel.getSubscriptionsForUserIds(insertedIds);
-  const uniqueTag = `${tag || category}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const push = await sendWebPushPayloads(subs, {
-    title,
-    body,
-    url,
-    category,
-    tag: uniqueTag,
-    icon: '/pwa-icons/nss-pu-192.png',
-    badge: '/pwa-icons/nss-pu-192.png',
-    timestamp: Date.now()
-  });
+  const effectiveTag = tag || category;
+  const uniqueTag = `${effectiveTag}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const effectiveUrgency = resolveUrgency({ category, tag: effectiveTag }, { urgency });
+  const push = await sendWebPushPayloads(
+    subs,
+    {
+      title,
+      body,
+      url,
+      category,
+      tag: uniqueTag,
+      icon: '/pwa-icons/nss-pu-192.png',
+      badge: '/pwa-icons/nss-pu-192.png',
+      timestamp: Date.now()
+    },
+    { urgency: effectiveUrgency }
+  );
 
-  return { savedCount: insertedIds.length, push };
+  return { savedCount: insertedIds.length, subscriptionsFound: subs.length, push };
 }
 
 /**
@@ -269,6 +451,10 @@ async function dispatchScheduledNotifications() {
 
 module.exports = {
   getVapidConfig,
+  validateVapidSubject,
+  verifyVapidSetup,
+  sendWebPushPayloads,
   notifyUsers,
-  dispatchScheduledNotifications
+  dispatchScheduledNotifications,
+  setWebPushOverride
 };

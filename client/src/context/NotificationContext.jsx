@@ -6,6 +6,25 @@ import useAutoRefresh from '../hooks/useAutoRefresh';
 import { isPushSupported, urlBase64ToUint8Array } from '../utils/pwa';
 
 const NotificationContext = createContext(null);
+const BANNER_DISMISS_KEY = 'nss_pu_push_banner_dismissed';
+const BANNER_RESHOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readBannerDismissedAt() {
+  try {
+    const raw = localStorage.getItem(BANNER_DISMISS_KEY);
+    if (!raw) return null;
+    if (raw === '1') return 0; // Legacy permanent flag: eligible to re-show
+    const ts = Number(raw);
+    return Number.isFinite(ts) && ts > 0 ? ts : 0;
+  } catch {
+    return null;
+  }
+}
+
+function isDismissStillActive(dismissedAt) {
+  if (!dismissedAt) return false;
+  return Date.now() - dismissedAt < BANNER_RESHOW_MS;
+}
 
 function arraysEqual(a, b) {
   if (!a || !b || a.length !== b.length) return false;
@@ -23,34 +42,51 @@ export function NotificationProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [pushConfigured, setPushConfigured] = useState(false);
   const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [serverHasSubscription, setServerHasSubscription] = useState(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [permission, setPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
   );
-  const [bannerDismissed, setBannerDismissed] = useState(() => {
-    try {
-      return localStorage.getItem('nss_pu_push_banner_dismissed') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [bannerDismissedAt, setBannerDismissedAt] = useState(() => readBannerDismissedAt());
 
+  const cachedVapidKeyRef = useRef(null);
   const lastSeenMaxIdRef = useRef(0);
   const hasLoadedOnceRef = useRef(false);
   const supported = isPushSupported();
 
+  const prefetchVapidPublicKey = useCallback(async () => {
+    if (!supported || !user) return null;
+    try {
+      const keyRes = await api.get('/notifications/vapid-public-key', { background: true });
+      const configured = Boolean(keyRes.data?.configured && keyRes.data?.publicKey);
+      setPushConfigured(configured);
+      if (configured) {
+        cachedVapidKeyRef.current = keyRes.data.publicKey;
+        return keyRes.data.publicKey;
+      }
+      cachedVapidKeyRef.current = null;
+      return null;
+    } catch {
+      return cachedVapidKeyRef.current;
+    }
+  }, [supported, user]);
+
   const ensureValidPushSubscription = useCallback(
     async ({ forceResubscribe = false, requestPermission = false } = {}) => {
-      if (!supported || !user) return { ok: false, error: 'Push notifications are not supported on this browser.' };
-
-      const keyRes = await api.get('/notifications/vapid-public-key', { background: !requestPermission });
-      if (!keyRes.data?.configured || !keyRes.data?.publicKey) {
-        return { ok: false, error: 'Push keys (VAPID) are not configured on the server yet.' };
+      if (!supported || !user) {
+        return { ok: false, error: 'Push notifications are not supported on this browser.' };
       }
 
+      // IMPORTANT (iOS 16.4+): Trigger Notification.requestPermission() synchronously inside the user
+      // click handler BEFORE any await so the user-activation gesture is never lost.
       let perm = Notification.permission;
+      let permissionPromise = null;
       if (requestPermission && perm !== 'granted') {
-        perm = await Notification.requestPermission();
+        permissionPromise = Promise.resolve(Notification.requestPermission());
+      }
+
+      if (permissionPromise) {
+        perm = await permissionPromise;
       }
       setPermission(perm);
 
@@ -59,12 +95,24 @@ export function NotificationProvider({ children }) {
           ok: false,
           error:
             perm === 'denied'
-              ? 'Notification permission was blocked. Enable notifications in your browser/app settings.'
+              ? 'Notification permission was blocked. Enable notifications in your browser/app settings (on iOS: Settings > Notifications > NSS PU).'
               : 'Notification permission prompt was dismissed.'
         };
       }
 
-      const expectedKeyBytes = urlBase64ToUint8Array(keyRes.data.publicKey);
+      let publicKey = cachedVapidKeyRef.current;
+      if (!publicKey) {
+        const keyRes = await api.get('/notifications/vapid-public-key', { background: !requestPermission });
+        if (!keyRes.data?.configured || !keyRes.data?.publicKey) {
+          setPushConfigured(false);
+          return { ok: false, error: 'Push keys (VAPID) are not configured on the server yet.' };
+        }
+        publicKey = keyRes.data.publicKey;
+        cachedVapidKeyRef.current = publicKey;
+        setPushConfigured(true);
+      }
+
+      const expectedKeyBytes = urlBase64ToUint8Array(publicKey);
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
 
@@ -90,6 +138,7 @@ export function NotificationProvider({ children }) {
         keys: json.keys
       });
       setPushSubscribed(true);
+      setServerHasSubscription(true);
       return { ok: true };
     },
     [supported, user]
@@ -117,11 +166,21 @@ export function NotificationProvider({ children }) {
         }
         hasLoadedOnceRef.current = true;
 
+        const nextHasSub =
+          typeof res.data?.serverHasSubscription === 'boolean'
+            ? res.data.serverHasSubscription
+            : null;
         setNotifications(list);
         setUnreadCount(Number(res.data?.unreadCount || 0));
         setPushConfigured(Boolean(res.data?.pushConfigured));
+        setServerHasSubscription(nextHasSub);
 
-        if (res.data?.pushConfigured && res.data?.serverHasSubscription === false && supported && Notification.permission === 'granted') {
+        if (
+          res.data?.pushConfigured &&
+          nextHasSub === false &&
+          supported &&
+          Notification.permission === 'granted'
+        ) {
           ensureValidPushSubscription().catch(() => {});
         }
       } catch {
@@ -137,9 +196,11 @@ export function NotificationProvider({ children }) {
     hasLoadedOnceRef.current = false;
 
     if (!user) {
+      cachedVapidKeyRef.current = null;
       setNotifications([]);
       setUnreadCount(0);
       setPushSubscribed(false);
+      setServerHasSubscription(null);
       return;
     }
 
@@ -147,11 +208,27 @@ export function NotificationProvider({ children }) {
       setPermission(Notification.permission);
     }
 
+    prefetchVapidPublicKey();
     loadNotifications();
     if (supported && Notification.permission === 'granted') {
       ensureValidPushSubscription().catch(() => {});
     }
-  }, [user, supported, loadNotifications, ensureValidPushSubscription]);
+  }, [user, supported, prefetchVapidPublicKey, loadNotifications, ensureValidPushSubscription]);
+
+  // Clear expired banner dismissal (7 days) when permission is still 'default' and server lacks a subscription
+  useEffect(() => {
+    if (
+      bannerDismissedAt !== null &&
+      !isDismissStillActive(bannerDismissedAt) &&
+      permission === 'default' &&
+      serverHasSubscription === false
+    ) {
+      setBannerDismissedAt(null);
+      try {
+        localStorage.removeItem(BANNER_DISMISS_KEY);
+      } catch {}
+    }
+  }, [bannerDismissedAt, permission, serverHasSubscription]);
 
   useAutoRefresh(() => loadNotifications({ silent: true }), {
     enabled: Boolean(user),
@@ -159,25 +236,26 @@ export function NotificationProvider({ children }) {
     pollIntervalMs: 25000
   });
 
-  const enablePushNotifications = useCallback(async () => {
+  const enablePushNotifications = useCallback(() => {
     setPushBusy(true);
-    try {
-      const res = await ensureValidPushSubscription({ requestPermission: true });
-      if (res.ok) {
-        setBannerDismissed(true);
-        try {
-          localStorage.setItem('nss_pu_push_banner_dismissed', '1');
-        } catch {}
-      }
-      return res;
-    } catch (err) {
-      return {
+    return ensureValidPushSubscription({ requestPermission: true })
+      .then((res) => {
+        if (res.ok) {
+          const now = Date.now();
+          setBannerDismissedAt(now);
+          try {
+            localStorage.setItem(BANNER_DISMISS_KEY, String(now));
+          } catch {}
+        }
+        return res;
+      })
+      .catch((err) => ({
         ok: false,
         error: err?.response?.data?.error || err?.message || 'Could not enable push notifications.'
-      };
-    } finally {
-      setPushBusy(false);
-    }
+      }))
+      .finally(() => {
+        setPushBusy(false);
+      });
   }, [ensureValidPushSubscription]);
 
   const disablePushNotifications = useCallback(async () => {
@@ -191,6 +269,7 @@ export function NotificationProvider({ children }) {
         await sub.unsubscribe().catch(() => {});
       }
       setPushSubscribed(false);
+      setServerHasSubscription(false);
     } finally {
       setPushBusy(false);
     }
@@ -225,19 +304,21 @@ export function NotificationProvider({ children }) {
   }, []);
 
   const dismissBanner = useCallback(() => {
-    setBannerDismissed(true);
+    const now = Date.now();
+    setBannerDismissedAt(now);
     try {
-      localStorage.setItem('nss_pu_push_banner_dismissed', '1');
+      localStorage.setItem(BANNER_DISMISS_KEY, String(now));
     } catch {}
   }, []);
 
+  const bannerSuppressed = isDismissStillActive(bannerDismissedAt);
   const showEnableBanner = Boolean(
     user &&
       supported &&
       pushConfigured &&
       !pushSubscribed &&
       permission !== 'denied' &&
-      !bannerDismissed
+      !bannerSuppressed
   );
 
   return (
@@ -249,6 +330,7 @@ export function NotificationProvider({ children }) {
         pushSupported: supported,
         pushConfigured,
         pushSubscribed,
+        serverHasSubscription,
         pushBusy,
         permission,
         showEnableBanner,

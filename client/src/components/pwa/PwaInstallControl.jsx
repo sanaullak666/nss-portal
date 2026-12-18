@@ -125,6 +125,9 @@ export function PwaIosInstallModal() {
           <span>Tap <strong className="text-[#172033]">Add</strong> to install {appConfig.shortName} on your home screen.</span>
         </li>
       </ol>
+      <div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11px] text-[#475569] leading-relaxed">
+        <strong className="text-[#172033]">Push Notifications (iOS 16.4+):</strong> Alerts work only when opened from the installed Home-Screen icon. Each Home-Screen install has its own permission; if blocked, re-enable in <strong className="text-[#172033]">iOS Settings &gt; Notifications &gt; {appConfig.shortName}</strong>.
+      </div>
     </GlassModal>
   );
 }

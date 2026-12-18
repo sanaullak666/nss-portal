@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -12,6 +12,19 @@ export default function LoginPage() {
   const { login, verifyOtp, resendOtp } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const resolvePostLoginPath = (role) => {
+    const fallback = getHomePathForRole(role);
+    const fromLoc = location.state?.from;
+    const requestedPath = fromLoc?.pathname
+      ? `${fromLoc.pathname}${fromLoc.search || ''}`
+      : '';
+    if (requestedPath && requestedPath.startsWith(`/${role}/`)) {
+      return requestedPath;
+    }
+    return fallback;
+  };
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -40,7 +53,7 @@ export default function LoginPage() {
         if (data.user.mustChangePassword) {
           navigate('/change-password', { replace: true });
         } else {
-          navigate(getHomePathForRole(data.user.role), { replace: true });
+          navigate(resolvePostLoginPath(data.user.role), { replace: true });
         }
       }
     } catch (err) {
@@ -64,7 +77,7 @@ export default function LoginPage() {
         if (data.user.mustChangePassword) {
           navigate('/change-password', { replace: true });
         } else {
-          navigate(getHomePathForRole(data.user.role), { replace: true });
+          navigate(resolvePostLoginPath(data.user.role), { replace: true });
         }
       }
     } catch (err) {

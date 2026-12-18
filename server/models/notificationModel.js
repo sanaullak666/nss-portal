@@ -91,6 +91,17 @@ class NotificationModel {
     return rows.length > 0;
   }
 
+  static async getSubscriptionsDetailedForUser(userId) {
+    const [rows] = await db.query(
+      `SELECT id, endpoint, user_agent, updated_at
+       FROM push_subscriptions
+       WHERE user_id = ?
+       ORDER BY updated_at DESC, id DESC`,
+      [userId]
+    );
+    return rows;
+  }
+
   static async listForUser(userId, limit = 30) {
     const safeLimit = Math.min(Math.max(Number(limit) || 30, 1), 100);
     const [rows] = await db.query(

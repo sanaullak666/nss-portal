@@ -1,0 +1,32 @@
+name: Dispatch Scheduled NSS Push Notifications
+
+on:
+  schedule:
+    # GitHub Actions minimum interval is 5 minutes; use cron-job.org or Supabase pg_cron + pg_net for 1-minute resolution
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  dispatch-notifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Trigger NSS PU scheduled notification & status sync endpoint
+        env:
+          PORTAL_URL: ${{ vars.NSS_PORTAL_URL || 'https://nssportalpu.vercel.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          URL="${PORTAL_URL%/}/api/cron/notifications"
+          echo "Calling scheduled dispatch endpoint: $URL"
+          if [ -n "$CRON_SECRET" ]; then
+            STATUS=$(curl -sS -o /tmp/cron_resp.json -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$URL")
+          else
+            STATUS=$(curl -sS -o /tmp/cron_resp.json -w "%{http_code}" "$URL")
+          fi
+          echo "HTTP status: $STATUS"
+          cat /tmp/cron_resp.json
+          echo ""
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            echo "Scheduled notification dispatch failed with HTTP $STATUS"
+            exit 1
+          fi

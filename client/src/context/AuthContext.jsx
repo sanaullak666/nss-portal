@@ -73,6 +73,18 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
+      if (
+        typeof window !== 'undefined' &&
+        'serviceWorker' in navigator &&
+        'PushManager' in window
+      ) {
+        const reg = await navigator.serviceWorker.ready.catch(() => null);
+        const sub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+        if (sub) {
+          await api.post('/notifications/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+          await sub.unsubscribe().catch(() => {});
+        }
+      }
       await api.post('/auth/logout');
     } finally {
       setUser(null);

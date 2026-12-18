@@ -4,6 +4,8 @@ const notificationsController = require('../controllers/notificationsController'
 const { requireAuth, mustChangePasswordGuard } = require('../middleware/authMiddleware');
 const { csrfProtection } = require('../middleware/csrfMiddleware');
 
+router.get('/debug', requireAuth, notificationsController.getDebugStatus);
+
 router.use(requireAuth, mustChangePasswordGuard);
 
 router.get('/', notificationsController.listMyNotifications);

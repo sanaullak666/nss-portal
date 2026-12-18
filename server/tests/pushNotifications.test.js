@@ -3,7 +3,15 @@ const assert = require('assert');
 const crypto = require('crypto');
 const db = require('../config/database');
 const NotificationModel = require('../models/notificationModel');
-const { notifyUsers, dispatchScheduledNotifications, getVapidConfig } = require('../services/pushService');
+const {
+  notifyUsers,
+  dispatchScheduledNotifications,
+  getVapidConfig,
+  verifyVapidSetup,
+  sendWebPushPayloads,
+  setWebPushOverride
+} = require('../services/pushService');
+const notificationsController = require('../controllers/notificationsController');
 const { encryptAadhaar, hashAadhaar, getAadhaarLast4 } = require('../utils/crypto');
 
 async function runTests() {
@@ -176,6 +184,174 @@ async function runTests() {
     assert.strictEqual(remainingOld.length, 0, 'Expired >48h notification row must be deleted from DB');
 
     await NotificationModel.deleteSubscriptionByEndpoint(userId, endpoint);
+
+    // 6. Mocked web-push: 404/410 delete, 401/403/500 preserve + log + errors, urgency header checks
+    const err404Ep = `https://fcm.googleapis.com/fcm/send/404_${unique}`;
+    const err410Ep = `https://web.push.apple.com/410_${unique}`;
+    const err401Ep = `https://fcm.googleapis.com/fcm/send/401_${unique}`;
+    const err403Ep = `https://web.push.apple.com/403_${unique}`;
+    const err500Ep = `https://updates.push.services.mozilla.com/500_${unique}`;
+
+    for (const ep of [err404Ep, err410Ep, err401Ep, err403Ep, err500Ep]) {
+      await NotificationModel.upsertSubscription({
+        userId,
+        endpoint: ep,
+        p256dh: 'mock-p256dh',
+        auth: 'mock-auth',
+        userAgent: 'MockUA/1.0'
+      });
+    }
+
+    const capturedSendOptions = [];
+    const loggedConsoleErrors = [];
+    const origConsoleError = console.error;
+    console.error = (...args) => {
+      loggedConsoleErrors.push(args.map((a) => String(a)).join(' '));
+    };
+
+    try {
+      setWebPushOverride({
+        setVapidDetails() {},
+        generateRequestDetails() {
+          return { headers: { Authorization: 'vapid t=mock' } };
+        },
+        async sendNotification(sub, _payload, opts) {
+          capturedSendOptions.push({ endpoint: sub.endpoint, opts });
+          if (sub.endpoint === err404Ep) {
+            const err = new Error('Not Found');
+            err.statusCode = 404;
+            err.body = 'subscription missing';
+            throw err;
+          }
+          if (sub.endpoint === err410Ep) {
+            const err = new Error('Gone');
+            err.statusCode = 410;
+            err.body = 'subscription expired';
+            throw err;
+          }
+          if (sub.endpoint === err401Ep) {
+            const err = new Error('Unauthorized');
+            err.statusCode = 401;
+            err.body = 'bad vapid jwt';
+            throw err;
+          }
+          if (sub.endpoint === err403Ep) {
+            const err = new Error('Forbidden');
+            err.statusCode = 403;
+            err.body = 'vapid key mismatch';
+            throw err;
+          }
+          if (sub.endpoint === err500Ep) {
+            const err = new Error('Internal Server Error');
+            err.statusCode = 500;
+            err.body = 'upstream down';
+            throw err;
+          }
+          return { statusCode: 201 };
+        }
+      });
+
+      const allUserSubs = await NotificationModel.getSubscriptionsForUserIds([userId]);
+      assert.strictEqual(allUserSubs.length, 5);
+
+      // Attendance live push -> urgency: 'high'
+      const pushRes = await sendWebPushPayloads(allUserSubs, {
+        title: 'Event Live',
+        body: 'Attend now',
+        category: 'attendance',
+        tag: `event-live-${unique}`
+      });
+      assert.strictEqual(pushRes.sent, 0);
+      assert.strictEqual(pushRes.failed, 5);
+      assert.strictEqual(pushRes.cleaned, 2, 'Only 404 and 410 subscriptions should be deleted');
+      assert.strictEqual(pushRes.errors.length, 5);
+      assert(pushRes.errors.some((e) => e.status === 401 && e.host === 'fcm.googleapis.com'));
+      assert(pushRes.errors.some((e) => e.status === 403 && e.host === 'web.push.apple.com'));
+      assert(pushRes.errors.some((e) => e.status === 500 && e.host === 'updates.push.services.mozilla.com'));
+      assert(loggedConsoleErrors.some((line) => line.includes('[WEB PUSH]') && line.includes('401')));
+      assert(loggedConsoleErrors.some((line) => line.includes('[WEB PUSH]') && line.includes('403')));
+      assert(loggedConsoleErrors.some((line) => line.includes('[WEB PUSH]') && line.includes('500')));
+
+      assert(
+        capturedSendOptions.every((c) => c.opts.TTL === 86400 && c.opts.urgency === 'high'),
+        'Live/attendance pushes must set TTL=86400 and urgency="high"'
+      );
+
+      // Confirm 401, 403, 500 subscriptions are still stored in DB
+      const remainingSubs = await NotificationModel.getSubscriptionsForUserIds([userId]);
+      assert.strictEqual(remainingSubs.length, 3, '401, 403, and 500 subscriptions must NOT be deleted');
+      const remainingEndpoints = remainingSubs.map((s) => s.endpoint);
+      assert(remainingEndpoints.includes(err401Ep));
+      assert(remainingEndpoints.includes(err403Ep));
+      assert(remainingEndpoints.includes(err500Ep));
+
+      // OD-open urgency = 'high', normal announcement/general urgency = 'normal'
+      capturedSendOptions.length = 0;
+      await sendWebPushPayloads(remainingSubs, {
+        title: 'OD Open',
+        body: 'Apply now',
+        category: 'od',
+        tag: `od-open-1`
+      });
+      assert(
+        capturedSendOptions.every((c) => c.opts.urgency === 'high' && c.opts.TTL === 86400),
+        'OD-open pushes must use urgency="high"'
+      );
+
+      capturedSendOptions.length = 0;
+      await sendWebPushPayloads(remainingSubs, {
+        title: 'Notice',
+        body: 'General update',
+        category: 'announcement',
+        tag: 'announcement-1'
+      });
+      assert(
+        capturedSendOptions.every((c) => c.opts.urgency === 'normal' && c.opts.TTL === 86400),
+        'Non-urgent category pushes must use urgency="normal"'
+      );
+
+      // 7. sendTestNotification truthful reporting & /api/notifications/debug safety
+      let testJson = null;
+      await notificationsController.sendTestNotification(
+        { user: { id: userId, role: 'volunteer' } },
+        { status: () => ({ json: (p) => (testJson = p) }), json: (p) => (testJson = p) }
+      );
+      assert.strictEqual(testJson.sent, 0);
+      assert.strictEqual(testJson.failed, 3);
+      assert.strictEqual(testJson.subscriptionsFound, 3);
+      assert(
+        testJson.message.includes('rejected') && !testJson.message.includes('no active browser/PWA'),
+        `Expected rejection message when subscriptions exist, got: ${testJson.message}`
+      );
+
+      let debugJson = null;
+      await notificationsController.getDebugStatus(
+        { user: { id: userId } },
+        { status: () => ({ json: (p) => (debugJson = p) }), json: (p) => (debugJson = p) }
+      );
+      assert.strictEqual(debugJson.vapid.configured, true);
+      assert.strictEqual(debugJson.vapid.subjectValid, true);
+      assert.strictEqual(debugJson.vapid.publicKeyPrefix, keys.publicKey.slice(0, 8));
+      assert.strictEqual(debugJson.subscriptionCount, 3);
+      assert(!('privateKey' in debugJson.vapid) && !('p256dh' in debugJson.subscriptions[0]));
+
+      // 8. Invalid VAPID_SUBJECT detection
+      const prevSubject = process.env.VAPID_SUBJECT;
+      process.env.VAPID_SUBJECT = 'nss-no-mailto@pondiuni.edu.in';
+      const invalidCfg = getVapidConfig();
+      assert.strictEqual(invalidCfg.subjectValid, false);
+      assert.strictEqual(invalidCfg.configured, false);
+      assert(invalidCfg.subjectError && invalidCfg.subjectError.includes('mailto:'));
+      const selfCheck = await verifyVapidSetup();
+      assert.strictEqual(selfCheck.ok, false);
+      assert(selfCheck.reason.includes('mailto:'));
+      process.env.VAPID_SUBJECT = prevSubject;
+    } finally {
+      console.error = origConsoleError;
+      setWebPushOverride(null);
+      await NotificationModel.deleteSubscriptionsByEndpoints([err404Ep, err410Ep, err401Ep, err403Ep, err500Ep]);
+    }
+
     console.log('ALL PUSH NOTIFICATION TESTS PASSED SUCCESSFULLY!');
   } finally {
     for (const eid of createdEventIds) {

@@ -223,7 +223,9 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
           tag: `selected-${reg.registration_id}`
         });
       }
-    } catch (pushErr) {}
+    } catch (pushErr) {
+      console.error('Applicant Selection Push Error:', pushErr?.message || pushErr);
+    }
   }
 
   return {

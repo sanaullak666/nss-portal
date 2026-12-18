@@ -10,6 +10,10 @@ const { validateEnv } = require('./config/env');
 validateEnv({ requireSessionSecret: true, requireAadhaarKey: true });
 
 const db = require('./config/database');
+const { verifyVapidSetup } = require('./services/pushService');
+verifyVapidSetup().catch((err) => {
+  console.error('[VAPID STARTUP CHECK ERROR]', err?.message || err);
+});
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -187,7 +191,10 @@ app.get('/api/ping', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT 1 AS alive');
     const { dispatchScheduledNotifications } = require('./services/pushService');
-    const scheduled = await dispatchScheduledNotifications().catch(() => null);
+    const scheduled = await dispatchScheduledNotifications().catch((err) => {
+      console.error('Ping Scheduled Dispatch Error:', err?.message || err);
+      return null;
+    });
     return res.status(200).json({
       status: 'ok',
       message: 'Supabase database is active',

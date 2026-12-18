@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nss-pu-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
 const OFFLINE_URL = '/offline.html';
 const MAX_NOTIFICATION_AGE_MS = 48 * 60 * 60 * 1000;
 
@@ -151,4 +151,65 @@ self.addEventListener('notificationclick', (event) => {
       return undefined;
     })
   );
+});
+
+function swUrlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const syncSubscription = async () => {
+    try {
+      let applicationServerKey = event.oldSubscription?.options?.applicationServerKey || null;
+      if (!applicationServerKey) {
+        const keyResp = await fetch('/api/notifications/vapid-public-key', {
+          method: 'GET',
+          credentials: 'include'
+        });
+        if (!keyResp.ok) return;
+        const keyData = await keyResp.json();
+        if (!keyData?.configured || !keyData?.publicKey) return;
+        applicationServerKey = swUrlBase64ToUint8Array(keyData.publicKey);
+      }
+
+      const newSub = await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey
+      });
+      const subJson = newSub.toJSON();
+      if (!subJson?.endpoint || !subJson?.keys) return;
+
+      const csrfResp = await fetch('/api/csrf-token', {
+        method: 'GET',
+        credentials: 'include'
+      });
+      if (!csrfResp.ok) return;
+      const csrfData = await csrfResp.json();
+      const csrfToken = csrfData?.csrfToken || '';
+
+      await fetch('/api/notifications/subscribe', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken
+        },
+        body: JSON.stringify({
+          endpoint: subJson.endpoint,
+          keys: subJson.keys
+        })
+      });
+    } catch (err) {
+      console.error('[SW pushsubscriptionchange]', err);
+    }
+  };
+
+  event.waitUntil(syncSubscription());
 });

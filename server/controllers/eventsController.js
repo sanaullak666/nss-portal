@@ -134,7 +134,9 @@ function assertEventManageScope(event, req) {
 
 exports.listManagerEvents = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch(() => {});
+    await dispatchScheduledNotifications().catch((err) =>
+      console.error('List Manager Scheduled Dispatch Error:', err?.message || err)
+    );
     const events = await EventModel.listForManager({
       scopedUnit: req.scopedUnit,
       status: req.query.status || '',
@@ -189,7 +191,9 @@ exports.createEvent = async (req, res) => {
     if (event.status === 'open' || event.status === 'live') {
       try {
         await dispatchScheduledNotifications();
-      } catch (pushErr) {}
+      } catch (pushErr) {
+        console.error('Event Dispatch Push Error:', pushErr?.message || pushErr);
+      }
     }
 
     return res.status(201).json({ success: true, event: { ...event, canManage: true } });
@@ -239,7 +243,9 @@ exports.updateEvent = async (req, res) => {
     if (updated.status === 'open' || updated.status === 'live') {
       try {
         await dispatchScheduledNotifications();
-      } catch (pushErr) {}
+      } catch (pushErr) {
+        console.error('Event Dispatch Push Error:', pushErr?.message || pushErr);
+      }
     }
     return res.json({ success: true, event: { ...updated, canManage: true } });
   } catch (err) {
@@ -298,7 +304,9 @@ exports.updateEventStatus = async (req, res) => {
     if (status === 'open' || status === 'live') {
       try {
         await dispatchScheduledNotifications();
-      } catch (pushErr) {}
+      } catch (pushErr) {
+        console.error('Event Dispatch Push Error:', pushErr?.message || pushErr);
+      }
     }
     return res.json({ success: true, status });
   } catch (err) {
@@ -463,7 +471,9 @@ exports.listVolunteerEvents = async (req, res) => {
     const events = await EventModel.listForVolunteer(volunteer);
     try {
       await dispatchScheduledNotifications();
-    } catch (pushErr) {}
+    } catch (pushErr) {
+      console.error('Volunteer Events Dispatch Error:', pushErr?.message || pushErr);
+    }
     return res.json({ success: true, volunteerUnit: volunteer.unit_number, events });
   } catch (err) {
     console.error('List Volunteer Events Error:', err);

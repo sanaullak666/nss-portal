@@ -405,7 +405,9 @@ exports.volunteerQrCheckin = async (req, res) => {
         dedupKey: `qr-checkin-${event.id}-${volunteer.id}`,
         tag: `att-${event.id}`
       });
-    } catch (pushErr) {}
+    } catch (pushErr) {
+      console.error('QR Check-in Push Error:', pushErr?.message || pushErr);
+    }
 
     return res.status(201).json({
       success: true,
