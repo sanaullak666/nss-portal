@@ -262,7 +262,8 @@ async function notifyUsers({
   url = '/',
   dedupKey = null,
   tag = null,
-  urgency = null
+  urgency = null,
+  telegramPerUserButtons = null
 }) {
   const uniqueUserIds = Array.from(
     new Set((userIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))
@@ -319,7 +320,12 @@ async function notifyUsers({
   let telegram = { sent: 0, failed: 0 };
   if (telegramUsers.length > 0) {
     try {
-      const tgRes = await sendTelegramNotificationBatch(telegramUsers, { title, body, url });
+      const tgRes = await sendTelegramNotificationBatch(telegramUsers, {
+        title,
+        body,
+        url,
+        perUserCallbackButtons: telegramPerUserButtons
+      });
       telegram = { sent: tgRes.sent, failed: tgRes.failed };
       if (tgRes.blockedChatIds && tgRes.blockedChatIds.length > 0) {
         await NotificationModel.unlinkTelegramByChatIds(tgRes.blockedChatIds).catch(() => {});

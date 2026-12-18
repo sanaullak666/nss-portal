@@ -8,11 +8,9 @@ const {
 const {
   getTelegramConfig,
   getTelegramWebhookSecret,
-  createTelegramDeepLink,
-  verifyTelegramLinkToken,
-  escapeHtml,
-  sendTelegramMessage
+  createTelegramDeepLink
 } = require('../utils/telegramService');
+const { processTelegramWebhookUpdate } = require('../services/telegramBotHandler');
 
 exports.getVapidPublicKey = (req, res) => {
   const { configured, publicKey } = getVapidConfig();
@@ -246,77 +244,12 @@ exports.handleTelegramWebhook = async (req, res) => {
     }
   }
 
-  const msg = req.body?.message;
-  const chatId = msg?.chat?.id;
-  const text = typeof msg?.text === 'string' ? msg.text.trim() : '';
-
-  if (!chatId || !text) {
-    return res.json({ ok: true });
-  }
-
   try {
-    if (/^\/start(?:\s+|$)/i.test(text)) {
-      const parts = text.split(/\s+/);
-      const token = parts[1] || '';
-
-      if (!token) {
-        await sendTelegramMessage(
-          chatId,
-          'Welcome to <b>Pondicherry University NSS Alerts</b>!\n\nTo connect your account, open the portal, log in, open the <b>Notification Bell</b>, and click <b>Connect Telegram</b>.',
-          { buttonText: 'Open NSS PU Portal', buttonUrl: '/login' }
-        );
-        return res.json({ ok: true });
-      }
-
-      const check = verifyTelegramLinkToken(token);
-      if (!check.valid) {
-        await sendTelegramMessage(
-          chatId,
-          `⚠️ Could not link your account: ${check.reason}\n\nPlease open the portal and click <b>Connect Telegram</b> again.`,
-          { buttonText: 'Open NSS PU Portal', buttonUrl: '/login' }
-        );
-        return res.json({ ok: true });
-      }
-
-      const username = msg.from?.username || msg.chat?.username || null;
-      const linked = await NotificationModel.linkTelegramChat(check.userId, { chatId, username });
-      if (!linked) {
-        await sendTelegramMessage(chatId, '❌ Account not found. Please log in to NSS PU Portal and try again.');
-        return res.json({ ok: true });
-      }
-
-      const status = await NotificationModel.getTelegramStatusForUser(check.userId);
-      const roleHome =
-        status.userRole === 'admin'
-          ? '/admin/dashboard'
-          : status.userRole === 'coordinator'
-          ? '/coordinator/dashboard'
-          : '/volunteer/dashboard';
-
-      await sendTelegramMessage(
-        chatId,
-        `✅ <b>Connected to NSS PU Portal!</b>\n\nAccount: <b>${escapeHtml(status.userName || 'NSS User')}</b> (${escapeHtml(status.userRole || 'member')})\n\nYou will now receive instant NSS alerts${
-          status.userRole === 'admin' || status.userRole === 'coordinator' ? ' and 2FA login OTPs' : ''
-        } right here.\nSend /stop anytime to disconnect.`,
-        { buttonText: 'Open Dashboard', buttonUrl: roleHome }
-      );
-      return res.json({ ok: true });
-    }
-
-    if (/^\/(stop|unlink)(?:\s|$)/i.test(text)) {
-      await NotificationModel.unlinkTelegramByChatIds([chatId]);
-      await sendTelegramMessage(
-        chatId,
-        '🔕 Disconnected from NSS PU Portal notifications. You can reconnect anytime from your portal Notification Bell.'
-      );
-      return res.json({ ok: true });
-    }
-
-    await sendTelegramMessage(
-      chatId,
-      'This bot sends official Pondicherry University NSS notifications and verification OTPs. Send /stop to disconnect.',
-      { buttonText: 'Open NSS PU Portal', buttonUrl: '/' }
-    );
+    const originUrl =
+      req.protocol && typeof req.get === 'function' && req.get('host')
+        ? `${req.protocol}://${req.get('host')}`
+        : process.env.PUBLIC_PORTAL_URL || 'https://nssportalpu.vercel.app';
+    await processTelegramWebhookUpdate(req.body, originUrl);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[TELEGRAM WEBHOOK ERROR]', err?.message || err);

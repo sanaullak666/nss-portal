@@ -1,17 +1,10 @@
 const PDFDocument = require('pdfkit');
 const { maskAadhaar } = require('./crypto');
 
-function generateRegistrationPDF(registration, res, dispositionType = 'attachment') {
+function renderRegistrationPDF(doc, registration) {
   const currentYear = new Date().getFullYear();
   const parsedYear = registration.created_at ? new Date(registration.created_at).getFullYear() : NaN;
   const slipYear = Number.isFinite(parsedYear) ? parsedYear : currentYear;
-
-  const doc = new PDFDocument({ margin: 40, size: 'A4' });
-
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `${dispositionType}; filename="NSS_Registration_${registration.registration_id}.pdf"`);
-
-  doc.pipe(res);
 
   // Header Banner
   doc.rect(40, 40, 515, 60).fill('#0F2042');
@@ -158,4 +151,26 @@ function generateRegistrationPDF(registration, res, dispositionType = 'attachmen
   doc.end();
 }
 
-module.exports = { generateRegistrationPDF };
+function generateRegistrationPDF(registration, res, dispositionType = 'attachment') {
+  const doc = new PDFDocument({ margin: 40, size: 'A4' });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `${dispositionType}; filename="NSS_Registration_${registration.registration_id}.pdf"`
+  );
+  doc.pipe(res);
+  renderRegistrationPDF(doc, registration);
+}
+
+function generateRegistrationPDFBuffer(registration) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    renderRegistrationPDF(doc, registration);
+  });
+}
+
+module.exports = { generateRegistrationPDF, generateRegistrationPDFBuffer };

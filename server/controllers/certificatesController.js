@@ -296,6 +296,42 @@ exports.claimCompletionCertificate = async (req, res) => {
   }
 };
 
+async function generateCertificatePdfForUser(certId, expectedUserId, originUrl = null) {
+  const cert = await fetchCertificateFull(certId);
+  if (!cert) return { ok: false, reason: 'Certificate not found.' };
+  if (Number(cert.user_id) !== Number(expectedUserId)) {
+    return { ok: false, reason: 'Access denied for this certificate.' };
+  }
+  const baseUrl = String(
+    originUrl || process.env.PUBLIC_PORTAL_URL || 'https://nssportalpu.vercel.app'
+  ).replace(/\/+$/, '');
+  const requiredAttendancePct = await getRequiredAttendancePct();
+  const enrichedCert = await enrichCertificateForPdf(cert, requiredAttendancePct);
+  const verifyUrl = `${baseUrl}/verify/${cert.verification_code}`;
+  const pdfBuffer = await generateCertificatePdfBuffer(enrichedCert, verifyUrl);
+  return { ok: true, cert: enrichedCert, pdfBuffer };
+}
+
+async function buildCertificateDownloadButtonsMap(certIds = []) {
+  const ids = Array.from(new Set(certIds.map(Number).filter((n) => Number.isInteger(n) && n > 0)));
+  if (ids.length === 0) return null;
+  const { rows } = await db.pool.query(
+    `SELECT c.id, v.user_id
+     FROM certificates c
+     JOIN volunteers v ON v.id = c.volunteer_id
+     WHERE c.id = ANY($1::int[])`,
+    [ids]
+  );
+  const map = new Map();
+  for (const r of rows) {
+    map.set(Number(r.user_id), [{ text: 'Download Certificate PDF', callback_data: `cert_${r.id}` }]);
+  }
+  return map;
+}
+
+exports.generateCertificatePdfForUser = generateCertificatePdfForUser;
+exports.getRequiredAttendancePct = getRequiredAttendancePct;
+
 exports.downloadCertificatePdf = async (req, res) => {
   try {
     const cert = await fetchCertificateFull(req.params.id);
@@ -441,13 +477,15 @@ exports.bulkIssueEventCertificates = async (req, res) => {
           verifiedRows.map((r) => r.volunteer_id)
         );
         if (volUserIds.length > 0) {
+          const certButtonsMap = await buildCertificateDownloadButtonsMap(createdIds).catch(() => null);
           await notifyUsers({
             userIds: volUserIds,
             category: 'certificate',
             title: 'Event Certificate Issued',
             body: `Your NSS Event Certificate for "${event.title}" is now ready to download.`,
             url: '/volunteer/certificates',
-            tag: `cert-event-${event.id}`
+            tag: `cert-event-${event.id}`,
+            telegramPerUserButtons: certButtonsMap
           });
         }
       }
@@ -538,13 +576,15 @@ exports.bulkIssueCompletionCertificates = async (req, res) => {
           eligibleRows.map((r) => r.volunteer_id)
         );
         if (volUserIds.length > 0) {
+          const certButtonsMap = await buildCertificateDownloadButtonsMap(createdIds).catch(() => null);
           await notifyUsers({
             userIds: volUserIds,
             category: 'certificate',
             title: 'NSS Completion Certificate Issued',
             body: 'Congratulations! Your official Pondicherry University NSS Completion Certificate is ready to download.',
             url: '/volunteer/certificates',
-            tag: 'cert-completion'
+            tag: 'cert-completion',
+            telegramPerUserButtons: certButtonsMap
           });
         }
       }

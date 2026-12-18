@@ -124,32 +124,33 @@ function resolvePortalUrl(relativeOrFullUrl) {
   return `${base}${raw.startsWith('/') ? raw : `/${raw}`}`;
 }
 
-async function sendTelegramMessage(chatId, htmlText, { buttonText = null, buttonUrl = null } = {}) {
-  const { configured, botToken } = getTelegramConfig();
-  if (!configured || !chatId) {
-    return { ok: false, skipped: true };
+function buildInlineKeyboard({ buttonText = null, buttonUrl = null, callbackButtons = null } = {}) {
+  const rows = [];
+  if (Array.isArray(callbackButtons) && callbackButtons.length > 0) {
+    if (Array.isArray(callbackButtons[0])) {
+      rows.push(...callbackButtons.filter((row) => Array.isArray(row) && row.length > 0));
+    } else {
+      rows.push(callbackButtons);
+    }
   }
+  if (buttonText && buttonUrl) {
+    rows.push([{ text: buttonText, url: resolvePortalUrl(buttonUrl) }]);
+  }
+  return rows.length > 0 ? { inline_keyboard: rows } : null;
+}
+
+async function callTelegramJson(method, bodyObj) {
+  const { configured, botToken } = getTelegramConfig();
+  if (!configured) return { ok: false, skipped: true };
 
   const httpFetch = getHttpFetch();
-  const endpoint = `https://api.telegram.org/bot${botToken}/sendMessage`;
-  const payload = {
-    chat_id: String(chatId),
-    text: htmlText,
-    parse_mode: 'HTML',
-    disable_web_page_preview: true
-  };
-
-  if (buttonText && buttonUrl) {
-    payload.reply_markup = {
-      inline_keyboard: [[{ text: buttonText, url: resolvePortalUrl(buttonUrl) }]]
-    };
-  }
+  const endpoint = `https://api.telegram.org/bot${botToken}/${method}`;
 
   const doPost = async () => {
     const resp = await httpFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(bodyObj)
     });
     const data = await resp.json().catch(() => ({}));
     return { status: resp.status, data };
@@ -163,16 +164,158 @@ async function sendTelegramMessage(chatId, htmlText, { buttonText = null, button
   }
 
   if (attempt.status >= 200 && attempt.status < 300 && attempt.data?.ok) {
-    return { ok: true, messageId: attempt.data.result?.message_id || null };
+    return { ok: true, result: attempt.data.result || null };
   }
 
   const blocked = attempt.status === 403;
   const errDesc = attempt.data?.description || `HTTP ${attempt.status}`;
-  console.error('[TELEGRAM SEND ERROR]', attempt.status, String(chatId), errDesc);
+  console.error(`[TELEGRAM ${method.toUpperCase()} ERROR]`, attempt.status, errDesc);
   return { ok: false, status: attempt.status, blocked, error: errDesc };
 }
 
-async function sendTelegramNotificationBatch(linkedRows = [], { title, body, url = '/' }) {
+async function sendTelegramMessage(
+  chatId,
+  htmlText,
+  { buttonText = null, buttonUrl = null, callbackButtons = null } = {}
+) {
+  const { configured } = getTelegramConfig();
+  if (!configured || !chatId) {
+    return { ok: false, skipped: true };
+  }
+
+  const payload = {
+    chat_id: String(chatId),
+    text: htmlText,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true
+  };
+
+  const replyMarkup = buildInlineKeyboard({ buttonText, buttonUrl, callbackButtons });
+  if (replyMarkup) {
+    payload.reply_markup = replyMarkup;
+  }
+
+  const res = await callTelegramJson('sendMessage', payload);
+  if (res.ok) {
+    return { ok: true, messageId: res.result?.message_id || null };
+  }
+  return res;
+}
+
+async function sendTelegramDocument(
+  chatId,
+  fileBufferOrId,
+  {
+    filename = 'NSS_Document.pdf',
+    mimeType = 'application/pdf',
+    caption = '',
+    buttonText = null,
+    buttonUrl = null,
+    callbackButtons = null
+  } = {}
+) {
+  const { configured, botToken } = getTelegramConfig();
+  if (!configured || !chatId || !fileBufferOrId) {
+    return { ok: false, skipped: true };
+  }
+
+  const replyMarkup = buildInlineKeyboard({ buttonText, buttonUrl, callbackButtons });
+
+  if (typeof fileBufferOrId === 'string') {
+    const payload = {
+      chat_id: String(chatId),
+      document: fileBufferOrId,
+      parse_mode: 'HTML'
+    };
+    if (caption) payload.caption = caption.slice(0, 1024);
+    if (replyMarkup) payload.reply_markup = replyMarkup;
+    const res = await callTelegramJson('sendDocument', payload);
+    if (res.ok) {
+      return {
+        ok: true,
+        messageId: res.result?.message_id || null,
+        fileId: res.result?.document?.file_id || fileBufferOrId
+      };
+    }
+    return res;
+  }
+
+  const httpFetch = getHttpFetch();
+  const endpoint = `https://api.telegram.org/bot${botToken}/sendDocument`;
+
+  const doMultipartPost = async () => {
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('document', new Blob([fileBufferOrId], { type: mimeType }), filename);
+    if (caption) {
+      form.append('caption', caption.slice(0, 1024));
+      form.append('parse_mode', 'HTML');
+    }
+    if (replyMarkup) {
+      form.append('reply_markup', JSON.stringify(replyMarkup));
+    }
+
+    const resp = await httpFetch(endpoint, {
+      method: 'POST',
+      body: form
+    });
+    const data = await resp.json().catch(() => ({}));
+    return { status: resp.status, data };
+  };
+
+  let attempt = await doMultipartPost();
+  if (attempt.status === 429) {
+    const retrySec = Math.min(Number(attempt.data?.parameters?.retry_after || 1), 5);
+    await new Promise((r) => setTimeout(r, retrySec * 1000));
+    attempt = await doMultipartPost();
+  }
+
+  if (attempt.status >= 200 && attempt.status < 300 && attempt.data?.ok) {
+    return {
+      ok: true,
+      messageId: attempt.data.result?.message_id || null,
+      fileId: attempt.data.result?.document?.file_id || null
+    };
+  }
+
+  const blocked = attempt.status === 403;
+  const errDesc = attempt.data?.description || `HTTP ${attempt.status}`;
+  console.error('[TELEGRAM SENDDOCUMENT ERROR]', attempt.status, String(chatId), errDesc);
+  return { ok: false, status: attempt.status, blocked, error: errDesc };
+}
+
+async function answerCallbackQuery(callbackQueryId, { text = '', showAlert = false } = {}) {
+  if (!callbackQueryId) return { ok: false, skipped: true };
+  const payload = { callback_query_id: String(callbackQueryId) };
+  if (text) payload.text = String(text).slice(0, 200);
+  if (showAlert) payload.show_alert = true;
+  return callTelegramJson('answerCallbackQuery', payload);
+}
+
+async function sendChatAction(chatId, action = 'upload_document') {
+  if (!chatId) return { ok: false, skipped: true };
+  return callTelegramJson('sendChatAction', { chat_id: String(chatId), action });
+}
+
+const BOT_COMMANDS = [
+  { command: 'attendance', description: 'Check your live NSS attendance percentage' },
+  { command: 'certificates', description: 'View & download issued NSS certificates (PDF)' },
+  { command: 'od', description: 'Check On-Duty (OD) status & open windows' },
+  { command: 'events', description: 'See open & upcoming NSS events' },
+  { command: 'slip', description: 'Download your NSS Registration Slip (PDF)' },
+  { command: 'report', description: 'Unit/University summary (Leaders & Admin)' },
+  { command: 'help', description: 'Show all bot commands' },
+  { command: 'stop', description: 'Disconnect Telegram alerts' }
+];
+
+async function setTelegramCommands() {
+  return callTelegramJson('setMyCommands', { commands: BOT_COMMANDS });
+}
+
+async function sendTelegramNotificationBatch(
+  linkedRows = [],
+  { title, body, url = '/', perUserCallbackButtons = null } = {}
+) {
   const { configured } = getTelegramConfig();
   if (!configured || !Array.isArray(linkedRows) || linkedRows.length === 0) {
     return { sent: 0, failed: 0, blockedChatIds: [] };
@@ -188,12 +331,17 @@ async function sendTelegramNotificationBatch(linkedRows = [], { title, body, url
   for (let i = 0; i < linkedRows.length; i += BATCH_SIZE) {
     const batch = linkedRows.slice(i, i + BATCH_SIZE);
     const results = await Promise.all(
-      batch.map((row) =>
-        sendTelegramMessage(row.telegram_chat_id, html, {
+      batch.map((row) => {
+        const extraButtons =
+          perUserCallbackButtons instanceof Map
+            ? perUserCallbackButtons.get(Number(row.id))
+            : perUserCallbackButtons?.[Number(row.id)] || perUserCallbackButtons?.[row.id] || null;
+        return sendTelegramMessage(row.telegram_chat_id, html, {
+          callbackButtons: extraButtons,
           buttonText: 'Open NSS PU Portal',
           buttonUrl: url
-        })
-      )
+        });
+      })
     );
 
     results.forEach((res, idx) => {
@@ -243,10 +391,11 @@ async function registerTelegramWebhook(publicBaseUrl) {
     body: JSON.stringify({
       url: webhookUrl,
       secret_token: secretToken,
-      allowed_updates: ['message']
+      allowed_updates: ['message', 'callback_query']
     })
   });
   const data = await resp.json().catch(() => ({}));
+  await setTelegramCommands().catch(() => {});
   return { ok: Boolean(resp.ok && data.ok), webhookUrl, data };
 }
 
@@ -257,7 +406,12 @@ module.exports = {
   verifyTelegramLinkToken,
   createTelegramDeepLink,
   escapeHtml,
+  resolvePortalUrl,
   sendTelegramMessage,
+  sendTelegramDocument,
+  answerCallbackQuery,
+  sendChatAction,
+  setTelegramCommands,
   sendTelegramNotificationBatch,
   sendTelegramLoginOtp,
   registerTelegramWebhook,
