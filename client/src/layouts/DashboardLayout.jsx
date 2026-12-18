@@ -746,16 +746,16 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#172033]">
+    <div className="min-h-dvh flex flex-col bg-[#F4F6FA] text-[#172033]">
       <PwaOfflineNotice />
 
       {/* Mobile App Header (< lg) */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md text-[#172033] px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-[#E2E8F0]">
+      <header className="lg:hidden sticky top-0 z-[var(--z-sticky)] bg-white/95 backdrop-blur-md text-[#172033] px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-[#E2E8F0]">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={openMobileDrawer}
-            className="p-2 rounded-xl hover:bg-[#F1F5F9] active:scale-95 shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#172033] transition-all"
+            className="p-2 rounded-xl hover:bg-[#F1F5F9] active:scale-95 shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#172033] transition-all"
             aria-label="Open menu"
           >
             <Menu className="w-4 h-4" strokeWidth={1.75} />
@@ -782,7 +782,7 @@ export default function DashboardLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-xl hover:bg-[#FEF2F2] text-[#64748B] hover:text-[#991B1B] min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors"
+            className="p-2 rounded-xl hover:bg-[#FEF2F2] text-[#64748B] hover:text-[#991B1B] min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
             aria-label="Sign out"
           >
             <LogOut className="w-4 h-4" strokeWidth={1.75} />
@@ -792,16 +792,16 @@ export default function DashboardLayout() {
 
       {/* Mobile Glassy Sidebar Drawer with Smooth Slide-In / Slide-Out */}
       {drawerMounted && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[var(--z-modal)] lg:hidden flex">
           <div
-            className={`fixed inset-0 bg-slate-950/55 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`fixed inset-0 z-[var(--z-backdrop)] nss-glass-backdrop transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               drawerVisible ? 'opacity-100' : 'opacity-0'
             }`}
             onClick={closeMobileDrawer}
           />
           <aside
             ref={mobileDrawerRef}
-            className={`relative w-[300px] max-w-[88vw] h-full z-10 pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`relative w-[300px] max-w-[88vw] h-full z-[var(--z-modal)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               drawerVisible ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
@@ -816,16 +816,16 @@ export default function DashboardLayout() {
         <aside
           ref={sidebarWrapRef}
           aria-label="Portal Glassy Sidebar"
-          className={`hidden lg:block shrink-0 py-4 pl-4 pr-2 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`hidden lg:block shrink-0 py-4 pl-4 pr-2 z-[var(--z-floating)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             expanded ? 'w-[316px]' : 'w-[92px]'
           }`}
         >
-          <div className="sticky top-4 h-[calc(100vh-2rem)] relative">
+          <div className="sticky top-4 h-[calc(100dvh-2rem)] relative">
             {renderGlassySidebarBody({ isMobileDrawer: false })}
 
             {/* Floating Quick Actions Popover beside Sidebar Rail */}
             {railPanel === 'quick' && (
-              <div className="absolute left-full top-12 ml-3 w-72 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] p-3.5 z-50 nss-popover-enter">
+              <div className="absolute left-full top-12 ml-3 w-72 rounded-2xl nss-glass-popover p-3.5 z-[var(--z-popover)] nss-popover-enter">
                 <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     Quick Actions
@@ -864,7 +864,7 @@ export default function DashboardLayout() {
 
             {/* Floating Notifications Popover beside Sidebar Rail */}
             {railPanel === 'notifications' && (
-              <div className="absolute left-full top-20 ml-3 w-80 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] overflow-hidden z-50 nss-popover-enter">
+              <div className="absolute left-full top-20 ml-3 w-80 rounded-2xl nss-glass-popover overflow-hidden z-[var(--z-popover)] nss-popover-enter">
                 <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
                   <div>
                     <div className="text-xs font-bold text-[#172033]">Notifications</div>
@@ -925,7 +925,7 @@ export default function DashboardLayout() {
         </aside>
 
         {/* Main Content Canvas with Route Section Transition */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:py-5 lg:pr-7 lg:pl-4 pb-24 lg:pb-8 space-y-5">
+        <main className="flex-1 min-w-0 px-4 pt-4 sm:px-6 sm:pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:py-5 lg:pr-7 lg:pl-4 lg:pb-10 space-y-5">
           {/* Desktop Slim Context & Utility Strip */}
           <div className="hidden lg:flex items-center justify-between gap-4 bg-white/85 backdrop-blur-md rounded-2xl border border-[#E2E8F0] px-4 py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -968,7 +968,7 @@ export default function DashboardLayout() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="App bottom navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-[var(--z-sticky)] bg-white/90 backdrop-blur-xl border-t border-[#E2E8F0] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-16">
           {mobileBottomItems.map((item) => {

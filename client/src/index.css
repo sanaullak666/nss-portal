@@ -3,6 +3,16 @@
 @layer base {
   :root {
     --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --z-content: 1;
+    --z-elevated: 10;
+    --z-sticky: 30;
+    --z-header: 40;
+    --z-floating: 45;
+    --z-backdrop: 60;
+    --z-modal: 70;
+    --z-sheet: 75;
+    --z-popover: 80;
+    --z-toast: 90;
   }
 
   html {
@@ -155,12 +165,79 @@
   animation: nss-toast-progress linear forwards;
 }
 
+@keyframes nss-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nss-popover-drop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .nss-modal-enter {
-  animation: nss-modal-in 0.2s var(--ease-standard) both;
+  animation: nss-modal-in 0.2s var(--ease-standard) backwards;
+}
+
+.nss-sheet-enter {
+  animation: nss-sheet-up 0.26s var(--ease-standard) backwards;
+}
+
+.nss-popover-drop {
+  animation: nss-popover-drop 0.18s var(--ease-standard) backwards;
 }
 
 .nss-page-enter {
-  animation: nss-page-enter 0.28s var(--ease-standard) both;
+  animation: nss-page-enter 0.28s var(--ease-standard) backwards;
+}
+
+.nss-glass-backdrop {
+  background-color: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.nss-glass-surface {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 24px 60px -12px rgba(15, 23, 42, 0.28),
+    0 4px 16px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.nss-glass-popover {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(226, 232, 240, 0.92);
+  box-shadow:
+    0 20px 48px -8px rgba(15, 23, 42, 0.22),
+    0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .nss-glass-backdrop {
+    background-color: rgba(15, 23, 42, 0.72);
+  }
+  .nss-glass-surface,
+  .nss-glass-popover {
+    background-color: #ffffff;
+  }
 }
 
 .nss-sidebar-content-enter {
@@ -199,6 +276,8 @@
   .nss-toast-exit,
   .nss-toast-progress,
   .nss-modal-enter,
+  .nss-sheet-enter,
+  .nss-popover-drop,
   .nss-page-enter,
   .nss-sidebar-content-enter,
   .nss-popover-enter,

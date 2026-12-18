@@ -29,6 +29,7 @@ import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
+import GlassModal from '../../components/ui/GlassModal';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
@@ -834,7 +835,7 @@ export default function AdminOdPage() {
                         setAppFilters((prev) => ({ ...prev, eventId: String(win.event_id) }));
                         setActiveTab('applications');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[34px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer transition-colors"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" /> View Applications ({win.total_applications})
                     </button>
@@ -843,7 +844,7 @@ export default function AdminOdPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(win)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" /> Edit
                       </button>
@@ -852,7 +853,7 @@ export default function AdminOdPage() {
                         <button
                           type="button"
                           onClick={() => requestStatusChange(win, 'publish')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                         >
                           Publish
                         </button>
@@ -862,7 +863,7 @@ export default function AdminOdPage() {
                         <button
                           type="button"
                           onClick={() => requestStatusChange(win, 'manually_closed')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                         >
                           <Lock className="w-3.5 h-3.5" /> Manual Close
                         </button>
@@ -872,7 +873,7 @@ export default function AdminOdPage() {
                         <button
                           type="button"
                           onClick={() => requestStatusChange(win, 'reopen')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563EB] border border-blue-200 text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563EB] border border-blue-200 text-xs font-semibold cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" /> Reopen
                         </button>
@@ -881,7 +882,7 @@ export default function AdminOdPage() {
                       <button
                         type="button"
                         onClick={() => requestDeleteWindow(win)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                         title="Delete OD Window"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Delete
@@ -1194,28 +1195,28 @@ export default function AdminOdPage() {
                           <button
                             type="button"
                             onClick={() => openDecisionDialog(app, 'approved')}
-                            className="flex-1 inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                            className="flex-1 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                           </button>
                           <button
                             type="button"
                             onClick={() => openDecisionDialog(app, 'rejected')}
-                            className="flex-1 inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                            className="flex-1 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Reject
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditAppModal(app)}
-                            className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" /> Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => requestDeleteApplications(app)}
-                            className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Delete
                           </button>
@@ -1374,38 +1375,49 @@ export default function AdminOdPage() {
       )}
 
       {/* CREATE / EDIT OD WINDOW MODAL */}
-      {windowModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={() => !savingWindow && setWindowModal(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3.5">
-              <div>
-                <h2 className="text-lg font-bold text-[#172033]">
-                  {windowModal.mode === 'create'
-                    ? 'Create OD Application Window'
-                    : 'Configure OD Application Window'}
-                </h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Select an existing NSS event to retrieve verified attendance eligibility and set OD timing (Asia/Kolkata IST).
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={savingWindow}
-                onClick={() => setWindowModal(null)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveWindow} className="space-y-5 text-sm">
+      <GlassModal
+        open={Boolean(windowModal)}
+        onClose={() => !savingWindow && setWindowModal(null)}
+        busy={savingWindow}
+        title={
+          windowModal?.mode === 'create'
+            ? 'Create OD Application Window'
+            : 'Configure OD Application Window'
+        }
+        subtitle="Select an existing NSS event to retrieve verified attendance eligibility and set OD timing (Asia/Kolkata IST)."
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              disabled={savingWindow}
+              onClick={() => setWindowModal(null)}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="od-window-form"
+              disabled={
+                savingWindow ||
+                (windowModal?.mode === 'create' &&
+                  (!selectedEventId || Boolean(eventEligibility?.existingWindow)))
+              }
+              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {savingWindow && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {savingWindow
+                ? 'Saving...'
+                : windowModal?.mode === 'create'
+                ? 'Create OD Window'
+                : 'Save OD Window'}
+            </button>
+          </div>
+        }
+      >
+        {windowModal && (
+          <form id="od-window-form" onSubmit={handleSaveWindow} className="space-y-5 text-sm">
               {/* Step 1: Select Existing Event (Create) OR Read-only summary (Edit) */}
               {windowModal.mode === 'create' ? (
                 <ModernSelect
@@ -1594,68 +1606,63 @@ export default function AdminOdPage() {
                   ]}
                 />
               </div>
-
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  disabled={savingWindow}
-                  onClick={() => setWindowModal(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={
-                    savingWindow ||
-                    (windowModal.mode === 'create' &&
-                      (!selectedEventId || Boolean(eventEligibility?.existingWindow)))
-                  }
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
-                >
-                  {savingWindow && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {savingWindow
-                    ? 'Saving...'
-                    : windowModal.mode === 'create'
-                    ? 'Create OD Window'
-                    : 'Save OD Window'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+        )}
+      </GlassModal>
 
       {/* ADMIN DECISION MODAL (Single or Group Approve / Reject + Remarks) */}
-      {decisionModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={() => !decidingBusy && setDecisionModal(null)}
-        >
-          <div
-            className="nss-modal-enter bg-white rounded-2xl max-w-md w-full shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="text-base font-bold text-[#172033]">
-                {decisionModal.apps.length > 1
-                  ? decisionModal.decision === 'approved'
-                    ? `Approve ${decisionModal.apps.length} OD Applications`
-                    : `Reject ${decisionModal.apps.length} OD Applications`
-                  : decisionModal.decision === 'approved'
-                  ? 'Approve OD Application'
-                  : 'Reject OD Application'}
-              </h2>
+      <GlassModal
+        open={Boolean(decisionModal)}
+        onClose={() => !decidingBusy && setDecisionModal(null)}
+        busy={decidingBusy}
+        title={
+          decisionModal
+            ? decisionModal.apps.length > 1
+              ? decisionModal.decision === 'approved'
+                ? `Approve ${decisionModal.apps.length} OD Applications`
+                : `Reject ${decisionModal.apps.length} OD Applications`
+              : decisionModal.decision === 'approved'
+              ? 'Approve OD Application'
+              : 'Reject OD Application'
+            : ''
+        }
+        size="md"
+        footer={
+          decisionModal ? (
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
                 type="button"
                 disabled={decidingBusy}
                 onClick={() => setDecisionModal(null)}
-                className="p-1 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
+                className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="od-decision-form"
+                disabled={decidingBusy}
+                className={`inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl text-white text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+                  decisionModal.decision === 'approved'
+                    ? 'bg-[#15803D] hover:bg-emerald-800'
+                    : 'bg-[#DC2626] hover:bg-red-700'
+                }`}
+              >
+                {decidingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {decisionModal.apps.length > 1
+                  ? decisionModal.decision === 'approved'
+                    ? `Confirm Bulk Approval (${decisionModal.apps.length})`
+                    : `Confirm Bulk Rejection (${decisionModal.apps.length})`
+                  : decisionModal.decision === 'approved'
+                  ? 'Confirm Approval'
+                  : 'Confirm Rejection'}
               </button>
             </div>
-
+          ) : null
+        }
+      >
+        {decisionModal && (
+          <>
             {decisionModal.apps.length === 1 ? (
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
                 <div className="font-semibold text-[#172033]">
@@ -1700,7 +1707,7 @@ export default function AdminOdPage() {
               </div>
             )}
 
-            <form onSubmit={executeDecision} className="space-y-4">
+            <form id="od-decision-form" onSubmit={executeDecision} className="space-y-4">
               <ModernTextarea
                 id="od_admin_remarks"
                 name="admin_remarks"
@@ -1719,68 +1726,42 @@ export default function AdminOdPage() {
                 value={decisionRemarks}
                 onChange={(e) => setDecisionRemarks(e.target.value)}
               />
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  disabled={decidingBusy}
-                  onClick={() => setDecisionModal(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={decidingBusy}
-                  className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-white text-xs font-semibold cursor-pointer disabled:opacity-60 ${
-                    decisionModal.decision === 'approved'
-                      ? 'bg-[#15803D] hover:bg-emerald-800'
-                      : 'bg-[#DC2626] hover:bg-red-700'
-                  }`}
-                >
-                  {decidingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {decisionModal.apps.length > 1
-                    ? decisionModal.decision === 'approved'
-                      ? `Confirm Bulk Approval (${decisionModal.apps.length})`
-                      : `Confirm Bulk Rejection (${decisionModal.apps.length})`
-                    : decisionModal.decision === 'approved'
-                    ? 'Confirm Approval'
-                    : 'Confirm Rejection'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </GlassModal>
 
       {/* ADMIN CREATE OD APPLICATION MODAL (Eligible PRESENT Volunteers) */}
-      {createAppModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={() => !savingCreateApp && setCreateAppModal(false)}
-        >
-          <div
-            className="nss-modal-enter bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h2 className="text-base font-bold text-[#172033]">Add OD Application</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Create an OD application for a volunteer with verified PRESENT attendance.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={savingCreateApp}
-                onClick={() => setCreateAppModal(false)}
-                className="p-1 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateAdminApplication} className="space-y-4 text-sm">
+      <GlassModal
+        open={createAppModal}
+        onClose={() => !savingCreateApp && setCreateAppModal(false)}
+        busy={savingCreateApp}
+        title="Add OD Application"
+        subtitle="Create an OD application for a volunteer with verified PRESENT attendance."
+        size="lg"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              disabled={savingCreateApp}
+              onClick={() => setCreateAppModal(false)}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="od-create-app-form"
+              disabled={savingCreateApp || !createAppForm.volunteer_id}
+              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+            >
+              {savingCreateApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {savingCreateApp ? 'Saving...' : 'Create Application'}
+            </button>
+          </div>
+        }
+      >
+        <form id="od-create-app-form" onSubmit={handleCreateAdminApplication} className="space-y-4 text-sm">
               <ModernSelect
                 id="od_create_app_window"
                 name="od_window_id"
@@ -1871,56 +1852,41 @@ export default function AdminOdPage() {
                 }
               />
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  disabled={savingCreateApp}
-                  onClick={() => setCreateAppModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingCreateApp || !createAppForm.volunteer_id}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
-                >
-                  {savingCreateApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {savingCreateApp ? 'Saving...' : 'Create Application'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+      </GlassModal>
 
       {/* ADMIN EDIT OD APPLICATION MODAL */}
-      {editAppModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={() => !savingEditApp && setEditAppModal(null)}
-        >
-          <div
-            className="nss-modal-enter bg-white rounded-2xl max-w-md w-full shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h2 className="text-base font-bold text-[#172033]">Edit OD Application</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Update application status, volunteer note, or administrative remarks.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={savingEditApp}
-                onClick={() => setEditAppModal(null)}
-                className="p-1 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
+      <GlassModal
+        open={Boolean(editAppModal)}
+        onClose={() => !savingEditApp && setEditAppModal(null)}
+        busy={savingEditApp}
+        title="Edit OD Application"
+        subtitle="Update application status, volunteer note, or administrative remarks."
+        size="md"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              disabled={savingEditApp}
+              onClick={() => setEditAppModal(null)}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="od-edit-app-form"
+              disabled={savingEditApp}
+              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+            >
+              {savingEditApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {savingEditApp ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        }
+      >
+        {editAppModal && (
+          <>
             <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
               <div className="font-semibold text-[#172033]">{editAppModal.volunteer_name}</div>
               <div className="font-mono text-[#991B1B]">
@@ -1931,7 +1897,7 @@ export default function AdminOdPage() {
               </div>
             </div>
 
-            <form onSubmit={handleUpdateApplication} className="space-y-4 text-sm">
+            <form id="od-edit-app-form" onSubmit={handleUpdateApplication} className="space-y-4 text-sm">
               <div>
                 <FieldLabel>Application Status</FieldLabel>
                 <ChoiceGroup
@@ -1977,28 +1943,10 @@ export default function AdminOdPage() {
                 }
               />
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  disabled={savingEditApp}
-                  onClick={() => setEditAppModal(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingEditApp}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
-                >
-                  {savingEditApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {savingEditApp ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </GlassModal>
 
       <ConfirmationModal
         open={Boolean(statusConfirm)}

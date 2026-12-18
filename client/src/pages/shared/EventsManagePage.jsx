@@ -22,6 +22,7 @@ import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
+import GlassModal from '../../components/ui/GlassModal';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
@@ -176,7 +177,7 @@ export default function EventsManagePage() {
       const msg = `Event "${ev.title}" marked as ${newStatus}.`;
       setNotice(msg);
       toast.success(msg, 'Event Status Updated');
-      await loadEvents();
+      await loadEvents({ silent: true });
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update event status.';
       setError(msg);
@@ -464,8 +465,8 @@ export default function EventsManagePage() {
                 </div>
 
                 {ev.canManage && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <div className="w-[106px]">
+                  <div className="flex flex-wrap items-center gap-2 lg:gap-1.5 w-full sm:w-auto">
+                    <div className="min-w-[136px] lg:min-w-0 lg:w-[112px] flex-1 sm:flex-none">
                       <ModernSelect
                         size="sm"
                         align="right"
@@ -481,20 +482,21 @@ export default function EventsManagePage() {
                     <button
                       type="button"
                       onClick={() => openSignupsModal(ev)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-[#0F172A] text-xs font-semibold cursor-pointer transition-colors duration-150"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] lg:min-h-[36px] rounded-xl lg:rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-[#0F172A] text-xs font-semibold cursor-pointer transition-colors duration-150"
                     >
                       <Users className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Signups
                     </button>
                     <Link
                       to={`${rolePrefix}/events/${ev.id}/live`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors duration-150"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[36px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors duration-150"
                     >
                       <QrCode className="w-4 h-4" strokeWidth={1.5} /> Live &amp; Attendance
                     </Link>
                     <button
                       type="button"
                       onClick={() => openEditModal(ev)}
-                      className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
+                      aria-label={`Edit ${ev.title}`}
+                      className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl lg:rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       title="Edit"
                     >
                       <Edit3 className="w-4 h-4" strokeWidth={1.5} />
@@ -502,7 +504,8 @@ export default function EventsManagePage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(ev)}
-                      className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors duration-150"
+                      aria-label={`Delete ${ev.title}`}
+                      className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl lg:rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors duration-150"
                       title="Delete"
                     >
                       <Trash2 className="w-4 h-4" strokeWidth={1.5} />
@@ -516,23 +519,31 @@ export default function EventsManagePage() {
       </div>
 
       {/* Create/Edit Event Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] border border-[#E2E8F0] p-6">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 mb-4">
-              <h2 className="text-lg font-bold text-[#0F172A]">
-                {editingId ? 'Edit Event' : 'Create New NSS Event'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEvent} className="space-y-4 text-sm">
+      <GlassModal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingId ? 'Edit Event' : 'Create New NSS Event'}
+        size="lg"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="nss-event-form"
+              className="px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {editingId ? 'Save Event' : 'Create Event'}
+            </button>
+          </div>
+        }
+      >
+        <form id="nss-event-form" onSubmit={handleSaveEvent} className="space-y-4 text-sm">
               <FloatingInput
                 id="ev_title"
                 name="title"
@@ -677,166 +688,224 @@ export default function EventsManagePage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors"
-                >
-                  {editingId ? 'Save Event' : 'Create Event'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+      </GlassModal>
 
       {/* Signups Management Modal */}
-      {signupsModalEvent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] border border-[#E2E8F0] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
-                  Signups &mdash; {signupsModalEvent.title}
-                </h2>
-                <p className="text-xs text-[#64748B] tabular-nums">
-                  {signups.length} volunteer signups
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSignupsModalEvent(null)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            </div>
+      <GlassModal
+        open={Boolean(signupsModalEvent)}
+        onClose={() => setSignupsModalEvent(null)}
+        title={signupsModalEvent ? `Signups \u2014 ${signupsModalEvent.title}` : 'Signups'}
+        subtitle={`${signups.length} volunteer signups`}
+        size="3xl"
+      >
+        {selectedSignupIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 bg-slate-50/90 p-2.5 rounded-xl border border-slate-200">
+            <span className="text-xs font-bold">{selectedSignupIds.length} selected:</span>
+            <button
+              type="button"
+              onClick={() => handleBulkSignupDecision('approved')}
+              className="px-3 min-h-[44px] lg:min-h-[32px] rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            >
+              Bulk Approve
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBulkSignupDecision('rejected')}
+              className="px-3 min-h-[44px] lg:min-h-[32px] rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
+            >
+              Bulk Reject
+            </button>
+          </div>
+        )}
 
-            {selectedSignupIds.length > 0 && (
-              <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <span className="text-xs font-bold">{selectedSignupIds.length} selected:</span>
-                <button
-                  type="button"
-                  onClick={() => handleBulkSignupDecision('approved')}
-                  className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Bulk Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleBulkSignupDecision('rejected')}
-                  className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Bulk Reject
-                </button>
+        {/* Mobile Signups Cards (<768px) */}
+        <div className="md:hidden space-y-2.5">
+          {signups.length === 0 ? (
+            <div className="py-8 text-center text-slate-500 text-sm">No signups yet.</div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between px-1 pb-1">
+                <ModernCheckbox
+                  ariaLabel="Select all signups mobile"
+                  label="Select all"
+                  checked={signups.length > 0 && selectedSignupIds.length === signups.length}
+                  onChange={() =>
+                    setSelectedSignupIds(
+                      selectedSignupIds.length === signups.length
+                        ? []
+                        : signups.map((s) => s.id)
+                    )
+                  }
+                />
               </div>
-            )}
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                    <th className="py-2 px-3">
+              {signups.map((s) => (
+                <div
+                  key={`mob-${s.id}`}
+                  className="rounded-xl border border-[#E2E8F0] bg-white/90 p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5 min-w-0">
                       <ModernCheckbox
-                        ariaLabel="Select all signups"
-                        checked={signups.length > 0 && selectedSignupIds.length === signups.length}
+                        ariaLabel={`Select ${s.volunteer_name}`}
+                        checked={selectedSignupIds.includes(s.id)}
                         onChange={() =>
-                          setSelectedSignupIds(
-                            selectedSignupIds.length === signups.length
-                              ? []
-                              : signups.map((s) => s.id)
+                          setSelectedSignupIds((prev) =>
+                            prev.includes(s.id)
+                              ? prev.filter((x) => x !== s.id)
+                              : [...prev, s.id]
                           )
                         }
                       />
-                    </th>
-                    <th className="py-2 px-3">Volunteer</th>
-                    <th className="py-2 px-3">Unit / Dept</th>
-                    <th className="py-2 px-3">Status</th>
-                    <th className="py-2 px-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {signups.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-8 text-center text-slate-500">
-                        No signups yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    signups.map((s) => (
-                      <tr key={s.id}>
-                        <td className="py-2.5 px-3">
-                          <ModernCheckbox
-                            ariaLabel={`Select ${s.volunteer_name}`}
-                            checked={selectedSignupIds.includes(s.id)}
-                            onChange={() =>
-                              setSelectedSignupIds((prev) =>
-                                prev.includes(s.id)
-                                  ? prev.filter((x) => x !== s.id)
-                                  : [...prev, s.id]
-                              )
-                            }
-                          />
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <div className="font-bold text-slate-900">{s.volunteer_name}</div>
-                          <div className="text-xs text-slate-500">
-                            {s.reg_code} &bull; {s.volunteer_email}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 text-sm truncate">
+                          {s.volunteer_name}
+                        </div>
+                        <div className="text-xs text-slate-500 truncate">
+                          {s.reg_code} &bull; {s.volunteer_email}
+                        </div>
+                        <div className="text-xs text-[#64748B] mt-0.5">
                           <span className="font-bold text-[#0F1F5C]">{s.unit_number}</span> &bull;{' '}
                           {s.department}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                              s.status === 'approved'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : s.status === 'rejected'
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {s.status}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
-                          {s.status !== 'approved' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSignupDecision(s.id, 'approved')}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                            >
-                              Approve
-                            </button>
-                          )}
-                          {s.status !== 'rejected' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSignupDecision(s.id, 'rejected')}
-                              className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
+                        s.status === 'approved'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : s.status === 'rejected'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {s.status}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                    {s.status !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => handleSignupDecision(s.id, 'approved')}
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    {s.status !== 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => handleSignupDecision(s.id, 'rejected')}
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
         </div>
-      )}
+
+        {/* Desktop Signups Table (>=768px) */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                <th className="py-2 px-3">
+                  <ModernCheckbox
+                    ariaLabel="Select all signups"
+                    checked={signups.length > 0 && selectedSignupIds.length === signups.length}
+                    onChange={() =>
+                      setSelectedSignupIds(
+                        selectedSignupIds.length === signups.length
+                          ? []
+                          : signups.map((s) => s.id)
+                      )
+                    }
+                  />
+                </th>
+                <th className="py-2 px-3">Volunteer</th>
+                <th className="py-2 px-3">Unit / Dept</th>
+                <th className="py-2 px-3">Status</th>
+                <th className="py-2 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {signups.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-slate-500">
+                    No signups yet.
+                  </td>
+                </tr>
+              ) : (
+                signups.map((s) => (
+                  <tr key={s.id}>
+                    <td className="py-2.5 px-3">
+                      <ModernCheckbox
+                        ariaLabel={`Select ${s.volunteer_name}`}
+                        checked={selectedSignupIds.includes(s.id)}
+                        onChange={() =>
+                          setSelectedSignupIds((prev) =>
+                            prev.includes(s.id)
+                              ? prev.filter((x) => x !== s.id)
+                              : [...prev, s.id]
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-slate-900">{s.volunteer_name}</div>
+                      <div className="text-xs text-slate-500">
+                        {s.reg_code} &bull; {s.volunteer_email}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 text-xs">
+                      <span className="font-bold text-[#0F1F5C]">{s.unit_number}</span> &bull;{' '}
+                      {s.department}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          s.status === 'approved'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : s.status === 'rejected'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
+                      {s.status !== 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() => handleSignupDecision(s.id, 'approved')}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {s.status !== 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => handleSignupDecision(s.id, 'rejected')}
+                          className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </GlassModal>
 
       <ConfirmationModal
         open={Boolean(deleteTarget)}

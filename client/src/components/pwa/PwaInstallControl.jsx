@@ -1,5 +1,6 @@
 import { Download, Share, Smartphone, WifiOff, X } from 'lucide-react';
 import { usePwa } from '../../context/PwaContext';
+import GlassModal from '../ui/GlassModal';
 
 export function PwaOfflineNotice() {
   const { isOnline, appConfig } = usePwa();
@@ -23,7 +24,7 @@ export function PwaHeaderInstallButton() {
     <button
       type="button"
       onClick={triggerInstall}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer transition-colors ${appConfig.bgClass} ${appConfig.bgHoverClass}`}
+      className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-[36px] py-1.5 rounded-full text-xs font-semibold text-white cursor-pointer transition-colors ${appConfig.bgClass} ${appConfig.bgHoverClass}`}
     >
       <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
       Install {appConfig.shortName}
@@ -61,7 +62,7 @@ export function PwaInstallBanner({ compact = false }) {
         <button
           type="button"
           onClick={triggerInstall}
-          className={`inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-lg text-xs font-semibold text-white cursor-pointer transition-colors ${appConfig.bgClass} ${appConfig.bgHoverClass}`}
+          className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs font-semibold text-white cursor-pointer transition-colors ${appConfig.bgClass} ${appConfig.bgHoverClass}`}
         >
           <Smartphone className="w-3.5 h-3.5 shrink-0" />
           Install
@@ -70,7 +71,7 @@ export function PwaInstallBanner({ compact = false }) {
           <button
             type="button"
             onClick={dismissPromptBanner}
-            className="p-2 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
             aria-label="Dismiss install prompt"
           >
             <X className="w-4 h-4" />
@@ -83,53 +84,47 @@ export function PwaInstallBanner({ compact = false }) {
 
 export function PwaIosInstallModal() {
   const { appConfig, iosGuideOpen, setIosGuideOpen } = usePwa();
-  if (!iosGuideOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img src={appConfig.icon} alt={appConfig.appName} className="w-11 h-11 rounded-xl border border-[#E2E8F0]" />
-            <div>
-              <h3 className="text-sm font-bold text-[#172033]">Install {appConfig.appName}</h3>
-              <p className="text-xs text-[#64748B]">iOS Safari Home Screen Setup</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIosGuideOpen(false)}
-            className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <ol className="space-y-2.5 text-xs text-[#475569] leading-relaxed">
-          <li className="flex items-start gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">1</span>
-            <span>
-              Tap the <strong className="inline-flex items-center gap-1 text-[#172033]"><Share className="w-3.5 h-3.5" /> Share</strong> button in Safari&apos;s toolbar.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">2</span>
-            <span>Scroll down and select <strong className="text-[#172033]">Add to Home Screen</strong>.</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">3</span>
-            <span>Tap <strong className="text-[#172033]">Add</strong> to install {appConfig.shortName} on your home screen.</span>
-          </li>
-        </ol>
-
+    <GlassModal
+      open={Boolean(iosGuideOpen)}
+      onClose={() => setIosGuideOpen(false)}
+      size="sm"
+      title={`Install ${appConfig.appName}`}
+      subtitle="iOS Safari Home Screen Setup"
+      headerBadge={
+        <img
+          src={appConfig.icon}
+          alt={appConfig.appName}
+          className="w-10 h-10 rounded-xl border border-[#E2E8F0]"
+        />
+      }
+      footer={
         <button
           type="button"
           onClick={() => setIosGuideOpen(false)}
-          className={`w-full min-h-[42px] rounded-xl text-xs font-semibold text-white cursor-pointer ${appConfig.bgClass} ${appConfig.bgHoverClass}`}
+          className={`w-full min-h-[44px] rounded-xl text-xs font-semibold text-white cursor-pointer ${appConfig.bgClass} ${appConfig.bgHoverClass}`}
         >
           Got It
         </button>
-      </div>
-    </div>
+      }
+    >
+      <ol className="space-y-3 text-xs text-[#475569] leading-relaxed">
+        <li className="flex items-start gap-2.5">
+          <span className="w-6 h-6 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">1</span>
+          <span>
+            Tap the <strong className="inline-flex items-center gap-1 text-[#172033]"><Share className="w-3.5 h-3.5" /> Share</strong> button in Safari&apos;s toolbar.
+          </span>
+        </li>
+        <li className="flex items-start gap-2.5">
+          <span className="w-6 h-6 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">2</span>
+          <span>Scroll down and select <strong className="text-[#172033]">Add to Home Screen</strong>.</span>
+        </li>
+        <li className="flex items-start gap-2.5">
+          <span className="w-6 h-6 rounded-full bg-[#F1F5F9] text-[#172033] font-bold flex items-center justify-center shrink-0">3</span>
+          <span>Tap <strong className="text-[#172033]">Add</strong> to install {appConfig.shortName} on your home screen.</span>
+        </li>
+      </ol>
+    </GlassModal>
   );
 }

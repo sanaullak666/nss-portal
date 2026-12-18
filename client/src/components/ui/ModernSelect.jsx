@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
+import GlassPopover from './GlassPopover';
+import GlassBottomSheet from './GlassBottomSheet';
+import { useIsMobile } from './OverlayPortal';
 
 export default function ModernSelect({
   id,
@@ -23,19 +26,12 @@ export default function ModernSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
+  const isMobile = useIsMobile();
+  const listId = useId();
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
   const searchRef = useRef(null);
   const optionRefs = useRef([]);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const normalizedOptions = useMemo(() => {
     return options.map((opt) =>
@@ -111,11 +107,18 @@ export default function ModernSelect({
     }
   }, [activeIndex, open]);
 
+  const closeWithFocus = () => {
+    setOpen(false);
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus?.({ preventScroll: true });
+    });
+  };
+
   const handleSelect = (nextValue) => {
     onChange?.({
       target: { name, value: nextValue, type: 'select-one' }
     });
-    setOpen(false);
+    closeWithFocus();
   };
 
   const handleKeyDown = (e) => {
@@ -130,7 +133,8 @@ export default function ModernSelect({
 
     if (e.key === 'Escape') {
       e.preventDefault();
-      setOpen(false);
+      e.stopPropagation();
+      closeWithFocus();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActiveIndex((prev) =>
@@ -163,7 +167,7 @@ export default function ModernSelect({
   const isFloating = Boolean(label) && (open || Boolean(selectedLabel));
   const sizeClass =
     size === 'sm'
-      ? 'px-2.5 py-1.5 text-xs min-h-[36px] rounded-lg'
+      ? 'px-3 py-2 lg:px-2.5 lg:py-1.5 text-xs min-h-[44px] lg:min-h-[36px] rounded-xl lg:rounded-lg'
       : label
       ? 'px-3.5 pt-5 pb-1.5 text-sm min-h-[50px] rounded-xl'
       : 'px-3.5 py-3 text-sm min-h-[48px] rounded-xl';
@@ -176,20 +180,115 @@ export default function ModernSelect({
     ? 'border-[#991B1B]/45 bg-[#FEF2F2]/60 hover:bg-[#FEF2F2]'
     : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]';
 
-  const alignClass = align === 'right' ? 'right-0 left-auto' : 'left-0 right-0';
-
   let runningIndex = -1;
+  const activeOptionDomId =
+    open && activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined;
+
+  const renderOptionButton = (opt, idx) => {
+    const selected = opt.value === value;
+    const highlighted = idx === activeIndex;
+    return (
+      <button
+        key={String(opt.value)}
+        id={`${listId}-opt-${idx}`}
+        ref={(el) => {
+          optionRefs.current[idx] = el;
+        }}
+        type="button"
+        role="option"
+        aria-selected={selected}
+        onMouseEnter={() => setActiveIndex(idx)}
+        onClick={() => handleSelect(opt.value)}
+        className={`w-full text-left px-3.5 lg:px-3 ${
+          isMobile ? 'min-h-[48px] py-3 text-sm' : 'min-h-[36px] py-2 text-xs sm:text-sm'
+        } rounded-xl lg:rounded-lg flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+          selected
+            ? 'bg-[#FEF2F2] text-[#991B1B] font-semibold'
+            : highlighted
+            ? 'bg-[#F1F5F9]/90 text-[#172033]'
+            : 'text-[#172033] hover:bg-[#F8FAFC]'
+        }`}
+      >
+        <span className="truncate">{opt.label}</span>
+        {selected && <Check className="w-4 h-4 text-[#991B1B] shrink-0" strokeWidth={2} />}
+      </button>
+    );
+  };
+
+  const renderPanelContent = () => (
+    <div onKeyDown={handleKeyDown} className="flex flex-col min-h-0 flex-1">
+      {searchable && (
+        <div className="p-2.5 lg:p-2 border-b border-[#E2E8F0]/80 bg-[#F8FAFC]/80 shrink-0">
+          <div className="relative">
+            <Search
+              className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-[#64748B] absolute left-3 lg:left-2.5 top-1/2 -translate-y-1/2"
+              strokeWidth={1.5}
+            />
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
+              }}
+              placeholder="Type to search..."
+              className="w-full min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg border border-[#E2E8F0] bg-white pl-9 lg:pl-8 pr-3 lg:pr-2.5 py-2 lg:py-1.5 text-sm lg:text-xs text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#991B1B]"
+            />
+          </div>
+        </div>
+      )}
+
+      <div
+        role={isMobile ? 'listbox' : undefined}
+        aria-labelledby={isMobile ? id : undefined}
+        aria-activedescendant={activeOptionDomId}
+        className={`${isMobile ? 'p-2.5 pb-4' : 'flex-1 min-h-0 max-h-64 p-1.5'} overflow-y-auto space-y-0.5`}
+      >
+        {filteredGroups ? (
+          filteredGroups.length === 0 ? (
+            <div className="px-3 py-6 text-center text-xs text-[#64748B]">
+              No matching departments found
+            </div>
+          ) : (
+            filteredGroups.map(([groupName, items]) => (
+              <div key={groupName} className="pb-1.5 last:pb-0">
+                <div className="px-2.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-wide text-[#991B1B] bg-[#FEF2F2] rounded-md mb-1">
+                  {groupName}
+                </div>
+                {items.map((opt) => {
+                  runningIndex += 1;
+                  return renderOptionButton(opt, runningIndex);
+                })}
+              </div>
+            ))
+          )
+        ) : filteredOptions.length === 0 ? (
+          <div className="px-3 py-6 text-center text-xs text-[#64748B]">
+            No matching options
+          </div>
+        ) : (
+          filteredOptions.map((opt) => {
+            runningIndex += 1;
+            return renderOptionButton(opt, runningIndex);
+          })
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div ref={containerRef} className="relative" onKeyDown={handleKeyDown}>
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-activedescendant={activeOptionDomId}
         onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`relative w-full border ${sizeClass} text-left flex items-center justify-between gap-2 transition-all duration-150 focus:outline-none ${borderClass} ${
+        className={`relative w-full border ${sizeClass} text-left flex items-center justify-between gap-2 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]/30 ${borderClass} ${
           disabled ? 'opacity-65 cursor-not-allowed bg-[#F8FAFC]' : 'cursor-pointer'
         }`}
       >
@@ -234,115 +333,27 @@ export default function ModernSelect({
         />
       </button>
 
-      {open && (
-        <div
-          role="listbox"
-          aria-labelledby={id}
-          className={`absolute ${alignClass} ${
-            popoverMinWidth ? 'min-w-[180px]' : ''
-          } z-50 mt-1.5 rounded-xl bg-white border border-[#E2E8F0] shadow-[0_14px_34px_-4px_rgba(15,23,42,0.16)] overflow-hidden`}
-        >
-          {searchable && (
-            <div className="p-2 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-2.5" strokeWidth={1.5} />
-                <input
-                  ref={searchRef}
-                  type="text"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setActiveIndex(0);
-                  }}
-                  placeholder="Type to search..."
-                  className="w-full rounded-lg border border-[#E2E8F0] bg-white pl-8 pr-2.5 py-1.5 text-xs text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#991B1B]"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
-            {filteredGroups ? (
-              filteredGroups.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-[#64748B]">
-                  No matching departments found
-                </div>
-              ) : (
-                filteredGroups.map(([groupName, items]) => (
-                  <div key={groupName} className="pb-1.5 last:pb-0">
-                    <div className="px-2.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-wide text-[#991B1B] bg-[#FEF2F2] rounded-md mb-1">
-                      {groupName}
-                    </div>
-                    {items.map((opt) => {
-                      runningIndex += 1;
-                      const idx = runningIndex;
-                      const selected = opt.value === value;
-                      const highlighted = idx === activeIndex;
-                      return (
-                        <button
-                          key={opt.value}
-                          ref={(el) => {
-                            optionRefs.current[idx] = el;
-                          }}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          onMouseEnter={() => setActiveIndex(idx)}
-                          onClick={() => handleSelect(opt.value)}
-                          className={`w-full text-left px-3 py-2 rounded-lg text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                            selected
-                              ? 'bg-[#FEF2F2] text-[#991B1B] font-semibold'
-                              : highlighted
-                              ? 'bg-[#F8FAFC] text-[#172033]'
-                              : 'text-[#172033] hover:bg-[#F8FAFC]'
-                          }`}
-                        >
-                          <span className="truncate">{opt.label}</span>
-                          {selected && <Check className="w-4 h-4 text-[#991B1B] shrink-0" strokeWidth={2} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))
-              )
-            ) : filteredOptions.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs text-[#64748B]">
-                No matching options
-              </div>
-            ) : (
-              filteredOptions.map((opt) => {
-                runningIndex += 1;
-                const idx = runningIndex;
-                const selected = opt.value === value;
-                const highlighted = idx === activeIndex;
-                return (
-                  <button
-                    key={String(opt.value)}
-                    ref={(el) => {
-                      optionRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => handleSelect(opt.value)}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                      selected
-                        ? 'bg-[#FEF2F2] text-[#991B1B] font-semibold'
-                        : highlighted
-                        ? 'bg-[#F8FAFC] text-[#172033]'
-                        : 'text-[#172033] hover:bg-[#F8FAFC]'
-                    }`}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {selected && <Check className="w-4 h-4 text-[#991B1B] shrink-0" strokeWidth={2} />}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
+      {open &&
+        (isMobile ? (
+          <GlassBottomSheet
+            open={open}
+            onClose={() => setOpen(false)}
+            title={label || placeholder || 'Select Option'}
+          >
+            {renderPanelContent()}
+          </GlassBottomSheet>
+        ) : (
+          <GlassPopover
+            open={open}
+            anchorRef={triggerRef}
+            onClose={() => setOpen(false)}
+            align={align}
+            minWidth={popoverMinWidth ? 180 : 140}
+            ariaLabelledBy={id}
+          >
+            {renderPanelContent()}
+          </GlassPopover>
+        ))}
 
       {((typeof error === 'string' && error) || helperText) && (
         <p className={`mt-1.5 px-1 text-xs font-medium ${typeof error === 'string' && error ? 'text-[#DC2626]' : 'text-[#64748B]'}`}>

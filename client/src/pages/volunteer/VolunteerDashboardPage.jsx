@@ -453,7 +453,10 @@ export default function VolunteerDashboardPage() {
             <h2 className="text-sm font-bold text-[#172033] flex items-center gap-2">
               <Compass className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> Recommended Events
             </h2>
-            <Link to="/volunteer/events" className="text-xs font-semibold text-[#991B1B] hover:underline">
+            <Link
+              to="/volunteer/events"
+              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+            >
               Browse all events
             </Link>
           </div>
@@ -478,7 +481,10 @@ export default function VolunteerDashboardPage() {
             <h2 className="font-bold text-[#172033] text-sm flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> On-Duty (OD) Applications
             </h2>
-            <Link to="/volunteer/od" className="text-xs font-semibold text-[#991B1B] hover:underline">
+            <Link
+              to="/volunteer/od"
+              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+            >
               OD Portal ({submittedOdApps.length}) &rarr;
             </Link>
           </div>
@@ -575,7 +581,10 @@ export default function VolunteerDashboardPage() {
             <h2 className="font-bold text-[#172033] text-sm flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.75} /> Upcoming Events
             </h2>
-            <Link to="/volunteer/events" className="text-xs font-semibold text-[#991B1B] hover:underline">
+            <Link
+              to="/volunteer/events"
+              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+            >
               View All
             </Link>
           </div>

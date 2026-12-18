@@ -21,8 +21,8 @@ export default function PublicLayout() {
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#172033]">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+    <div className="min-h-dvh flex flex-col bg-[#F4F6FA] text-[#172033]">
+      <header className="sticky top-0 z-[var(--z-header)] bg-white/90 backdrop-blur-xl border-b border-[#E2E8F0]">
         <PwaOfflineNotice />
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 gap-3">

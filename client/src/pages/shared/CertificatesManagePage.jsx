@@ -336,14 +336,14 @@ export default function CertificatesManagePage() {
                   <div className="flex items-center gap-2">
                     <a
                       href={`/api/certificates/${c.id}/download`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold"
+                      className="inline-flex items-center justify-center gap-1 px-3.5 min-h-[44px] rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold"
                     >
                       <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
                     </a>
                     <button
                       type="button"
                       onClick={() => handleEmailSingle(c.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1 px-3.5 min-h-[44px] rounded-full border border-[#E2E8F0] text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
                     >
                       <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
                     </button>

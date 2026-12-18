@@ -34,6 +34,7 @@ import {
 } from 'recharts';
 import api from '../api/client';
 import EmptyState from './ui/EmptyState';
+import GlassModal from './ui/GlassModal';
 import ModernDatePicker from './ui/ModernDatePicker';
 import ModernSelect from './ui/ModernSelect';
 import TableSkeleton from './ui/TableSkeleton';
@@ -935,7 +936,10 @@ export default function AttendanceReportSection({
                           <div className="min-w-0">
                             <div className="font-semibold text-sm text-[#172033]">{v.name}</div>
                             <div className="text-xs font-mono text-[#64748B]">
-                              {v.reg_code} &middot; {v.unit_number}
+                              {v.reg_code}
+                              {v.univ_reg_no ? ` · ${v.univ_reg_no}` : ''}
+                              {' · '}
+                              {v.unit_number}
                             </div>
                             <div className="text-xs text-[#64748B] truncate">{v.department}</div>
                           </div>
@@ -971,7 +975,7 @@ export default function AttendanceReportSection({
                           <button
                             type="button"
                             onClick={() => openVolunteerDetails(v)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F1F5C] cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F1F5C] cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" /> Details
                           </button>
@@ -1298,107 +1302,88 @@ export default function AttendanceReportSection({
       </div>
 
       {/* VOLUNTEER ATTENDANCE DETAIL MODAL */}
-      {detailModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={() => setDetailModal(null)}
-        >
-          <div
-            className="nss-modal-enter bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-3 bg-[#F8FAFC]">
-              <div>
-                <h3 className="text-base font-bold text-[#172033]">
-                  {detailModal.volunteerRow?.name}
-                </h3>
-                <p className="text-xs text-[#64748B] font-mono mt-0.5">
-                  {detailModal.volunteerRow?.reg_code} &middot;{' '}
-                  {detailModal.volunteerRow?.unit_number} &middot;{' '}
-                  {detailModal.volunteerRow?.department}
-                </p>
+      <GlassModal
+        open={Boolean(detailModal)}
+        onClose={() => setDetailModal(null)}
+        title={detailModal?.volunteerRow?.name || 'Volunteer Attendance Details'}
+        subtitle={
+          detailModal?.volunteerRow
+            ? `${detailModal.volunteerRow.reg_code} · ${detailModal.volunteerRow.unit_number} · ${detailModal.volunteerRow.department}`
+            : ''
+        }
+        size="2xl"
+      >
+        {detailModal && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
+                <div className="text-[11px] font-semibold text-[#64748B]">Finalized Events</div>
+                <div className="text-xl font-bold tabular-nums text-[#172033]">
+                  {detailModal.volunteerRow?.totalEvents ?? 0}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetailModal(null)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-white cursor-pointer"
-                aria-label="Close volunteer detail"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+                <div className="text-[11px] font-semibold text-[#15803D]">Attended</div>
+                <div className="text-xl font-bold tabular-nums text-[#15803D]">
+                  {detailModal.volunteerRow?.attendedEvents ?? 0}
+                </div>
+              </div>
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3">
+                <div className="text-[11px] font-semibold text-[#DC2626]">Missed</div>
+                <div className="text-xl font-bold tabular-nums text-[#DC2626]">
+                  {detailModal.volunteerRow?.missedEvents ?? 0}
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] p-3">
+                <div className="text-[11px] font-semibold text-[#0F1F5C]">Attendance %</div>
+                <div className="text-xl font-bold tabular-nums text-[#0F1F5C]">
+                  {detailModal.volunteerRow?.hasAttendanceData
+                    ? `${detailModal.volunteerRow.attendancePercentage}%`
+                    : 'No data'}
+                </div>
+              </div>
             </div>
 
-            <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
-                  <div className="text-[11px] font-semibold text-[#64748B]">Finalized Events</div>
-                  <div className="text-xl font-bold tabular-nums text-[#172033]">
-                    {detailModal.volunteerRow?.totalEvents ?? 0}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-                  <div className="text-[11px] font-semibold text-[#15803D]">Attended</div>
-                  <div className="text-xl font-bold tabular-nums text-[#15803D]">
-                    {detailModal.volunteerRow?.attendedEvents ?? 0}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-red-50 border border-red-200 p-3">
-                  <div className="text-[11px] font-semibold text-[#DC2626]">Missed</div>
-                  <div className="text-xl font-bold tabular-nums text-[#DC2626]">
-                    {detailModal.volunteerRow?.missedEvents ?? 0}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] p-3">
-                  <div className="text-[11px] font-semibold text-[#0F1F5C]">Attendance %</div>
-                  <div className="text-xl font-bold tabular-nums text-[#0F1F5C]">
-                    {detailModal.volunteerRow?.hasAttendanceData
-                      ? `${detailModal.volunteerRow.attendancePercentage}%`
-                      : 'No data'}
-                  </div>
-                </div>
-              </div>
-
-              {detailModal.loading ? (
-                <TableSkeleton rows={4} columns={3} />
-              ) : detailModal.history.length === 0 ? (
-                <EmptyState
-                  icon={Clock}
-                  title="No Event History"
-                  description="No eligible conducted events found for this volunteer in the current filter."
-                />
-              ) : (
-                <div className="border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
-                  {detailModal.history.map((item) => {
-                    const badge =
-                      EVENT_STATUS_BADGES[item.attendanceStatus] ||
-                      EVENT_STATUS_BADGES.not_marked;
-                    return (
-                      <div
-                        key={item.event_id}
-                        className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#172033] text-sm">{item.title}</div>
-                          <div className="text-[#64748B] font-mono tabular-nums mt-0.5">
-                            {item.event_date} &middot; {item.unit_number || 'ALL UNITS'} &middot;{' '}
-                            {item.academicYear}
-                            {item.method ? ` · ${item.method.toUpperCase()}` : ''}
-                          </div>
+            {detailModal.loading ? (
+              <TableSkeleton rows={4} columns={3} />
+            ) : detailModal.history.length === 0 ? (
+              <EmptyState
+                icon={Clock}
+                title="No Event History"
+                description="No eligible conducted events found for this volunteer in the current filter."
+              />
+            ) : (
+              <div className="border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+                {detailModal.history.map((item) => {
+                  const badge =
+                    EVENT_STATUS_BADGES[item.attendanceStatus] ||
+                    EVENT_STATUS_BADGES.not_marked;
+                  return (
+                    <div
+                      key={item.event_id}
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#172033] text-sm">{item.title}</div>
+                        <div className="text-[#64748B] font-mono tabular-nums mt-0.5">
+                          {item.event_date} &middot; {item.unit_number || 'ALL UNITS'} &middot;{' '}
+                          {item.academicYear}
+                          {item.method ? ` · ${item.method.toUpperCase()}` : ''}
                         </div>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}
-                        >
-                          {badge.label}
-                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </GlassModal>
     </div>
   );
 }

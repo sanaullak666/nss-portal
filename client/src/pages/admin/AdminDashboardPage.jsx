@@ -368,7 +368,10 @@ export default function AdminDashboardPage() {
                   {totalSelection.toLocaleString('en-IN')} applications processed
                 </p>
               </div>
-              <Link to="/admin/applicants" className="text-xs font-semibold text-[#991B1B] hover:underline">
+              <Link
+                to="/admin/applicants"
+                className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+              >
                 View All
               </Link>
             </div>

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import GlassPopover from './GlassPopover';
+import GlassBottomSheet from './GlassBottomSheet';
+import { useIsMobile } from './OverlayPortal';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -44,7 +47,9 @@ export default function ModernDatePicker({
 }) {
   const [open, setOpen] = useState(false);
   const [panelMode, setPanelMode] = useState('days');
+  const isMobile = useIsMobile();
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
 
   const selectedDate = parseIsoDate(value);
   const minParsed = parseIsoDate(minDate);
@@ -64,23 +69,6 @@ export default function ModernDatePicker({
       setPanelMode('days');
     }
   }, [open]);
-
-  useEffect(() => {
-    const onOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false);
-      }
-    };
-    const onEsc = (e) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onOutside);
-    document.addEventListener('keydown', onEsc);
-    return () => {
-      document.removeEventListener('mousedown', onOutside);
-      document.removeEventListener('keydown', onEsc);
-    };
-  }, []);
 
   const yearOptions = useMemo(() => {
     const minY = minParsed ? minParsed.getFullYear() : 1950;
@@ -113,6 +101,9 @@ export default function ModernDatePicker({
       target: { name, value: isoVal, type: 'date' }
     });
     setOpen(false);
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus?.({ preventScroll: true });
+    });
   };
 
   const prevMonth = () => {
@@ -137,16 +128,170 @@ export default function ModernDatePicker({
   const readable = formatReadable(value);
   const isFloating = open || Boolean(readable);
 
+  const calendarContent = (
+    <div className={isMobile ? 'p-4 space-y-3' : 'p-3.5 space-y-3'}>
+      {/* Header Month & Year Toggle */}
+      <div className="flex items-center justify-between gap-1.5">
+        <button
+          type="button"
+          onClick={prevMonth}
+          aria-label="Previous month"
+          className="min-w-[44px] min-h-[44px] md:min-w-[34px] md:min-h-[34px] flex items-center justify-center rounded-xl md:rounded-lg border border-[#E2E8F0] text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPanelMode((m) => (m === 'months' ? 'days' : 'months'))}
+            className={`inline-flex items-center gap-1 px-3 md:px-2.5 min-h-[44px] md:min-h-[32px] rounded-xl md:rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              panelMode === 'months'
+                ? 'bg-[#991B1B] text-white'
+                : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] hover:border-[#991B1B]'
+            }`}
+          >
+            {MONTHS[viewMonth]}
+            <ChevronDown className="w-3 h-3" strokeWidth={1.75} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPanelMode((m) => (m === 'years' ? 'days' : 'years'))}
+            className={`inline-flex items-center gap-1 px-3 md:px-2.5 min-h-[44px] md:min-h-[32px] rounded-xl md:rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors ${
+              panelMode === 'years'
+                ? 'bg-[#991B1B] text-white'
+                : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] hover:border-[#991B1B]'
+            }`}
+          >
+            {viewYear}
+            <ChevronDown className="w-3 h-3" strokeWidth={1.75} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={nextMonth}
+          aria-label="Next month"
+          className="min-w-[44px] min-h-[44px] md:min-w-[34px] md:min-h-[34px] flex items-center justify-center rounded-xl md:rounded-lg border border-[#E2E8F0] text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+        </button>
+      </div>
+
+      {panelMode === 'months' ? (
+        <div className="grid grid-cols-3 gap-1.5 py-1">
+          {MONTHS_SHORT.map((m, idx) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => {
+                setViewMonth(idx);
+                setPanelMode('days');
+              }}
+              className={`min-h-[44px] md:min-h-[34px] rounded-xl md:rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                idx === viewMonth
+                  ? 'bg-[#991B1B] text-white'
+                  : 'text-[#172033] bg-[#F8FAFC] hover:bg-[#FEF2F2] hover:text-[#991B1B]'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      ) : panelMode === 'years' ? (
+        <div className="grid grid-cols-4 gap-1.5 max-h-56 overflow-y-auto pr-1 py-1">
+          {yearOptions.map((y) => (
+            <button
+              key={y}
+              type="button"
+              onClick={() => {
+                setViewYear(y);
+                setPanelMode('days');
+              }}
+              className={`min-h-[44px] md:min-h-[34px] rounded-xl md:rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors ${
+                y === viewYear
+                  ? 'bg-[#991B1B] text-white'
+                  : 'text-[#172033] bg-[#F8FAFC] hover:bg-[#FEF2F2] hover:text-[#991B1B]'
+              }`}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#64748B]">
+            {DAYS.map((d) => (
+              <div key={d} className="py-1">
+                {d}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {calendarCells.map((day, idx) => {
+              if (!day) return <div key={`empty-${idx}`} />;
+              const iso = toIso(viewYear, viewMonth, day);
+              const isSelected = value === iso;
+              const isToday = iso === toIso(today.getFullYear(), today.getMonth(), today.getDate());
+              const dayDisabled = isDisabledDay(day);
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  disabled={dayDisabled}
+                  onClick={() => emitDate(iso)}
+                  className={`min-h-[44px] md:min-h-0 md:h-8 w-full rounded-xl md:rounded-lg text-xs font-medium tabular-nums transition-colors ${
+                    dayDisabled
+                      ? 'text-[#CBD5E1] cursor-not-allowed'
+                      : isSelected
+                      ? 'bg-[#991B1B] text-white font-semibold cursor-pointer'
+                      : isToday
+                      ? 'border border-[#991B1B] text-[#991B1B] font-semibold hover:bg-[#FEF2F2] cursor-pointer'
+                      : 'text-[#172033] hover:bg-[#F8FAFC] cursor-pointer'
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* Footer Quick Actions */}
+      <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
+        <button
+          type="button"
+          onClick={() => emitDate('')}
+          className="px-3 min-h-[44px] md:min-h-[30px] rounded-xl md:rounded-md text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] font-medium cursor-pointer"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          disabled={Boolean(maxDate && toIso(today.getFullYear(), today.getMonth(), today.getDate()) > maxDate)}
+          onClick={() => emitDate(toIso(today.getFullYear(), today.getMonth(), today.getDate()))}
+          className="px-3 min-h-[44px] md:min-h-[30px] rounded-xl md:rounded-md text-[#991B1B] hover:bg-[#FEF2F2] disabled:opacity-40 font-semibold cursor-pointer"
+        >
+          Today
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => !disabled && setOpen((p) => !p)}
-        className={`relative w-full min-h-[50px] rounded-xl border px-3.5 pt-5 pb-1.5 pr-10 text-left transition-all duration-150 focus:outline-none ${
+        className={`relative w-full min-h-[50px] rounded-xl border px-3.5 pt-5 pb-1.5 pr-10 text-left transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]/30 ${
           disabled
             ? 'bg-[#F8FAFC] border-[#E2E8F0] cursor-not-allowed opacity-70'
             : hasError
@@ -181,162 +326,28 @@ export default function ModernDatePicker({
         />
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label={label}
-          className="absolute left-0 z-50 mt-1.5 w-[288px] sm:w-[320px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_18px_40px_-8px_rgba(15,23,42,0.18)] p-3.5 space-y-3"
-        >
-          {/* Header Month & Year Toggle */}
-          <div className="flex items-center justify-between gap-1.5">
-            <button
-              type="button"
-              onClick={prevMonth}
-              aria-label="Previous month"
-              className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPanelMode((m) => (m === 'months' ? 'days' : 'months'))}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                  panelMode === 'months'
-                    ? 'bg-[#991B1B] text-white'
-                    : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] hover:border-[#991B1B]'
-                }`}
-              >
-                {MONTHS[viewMonth]}
-                <ChevronDown className="w-3 h-3" strokeWidth={1.75} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPanelMode((m) => (m === 'years' ? 'days' : 'years'))}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors ${
-                  panelMode === 'years'
-                    ? 'bg-[#991B1B] text-white'
-                    : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] hover:border-[#991B1B]'
-                }`}
-              >
-                {viewYear}
-                <ChevronDown className="w-3 h-3" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={nextMonth}
-              aria-label="Next month"
-              className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-          </div>
-
-          {panelMode === 'months' ? (
-            <div className="grid grid-cols-3 gap-1.5 py-1">
-              {MONTHS_SHORT.map((m, idx) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    setViewMonth(idx);
-                    setPanelMode('days');
-                  }}
-                  className={`py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                    idx === viewMonth
-                      ? 'bg-[#991B1B] text-white'
-                      : 'text-[#172033] bg-[#F8FAFC] hover:bg-[#FEF2F2] hover:text-[#991B1B]'
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          ) : panelMode === 'years' ? (
-            <div className="grid grid-cols-4 gap-1.5 max-h-48 overflow-y-auto pr-1 py-1">
-              {yearOptions.map((y) => (
-                <button
-                  key={y}
-                  type="button"
-                  onClick={() => {
-                    setViewYear(y);
-                    setPanelMode('days');
-                  }}
-                  className={`py-2 rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors ${
-                    y === viewYear
-                      ? 'bg-[#991B1B] text-white'
-                      : 'text-[#172033] bg-[#F8FAFC] hover:bg-[#FEF2F2] hover:text-[#991B1B]'
-                  }`}
-                >
-                  {y}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#64748B]">
-                {DAYS.map((d) => (
-                  <div key={d} className="py-1">
-                    {d}
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-7 gap-1 text-center">
-                {calendarCells.map((day, idx) => {
-                  if (!day) return <div key={`empty-${idx}`} />;
-                  const iso = toIso(viewYear, viewMonth, day);
-                  const isSelected = value === iso;
-                  const isToday = iso === toIso(today.getFullYear(), today.getMonth(), today.getDate());
-                  const dayDisabled = isDisabledDay(day);
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      disabled={dayDisabled}
-                      onClick={() => emitDate(iso)}
-                      className={`h-8 w-full rounded-lg text-xs font-medium tabular-nums transition-colors ${
-                        dayDisabled
-                          ? 'text-[#CBD5E1] cursor-not-allowed'
-                          : isSelected
-                          ? 'bg-[#991B1B] text-white font-semibold cursor-pointer'
-                          : isToday
-                          ? 'border border-[#991B1B] text-[#991B1B] font-semibold hover:bg-[#FEF2F2] cursor-pointer'
-                          : 'text-[#172033] hover:bg-[#F8FAFC] cursor-pointer'
-                      }`}
-                    >
-                      {day}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {/* Footer Quick Actions */}
-          <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
-            <button
-              type="button"
-              onClick={() => emitDate('')}
-              className="px-2.5 py-1 rounded-md text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] font-medium cursor-pointer"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(maxDate && toIso(today.getFullYear(), today.getMonth(), today.getDate()) > maxDate)}
-              onClick={() => emitDate(toIso(today.getFullYear(), today.getMonth(), today.getDate()))}
-              className="px-2.5 py-1 rounded-md text-[#991B1B] hover:bg-[#FEF2F2] disabled:opacity-40 font-semibold cursor-pointer"
-            >
-              Today
-            </button>
-          </div>
-        </div>
-      )}
+      {open &&
+        (isMobile ? (
+          <GlassBottomSheet
+            open={open}
+            onClose={() => setOpen(false)}
+            title={label || 'Select Date'}
+          >
+            {calendarContent}
+          </GlassBottomSheet>
+        ) : (
+          <GlassPopover
+            open={open}
+            anchorRef={triggerRef}
+            onClose={() => setOpen(false)}
+            role="dialog"
+            minWidth={304}
+            maxWidth={340}
+            preferredMaxHeight={420}
+          >
+            {calendarContent}
+          </GlassPopover>
+        ))}
 
       {((typeof error === 'string' && error) || helperText) && (
         <p className={`mt-1.5 px-1 text-xs font-medium ${typeof error === 'string' && error ? 'text-[#DC2626]' : 'text-[#64748B]'}`}>

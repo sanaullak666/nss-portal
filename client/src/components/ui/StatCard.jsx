@@ -46,7 +46,7 @@ export default function StatCard({
         {subtext && (
           <div className="mt-2">
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium tabular-nums ${
+              className={`inline-block max-w-full px-2.5 py-1 rounded-xl text-[11px] font-medium leading-snug tabular-nums ${
                 isCrimsonHero
                   ? 'bg-white/15 text-white'
                   : 'bg-[#F1F5F9] text-[#475569]'

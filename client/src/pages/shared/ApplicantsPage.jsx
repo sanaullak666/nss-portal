@@ -30,6 +30,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FileDropzone from '../../components/ui/FileDropzone';
 import FloatingInput from '../../components/ui/FloatingInput';
+import GlassModal from '../../components/ui/GlassModal';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
@@ -879,7 +880,7 @@ export default function ApplicantsPage() {
                   type="button"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatus('Selected')}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                  className="px-3 min-h-[44px] lg:min-h-[32px] rounded-xl lg:rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                 >
                   Bulk Select
                 </button>
@@ -887,7 +888,7 @@ export default function ApplicantsPage() {
                   type="button"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatus('Rejected')}
-                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                  className="px-3 min-h-[44px] lg:min-h-[32px] rounded-xl lg:rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
                 >
                   Bulk Reject
                 </button>
@@ -898,25 +899,25 @@ export default function ApplicantsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={exportUrl('all')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" /> Export All
             </a>
             <a
               href={exportUrl('selected')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" /> Selected Excel
             </a>
             <a
               href={exportUrl('rejected')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-xs font-bold text-red-800 hover:bg-red-100"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-red-50 border border-red-200 text-xs font-bold text-red-800 hover:bg-red-100"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" /> Rejected Excel
             </a>
             <a
               href={exportUrl('active')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800 hover:bg-sky-100"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800 hover:bg-sky-100"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" /> Active Excel
             </a>
@@ -995,7 +996,7 @@ export default function ApplicantsPage() {
                   <button
                     type="button"
                     onClick={() => handleResendCredentials(reg)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg cursor-pointer hover:bg-amber-100"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 min-h-[44px] rounded-xl cursor-pointer hover:bg-amber-100"
                   >
                     <MailWarning className="w-3.5 h-3.5" strokeWidth={1.5} /> Resend credentials email
                   </button>
@@ -1007,7 +1008,7 @@ export default function ApplicantsPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={() => handleStatusChange(reg, 'Selected')}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Select
                     </button>
@@ -1017,7 +1018,7 @@ export default function ApplicantsPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={() => handleStatusChange(reg, 'Rejected')}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
                     >
                       <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> Reject
                     </button>
@@ -1025,14 +1026,14 @@ export default function ApplicantsPage() {
                   <button
                     type="button"
                     onClick={() => setViewReg(reg)}
-                    className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" strokeWidth={1.5} /> View
                   </button>
                   <button
                     type="button"
                     onClick={() => openEditModal(reg)}
-                    className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} /> Edit
                   </button>
@@ -1041,7 +1042,8 @@ export default function ApplicantsPage() {
                       type="button"
                       onClick={() => handleDelete(reg)}
                       title="Delete (Admin Only)"
-                      className="p-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                      aria-label={`Delete ${reg.applicant_name}`}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                     </button>
@@ -1234,62 +1236,20 @@ export default function ApplicantsPage() {
       </div>
 
       {/* View Modal */}
-      {viewReg && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">{viewReg.applicant_name}</h2>
-                <div className="text-xs font-mono text-[#64748B]">
-                  {viewReg.registration_id} &middot; {viewReg.unit_number}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewReg(null)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div><strong>Univ Reg No:</strong> {viewReg.univ_reg_no}</div>
-              <div><strong>Email:</strong> {viewReg.email}</div>
-              <div><strong>Mobile:</strong> {viewReg.contact_number}</div>
-              <div><strong>Alt Mobile:</strong> {viewReg.alt_contact_number || 'N/A'}</div>
-              <div><strong>Gender:</strong> {viewReg.gender}</div>
-              <div>
-                <strong>DOB &amp; Age:</strong> {formatDobForInput(viewReg.dob) || 'N/A'}{' '}
-                {viewReg.age ? `(${viewReg.age} yrs)` : ''}
-              </div>
-              <div><strong>Blood Group:</strong> {viewReg.blood_group}</div>
-              <div><strong>Aadhaar (Masked):</strong> {viewReg.aadhaar_masked}</div>
-              <div><strong>Native State:</strong> {viewReg.native_state}</div>
-              <div><strong>Department:</strong> {viewReg.department}</div>
-              <div><strong>Course &amp; Year:</strong> {viewReg.course} ({viewReg.year_of_study})</div>
-              <div><strong>Previous NSS:</strong> {viewReg.is_previous_volunteer}</div>
-              <div><strong>Leadership Interest:</strong> {viewReg.interested_in_leadership}</div>
-              <div><strong>Interested in Media:</strong> {viewReg.interested_in_media || 'No'}</div>
-              <div className="sm:col-span-2">
-                <strong>Languages Spoken:</strong>{' '}
-                {parseListValue(viewReg.languages_spoken).join(', ') || 'None'}
-              </div>
-              {viewReg.interested_in_media === 'Yes' && (
-                <div className="sm:col-span-2">
-                  <strong>Media Roles:</strong>{' '}
-                  {parseListValue(viewReg.media_roles).join(', ') || 'None specified'}
-                </div>
-              )}
-              <div className="sm:col-span-2"><strong>Present Address:</strong> {viewReg.present_address}</div>
-              <div className="sm:col-span-2"><strong>Permanent Address:</strong> {viewReg.permanent_address}</div>
-              <div className="sm:col-span-2"><strong>Extra Skills:</strong> {viewReg.extra_curricular_skills || 'None'}</div>
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200">
+      <GlassModal
+        open={Boolean(viewReg)}
+        onClose={() => setViewReg(null)}
+        title={viewReg?.applicant_name || 'Applicant Details'}
+        subtitle={
+          viewReg ? `${viewReg.registration_id} · ${viewReg.unit_number}` : ''
+        }
+        size="2xl"
+        footer={
+          viewReg ? (
+            <div className="flex flex-wrap gap-2">
               <a
                 href={`/api/applicants/${viewReg.id}/pdf`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-bold"
+                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-red-700 text-white text-xs font-bold"
               >
                 <Download className="w-3.5 h-3.5" /> Download PDF Receipt
               </a>
@@ -1298,7 +1258,7 @@ export default function ApplicantsPage() {
                   href={`/api/applicants/${viewReg.id}/certificate`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F1F5C] text-white text-xs font-bold"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[#0F1F5C] text-white text-xs font-bold"
                 >
                   View Previous NSS Certificate
                 </a>
@@ -1307,47 +1267,104 @@ export default function ApplicantsPage() {
                 <button
                   type="button"
                   onClick={() => handleResendCredentials(viewReg)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> Reissue &amp; Email Credentials
                 </button>
               )}
             </div>
+          ) : null
+        }
+      >
+        {viewReg && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div><strong>Univ Reg No:</strong> {viewReg.univ_reg_no}</div>
+            <div><strong>Email:</strong> {viewReg.email}</div>
+            <div><strong>Mobile:</strong> {viewReg.contact_number}</div>
+            <div><strong>Alt Mobile:</strong> {viewReg.alt_contact_number || 'N/A'}</div>
+            <div><strong>Gender:</strong> {viewReg.gender}</div>
+            <div>
+              <strong>DOB &amp; Age:</strong> {formatDobForInput(viewReg.dob) || 'N/A'}{' '}
+              {viewReg.age ? `(${viewReg.age} yrs)` : ''}
+            </div>
+            <div><strong>Blood Group:</strong> {viewReg.blood_group}</div>
+            <div><strong>Aadhaar (Masked):</strong> {viewReg.aadhaar_masked}</div>
+            <div><strong>Native State:</strong> {viewReg.native_state}</div>
+            <div><strong>Department:</strong> {viewReg.department}</div>
+            <div><strong>Course &amp; Year:</strong> {viewReg.course} ({viewReg.year_of_study})</div>
+            <div><strong>Previous NSS:</strong> {viewReg.is_previous_volunteer}</div>
+            <div><strong>Leadership Interest:</strong> {viewReg.interested_in_leadership}</div>
+            <div><strong>Interested in Media:</strong> {viewReg.interested_in_media || 'No'}</div>
+            <div className="sm:col-span-2">
+              <strong>Languages Spoken:</strong>{' '}
+              {parseListValue(viewReg.languages_spoken).join(', ') || 'None'}
+            </div>
+            {viewReg.interested_in_media === 'Yes' && (
+              <div className="sm:col-span-2">
+                <strong>Media Roles:</strong>{' '}
+                {parseListValue(viewReg.media_roles).join(', ') || 'None specified'}
+              </div>
+            )}
+            <div className="sm:col-span-2"><strong>Present Address:</strong> {viewReg.present_address}</div>
+            <div className="sm:col-span-2"><strong>Permanent Address:</strong> {viewReg.permanent_address}</div>
+            <div className="sm:col-span-2"><strong>Extra Skills:</strong> {viewReg.extra_curricular_skills || 'None'}</div>
           </div>
-        </div>
-      )}
+        )}
+      </GlassModal>
 
       {/* Create / Edit Full Registration Modal */}
-      {formModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
-                  {formModal.mode === 'create'
-                    ? 'Add New Applicant'
-                    : `Edit Applicant ${formModal.reg.registration_id}`}
-                </h2>
-                <p className="text-xs text-[#64748B]">
-                  {formModal.mode === 'create'
-                    ? 'Create a volunteer application with all registration details.'
-                    : 'Update any registration detail (auto-syncs unit and volunteer profile).'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFormModal(null)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+      <GlassModal
+        open={Boolean(formModal)}
+        onClose={() => !savingForm && setFormModal(null)}
+        busy={savingForm}
+        title={
+          formModal
+            ? formModal.mode === 'create'
+              ? 'Add New Applicant'
+              : `Edit Applicant ${formModal.reg.registration_id}`
+            : ''
+        }
+        subtitle={
+          formModal
+            ? formModal.mode === 'create'
+              ? 'Create a volunteer application with all registration details.'
+              : 'Update any registration detail (auto-syncs unit and volunteer profile).'
+            : ''
+        }
+        size="4xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              disabled={savingForm}
+              onClick={() => setFormModal(null)}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="applicant-full-form"
+              disabled={savingForm || Boolean(certFileError)}
+              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {savingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {savingForm
+                ? 'Saving...'
+                : formModal?.mode === 'create'
+                ? 'Create Applicant'
+                : 'Save All Changes'}
+            </button>
+          </div>
+        }
+      >
+        {formModal && (
+          <>
             {modalError && (
               <AlertBanner type="error">{modalError}</AlertBanner>
             )}
 
-            <form onSubmit={handleApplicantFormSubmit} className="space-y-6 text-sm">
+            <form id="applicant-full-form" onSubmit={handleApplicantFormSubmit} className="space-y-6 text-sm">
               {/* Personal & Contact */}
               <div className="space-y-4">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
@@ -1731,32 +1748,10 @@ export default function ApplicantsPage() {
                   placeholder="Sports, Music, Photography, Public Speaking, etc."
                 />
               </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  onClick={() => setFormModal(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingForm || Boolean(certFileError)}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
-                >
-                  {savingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {savingForm
-                    ? 'Saving...'
-                    : formModal.mode === 'create'
-                    ? 'Create Applicant'
-                    : 'Save All Changes'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </GlassModal>
 
       <ConfirmationModal
         open={Boolean(confirmState)}

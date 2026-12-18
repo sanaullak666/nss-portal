@@ -14,6 +14,7 @@ import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
+import GlassModal from '../../components/ui/GlassModal';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
@@ -278,31 +279,38 @@ export default function VolunteerOdPage() {
       </div>
 
       {/* Apply Modal */}
-      {applyTarget && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={() => !submitting && setApplyTarget(null)}
-        >
-          <div
-            className="nss-modal-enter bg-white rounded-2xl max-w-md w-full shadow-[0_20px_48px_-8px_rgba(15,23,42,0.22)] border border-[#E2E8F0] p-5 sm:p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-[#172033]">Apply for On-Duty (OD)</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">{applyTarget.event_title}</p>
-              </div>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => setApplyTarget(null)}
-                className="p-1 rounded-lg text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1 text-[#475569] tabular-nums">
+      <GlassModal
+        open={Boolean(applyTarget)}
+        onClose={() => !submitting && setApplyTarget(null)}
+        busy={submitting}
+        title="Apply for On-Duty (OD)"
+        subtitle={applyTarget?.event_title || ''}
+        size="md"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setApplyTarget(null)}
+              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="vol-od-apply-form"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {submitting ? 'Submitting...' : 'Submit OD Application'}
+            </button>
+          </div>
+        }
+      >
+        {applyTarget && (
+          <>
+            <div className="rounded-xl bg-[#F8FAFC]/90 border border-[#E2E8F0] p-3 text-xs space-y-1 text-[#475569] tabular-nums">
               <div>
                 <strong className="text-[#172033]">Event Date:</strong> {applyTarget.event_date} (
                 {applyTarget.event_start_time} &ndash; {applyTarget.event_end_time})
@@ -318,7 +326,7 @@ export default function VolunteerOdPage() {
               </div>
             </div>
 
-            <form onSubmit={handleApplySubmit} className="space-y-4">
+            <form id="vol-od-apply-form" onSubmit={handleApplySubmit} className="space-y-4">
               <ModernTextarea
                 id="od_apply_reason"
                 name="reason"
@@ -329,29 +337,10 @@ export default function VolunteerOdPage() {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => setApplyTarget(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {submitting ? 'Submitting...' : 'Submit OD Application'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </GlassModal>
     </div>
   );
 }
