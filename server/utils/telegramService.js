@@ -56,24 +56,30 @@ function createTelegramLinkToken(userId, nowMs = Date.now()) {
   }
   const expSec = Math.floor(nowMs / 1000) + LINK_TOKEN_TTL_SEC;
   const payload = `${uid}_${expSec}`;
+  // Hex uses only [0-9a-f] so it never embeds '_' delimiters, keeping payload <= 64 chars
   const sig = crypto
     .createHmac('sha256', key)
     .update(payload)
-    .digest('base64url')
-    .slice(0, 22);
-  // Strictly [A-Za-z0-9_-], <= 64 chars (Telegram /start payload specification)
+    .digest('hex')
+    .slice(0, 24);
   return `${payload}_${sig}`;
+}
+
+function timingSafeMatch(sig, expectedSig) {
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 function verifyTelegramLinkToken(token, nowMs = Date.now()) {
   if (!token || typeof token !== 'string') {
     return { valid: false, reason: 'Missing token.' };
   }
-  const parts = token.trim().split('_');
-  if (parts.length !== 3) {
+  const match = token.trim().match(/^(\d+)_(\d+)_([A-Za-z0-9_-]+)$/);
+  if (!match) {
     return { valid: false, reason: 'Malformed token.' };
   }
-  const [uidStr, expStr, sig] = parts;
+  const [, uidStr, expStr, sig] = match;
   const userId = Number(uidStr);
   const expSec = Number(expStr);
   if (!Number.isInteger(userId) || userId <= 0 || !Number.isFinite(expSec)) {
@@ -86,15 +92,11 @@ function verifyTelegramLinkToken(token, nowMs = Date.now()) {
   if (!key) {
     return { valid: false, reason: 'Server signing secret missing.' };
   }
-  const expectedSig = crypto
-    .createHmac('sha256', key)
-    .update(`${userId}_${expSec}`)
-    .digest('base64url')
-    .slice(0, 22);
+  const payload = `${userId}_${expSec}`;
+  const expectedHex = crypto.createHmac('sha256', key).update(payload).digest('hex').slice(0, 24);
+  const expectedB64Url = crypto.createHmac('sha256', key).update(payload).digest('base64url').slice(0, 22);
 
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expectedSig);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+  if (!timingSafeMatch(sig, expectedHex) && !timingSafeMatch(sig, expectedB64Url)) {
     return { valid: false, reason: 'Invalid token signature.' };
   }
   return { valid: true, userId };

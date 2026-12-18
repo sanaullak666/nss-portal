@@ -61,12 +61,32 @@ async function runTests() {
     const userId = uIns.insertId;
     createdUserIds.push(userId);
 
-    // 1. Deep-link token generation & verification
+    // 1. Deep-link token generation & verification (including underscore-safe check)
     const token = createTelegramLinkToken(userId);
     assert(token.length <= 64 && /^[A-Za-z0-9_-]+$/.test(token), 'Token must obey Telegram /start payload format');
+    assert.strictEqual(token.split('_').length, 3, 'New hex token must never embed underscore delimiters');
     const verified = verifyTelegramLinkToken(token);
     assert.strictEqual(verified.valid, true);
     assert.strictEqual(verified.userId, userId);
+
+    // Ensure multiple timestamps never fail with Malformed token, and legacy base64url with '_' also verifies
+    const keyForTest = (process.env.TELEGRAM_LINK_SECRET || process.env.SESSION_SECRET || process.env.TELEGRAM_BOT_TOKEN).trim();
+    let testedLegacyUnderscore = false;
+    for (let offset = 0; offset < 300; offset++) {
+      const now = Date.now() + offset * 1000;
+      const t = createTelegramLinkToken(userId, now);
+      assert.strictEqual(verifyTelegramLinkToken(t, now).valid, true);
+      if (!testedLegacyUnderscore) {
+        const expSec = Math.floor(now / 1000) + 15 * 60;
+        const legacySig = crypto.createHmac('sha256', keyForTest).update(`${userId}_${expSec}`).digest('base64url').slice(0, 22);
+        if (legacySig.includes('_')) {
+          const legacyToken = `${userId}_${expSec}_${legacySig}`;
+          assert.strictEqual(verifyTelegramLinkToken(legacyToken, now).valid, true, 'Legacy base64url token containing _ must verify cleanly');
+          testedLegacyUnderscore = true;
+        }
+      }
+    }
+    assert(testedLegacyUnderscore, 'Should exercise legacy base64url token containing underscore');
 
     const badCheck = verifyTelegramLinkToken(`${userId}_9999999999_tampered`);
     assert.strictEqual(badCheck.valid, false);
