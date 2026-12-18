@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
   BarChart3,
+  Bell,
   CalendarDays,
+  CheckCheck,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   ExternalLink,
   FileCheck2,
@@ -12,12 +16,14 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Plus,
   QrCode,
   UserCircle,
   Users,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { usePwa } from '../context/PwaContext';
 import { NSS_PU_APP, getRoleDisplayLabel } from '../utils/pwa';
 import {
@@ -30,37 +36,107 @@ import {
   PushEnableBanner
 } from '../components/pwa/NotificationControls';
 
-function getNavItems(role) {
+function getNavGroups(role) {
   if (role === 'admin') {
     return [
-      { to: '/admin/dashboard', label: 'Analytics Dashboard', shortLabel: 'Overview', icon: BarChart3 },
-      { to: '/admin/applicants', label: 'Applicants & Selection', shortLabel: 'Applicants', icon: CheckSquare },
-      { to: '/admin/coordinators', label: 'Unit Leaders', shortLabel: 'Leaders', icon: Users },
-      { to: '/admin/events', label: 'Events Overview', shortLabel: 'Events', icon: CalendarDays },
-      { to: '/admin/attendance-report', label: 'Attendance Report', shortLabel: 'Attendance', icon: ClipboardCheck },
-      { to: '/admin/od', label: 'OD Management', shortLabel: 'OD', icon: FileCheck2 },
-      { to: '/admin/certificates', label: 'Certificates', shortLabel: 'Certs', icon: Award },
-      { to: '/admin/announcements', label: 'Announcements', shortLabel: 'Notices', icon: Megaphone }
+      {
+        heading: 'Overview',
+        items: [
+          { to: '/admin/dashboard', label: 'Analytics Dashboard', shortLabel: 'Overview', icon: BarChart3 }
+        ]
+      },
+      {
+        heading: 'Operations',
+        items: [
+          { to: '/admin/applicants', label: 'Applicants & Selection', shortLabel: 'Applicants', icon: CheckSquare },
+          { to: '/admin/coordinators', label: 'Unit Leaders', shortLabel: 'Leaders', icon: Users },
+          { to: '/admin/events', label: 'Events Overview', shortLabel: 'Events', icon: CalendarDays },
+          { to: '/admin/attendance-report', label: 'Attendance Report', shortLabel: 'Attendance', icon: ClipboardCheck },
+          { to: '/admin/od', label: 'OD Management', shortLabel: 'OD', icon: FileCheck2 }
+        ]
+      },
+      {
+        heading: 'Records & Outreach',
+        items: [
+          { to: '/admin/certificates', label: 'Certificates', shortLabel: 'Certificates', icon: Award },
+          { to: '/admin/announcements', label: 'Announcements', shortLabel: 'Notices', icon: Megaphone }
+        ]
+      }
     ];
   }
   if (role === 'coordinator') {
     return [
-      { to: '/coordinator/dashboard', label: 'Unit Dashboard', shortLabel: 'Overview', icon: BarChart3 },
-      { to: '/coordinator/applicants', label: 'Unit Applicants', shortLabel: 'Applicants', icon: CheckSquare },
-      { to: '/coordinator/events', label: 'Unit Events', shortLabel: 'Events', icon: CalendarDays },
-      { to: '/coordinator/attendance-report', label: 'Attendance Report', shortLabel: 'Attendance', icon: ClipboardCheck },
-      { to: '/coordinator/certificates', label: 'Certificates', shortLabel: 'Certs', icon: Award },
-      { to: '/coordinator/announcements', label: 'Unit Announcements', shortLabel: 'Notices', icon: Megaphone }
+      {
+        heading: 'Overview',
+        items: [
+          { to: '/coordinator/dashboard', label: 'Unit Dashboard', shortLabel: 'Overview', icon: BarChart3 }
+        ]
+      },
+      {
+        heading: 'Unit Operations',
+        items: [
+          { to: '/coordinator/applicants', label: 'Unit Applicants', shortLabel: 'Applicants', icon: CheckSquare },
+          { to: '/coordinator/events', label: 'Unit Events', shortLabel: 'Events', icon: CalendarDays },
+          { to: '/coordinator/attendance-report', label: 'Attendance Report', shortLabel: 'Attendance', icon: ClipboardCheck }
+        ]
+      },
+      {
+        heading: 'Records & Outreach',
+        items: [
+          { to: '/coordinator/certificates', label: 'Certificates', shortLabel: 'Certificates', icon: Award },
+          { to: '/coordinator/announcements', label: 'Unit Announcements', shortLabel: 'Notices', icon: Megaphone }
+        ]
+      }
     ];
   }
   return [
-    { to: '/volunteer/dashboard', label: 'My Dashboard', shortLabel: 'Overview', icon: BarChart3 },
-    { to: '/volunteer/events', label: 'Events & Sign Up', shortLabel: 'Events', icon: CalendarDays },
-    { to: '/volunteer/checkin', label: 'QR Attendance', shortLabel: 'Check-In', icon: QrCode },
-    { to: '/volunteer/attendance-report', label: 'Attendance Report', shortLabel: 'Report', icon: ClipboardCheck },
-    { to: '/volunteer/od', label: 'On-Duty (OD)', shortLabel: 'OD', icon: FileCheck2 },
-    { to: '/volunteer/certificates', label: 'My Certificates', shortLabel: 'Certs', icon: Award },
-    { to: '/volunteer/profile', label: 'My Profile', shortLabel: 'Profile', icon: UserCircle }
+    {
+      heading: 'Overview',
+      items: [
+        { to: '/volunteer/dashboard', label: 'My Dashboard', shortLabel: 'Overview', icon: BarChart3 }
+      ]
+    },
+    {
+      heading: 'Activities',
+      items: [
+        { to: '/volunteer/events', label: 'Events & Sign Up', shortLabel: 'Events', icon: CalendarDays },
+        { to: '/volunteer/checkin', label: 'QR Attendance', shortLabel: 'Check-In', icon: QrCode },
+        { to: '/volunteer/attendance-report', label: 'Attendance Report', shortLabel: 'Report', icon: ClipboardCheck },
+        { to: '/volunteer/od', label: 'On-Duty (OD)', shortLabel: 'OD', icon: FileCheck2 }
+      ]
+    },
+    {
+      heading: 'Account',
+      items: [
+        { to: '/volunteer/certificates', label: 'My Certificates', shortLabel: 'Certificates', icon: Award },
+        { to: '/volunteer/profile', label: 'My Profile', shortLabel: 'Profile', icon: UserCircle }
+      ]
+    }
+  ];
+}
+
+function getQuickActions(role) {
+  if (role === 'admin') {
+    return [
+      { to: '/admin/events', label: 'Manage Events', sub: 'Schedule or open NSS event', icon: CalendarDays },
+      { to: '/admin/od', label: 'OD Application Windows', sub: 'Open & review On-Duty', icon: FileCheck2 },
+      { to: '/admin/announcements', label: 'Send Broadcast', sub: 'Notify units or all volunteers', icon: Megaphone },
+      { to: '/admin/certificates', label: 'Issue Certificates', sub: 'Event & completion PDFs', icon: Award }
+    ];
+  }
+  if (role === 'coordinator') {
+    return [
+      { to: '/coordinator/events', label: 'Unit Events', sub: 'Create or manage live QR', icon: CalendarDays },
+      { to: '/coordinator/attendance-report', label: 'Attendance Report', sub: 'Review unit participation', icon: ClipboardCheck },
+      { to: '/coordinator/announcements', label: 'Unit Notice', sub: 'Broadcast to unit volunteers', icon: Megaphone },
+      { to: '/coordinator/certificates', label: 'Unit Certificates', sub: 'Generate unit PDFs', icon: Award }
+    ];
+  }
+  return [
+    { to: '/volunteer/checkin', label: 'Live QR Check-In', sub: 'Scan QR or enter 6-digit code', icon: QrCode },
+    { to: '/volunteer/events', label: 'Browse Open Events', sub: 'Sign up for unit activities', icon: CalendarDays },
+    { to: '/volunteer/od', label: 'Apply for OD', sub: 'Open verified attendance ODs', icon: FileCheck2 },
+    { to: '/volunteer/certificates', label: 'My Certificates', sub: 'Download verified PDFs', icon: Award }
   ];
 }
 
@@ -76,12 +152,32 @@ function getInitials(name) {
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
+  const {
+    notifications = [],
+    unreadCount = 0,
+    markAsRead,
+    markAllAsRead
+  } = useNotifications() || {};
   const { isStandalone } = usePwa();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const navItems = getNavItems(user?.role);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [expanded, setExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem('nss_glassy_sidebar_expanded');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [railPanel, setRailPanel] = useState(null); // null | 'quick' | 'notifications'
+  const sidebarWrapRef = useRef(null);
+  const mobileDrawerRef = useRef(null);
+
+  const navGroups = getNavGroups(user?.role);
+  const navItems = navGroups.flatMap((g) => g.items);
+  const quickActions = getQuickActions(user?.role);
   const mobileBottomItems = navItems.slice(0, 4);
   const roleLabel = getRoleDisplayLabel(user?.role);
 
@@ -89,175 +185,455 @@ export default function DashboardLayout() {
   const contextTitle = location.pathname.includes('/live')
     ? 'Live Event Attendance'
     : activeNav?.label || `${NSS_PU_APP.appName} Portal`;
+  const verticalSectionLabel = location.pathname.includes('/live')
+    ? 'Live Session'
+    : activeNav?.shortLabel || 'NSS Portal';
+
+  const toggleExpanded = () => {
+    setRailPanel(null);
+    setExpanded((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('nss_glassy_sidebar_expanded', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    setRailPanel(null);
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!railPanel) return;
+    const handleOutside = (e) => {
+      const inDesktop = sidebarWrapRef.current && sidebarWrapRef.current.contains(e.target);
+      const inMobile = mobileDrawerRef.current && mobileDrawerRef.current.contains(e.target);
+      if (!inDesktop && !inMobile) {
+        setRailPanel(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [railPanel]);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
   };
 
-  const drawerLinkClass = ({ isActive }) =>
-    `flex items-center gap-2.5 h-10 px-3 rounded-xl text-sm font-medium transition-colors duration-150 ${
-      isActive
-        ? 'bg-white/[0.16] text-white border-l-2 border-amber-300'
-        : 'text-slate-200/90 hover:bg-white/[0.08] hover:text-white'
-    }`;
+  const renderGlassySidebarBody = ({ isMobileDrawer = false }) => {
+    const isExpandedView = isMobileDrawer || expanded;
 
-  const MobileDrawerContent = () => (
-    <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-white/10 flex items-center gap-3">
-        <img
-          src={NSS_PU_APP.icon}
-          alt={NSS_PU_APP.appName}
-          className="w-9 h-9 rounded-xl border border-white/20 bg-white shrink-0"
-        />
-        <div className="min-w-0">
-          <div className="text-sm font-semibold text-white truncate">{NSS_PU_APP.appName}</div>
-          <div className="text-xs text-slate-300 truncate">
-            {roleLabel}
-            {user?.unit_number ? ` · ${user.unit_number}` : ''}
+    // Collapsed Desktop Pill Rail (V12 Glassy Capsule)
+    if (!isExpandedView) {
+      return (
+        <div
+          className="relative flex flex-col items-center justify-between w-[72px] h-full rounded-[34px] py-3.5 px-2 text-white border border-white/25 shadow-[0_22px_50px_-10px_rgba(9,20,66,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(9,20,66,0.94) 0%, rgba(15,31,92,0.9) 55%, rgba(12,24,72,0.96) 100%)'
+          }}
+        >
+          {/* Top Expand Toggle + Brand */}
+          <div className="flex flex-col items-center gap-2.5 w-full">
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              title="Expand Glassy Sidebar"
+              aria-label="Expand sidebar"
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+            >
+              <ChevronRight className="w-4 h-4" strokeWidth={2} />
+            </button>
+            <div className="w-8 h-px bg-white/15" />
+          </div>
+
+          {/* Center Nav Icons */}
+          <nav
+            aria-label="Primary portal navigation"
+            className="flex-1 flex flex-col items-center gap-1.5 py-2 overflow-y-auto nss-glass-scroll w-full"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  title={item.label}
+                  aria-label={item.label}
+                  className={({ isActive }) =>
+                    `w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 ${
+                      isActive
+                        ? 'bg-white text-[#091442] shadow-[0_6px_18px_rgba(255,255,255,0.3)] scale-105'
+                        : 'text-white/75 hover:text-white hover:bg-white/14'
+                    }`
+                  }
+                >
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          {/* Bottom Utility Icons + User Avatar */}
+          <div className="flex flex-col items-center gap-1.5 w-full pt-2 border-t border-white/15">
+            <button
+              type="button"
+              onClick={() => setRailPanel((prev) => (prev === 'notifications' ? null : 'notifications'))}
+              title="Notifications"
+              aria-label="Notifications"
+              className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                railPanel === 'notifications'
+                  ? 'bg-white text-[#091442]'
+                  : 'text-white/75 hover:text-white hover:bg-white/14'
+              }`}
+            >
+              <Bell className="w-4 h-4" strokeWidth={1.8} />
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#DC2626] ring-2 ring-[#091442]" />
+              )}
+            </button>
+            <NavLink
+              to="/change-password"
+              title="Change Password"
+              aria-label="Change Password"
+              className={({ isActive }) =>
+                `w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                  isActive
+                    ? 'bg-white text-[#091442]'
+                    : 'text-white/75 hover:text-white hover:bg-white/14'
+                }`
+              }
+            >
+              <KeyRound className="w-4 h-4" strokeWidth={1.8} />
+            </NavLink>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-red-200 hover:bg-red-500/25 hover:text-white transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" strokeWidth={1.8} />
+            </button>
+            <div
+              title={`${user?.name || 'User'} (${roleLabel})`}
+              className="mt-1 w-10 h-10 rounded-full bg-gradient-to-br from-[#991B1B] to-[#DC2626] border-2 border-white/40 text-white text-xs font-bold flex items-center justify-center shadow-sm select-none"
+            >
+              {getInitials(user?.name)}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Expanded V12 Dual-Pane Glassy Card (Navy Frosted Left + Integrated White Right Rail)
+    return (
+      <div
+        className={`relative flex h-full w-full overflow-hidden border border-white/25 shadow-[0_24px_56px_-12px_rgba(9,20,66,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl ${
+          isMobileDrawer ? 'rounded-r-[28px]' : 'rounded-[28px]'
+        }`}
+      >
+        {/* LEFT PANE: Dark Navy Frosted Glass Navigation */}
+        <div
+          className="relative flex-1 min-w-0 flex flex-col justify-between py-4 pl-3.5 pr-0 text-white"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(9,20,66,0.96) 0%, rgba(15,31,92,0.93) 52%, rgba(10,20,64,0.97) 100%)'
+          }}
+        >
+          {isMobileDrawer && railPanel === 'quick' && (
+            <div className="absolute inset-2 z-20 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-xl p-3.5 flex flex-col text-[#172033] nss-modal-enter">
+              <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                  Quick Actions
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRailPanel(null)}
+                  className="p-1 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto space-y-1.5">
+                {quickActions.map((qa) => {
+                  const QIcon = qa.icon;
+                  return (
+                    <Link
+                      key={qa.to + qa.label}
+                      to={qa.to}
+                      onClick={() => {
+                        setRailPanel(null);
+                        setMobileOpen(false);
+                      }}
+                      className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-[#F8FAFC] border border-transparent hover:border-[#E2E8F0]"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
+                        <QIcon className="w-4 h-4" strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#172033] truncate">{qa.label}</div>
+                        <div className="text-[11px] text-[#64748B] truncate">{qa.sub}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {isMobileDrawer && railPanel === 'notifications' && (
+            <div className="absolute inset-2 z-20 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-xl flex flex-col overflow-hidden text-[#172033] nss-modal-enter">
+              <div className="px-3.5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-bold text-[#172033]">Notifications</div>
+                  <div className="text-[10px] text-[#64748B]">
+                    {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRailPanel(null)}
+                  className="p-1 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto divide-y divide-[#F1F5F9]">
+                {notifications.length === 0 ? (
+                  <div className="p-5 text-center text-xs text-[#64748B]">
+                    No recent notifications within the last 48 hours.
+                  </div>
+                ) : (
+                  notifications.slice(0, 8).map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        if (!n.is_read && markAsRead) markAsRead(n.id);
+                        setRailPanel(null);
+                        setMobileOpen(false);
+                        if (n.url) navigate(n.url);
+                      }}
+                      className={`w-full text-left px-3.5 py-2.5 hover:bg-[#F8FAFC] cursor-pointer ${
+                        n.is_read ? '' : 'bg-[#FEF2F2]/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#172033] truncate">{n.title}</span>
+                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-[#475569] mt-0.5 line-clamp-2">{n.body}</p>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+          {/* Brand Header */}
+          <div className="pr-3 pb-3 flex items-center gap-2.5 border-b border-white/10">
+            <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm shrink-0">
+              <img
+                src={NSS_PU_APP.icon}
+                alt={NSS_PU_APP.appName}
+                className="w-full h-full rounded-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold tracking-tight text-white truncate">
+                {NSS_PU_APP.appName}
+              </div>
+              <div className="text-[11px] font-medium text-white/70 truncate">
+                {roleLabel}
+                {user?.unit_number ? ` · ${user.unit_number}` : ''}
+              </div>
+            </div>
+          </div>
+
+          {/* Grouped Navigation Items with V12 Seamless White Active Cutout */}
+          <nav
+            aria-label="Primary portal navigation"
+            className="flex-1 py-2 overflow-y-auto nss-glass-scroll space-y-2.5"
+          >
+            {navGroups.map((group) => (
+              <div key={group.heading} className="space-y-1">
+                <div className="px-3 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
+                  {group.heading}
+                </div>
+                <div className="space-y-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => isMobileDrawer && setMobileOpen(false)}
+                        className={({ isActive }) =>
+                          `relative flex items-center gap-2.5 min-h-[40px] px-3 text-[13px] transition-all duration-150 ${
+                            isActive
+                              ? 'bg-white text-[#091442] font-semibold rounded-l-2xl rounded-r-none shadow-[0_4px_16px_rgba(0,0,0,0.14)]'
+                              : 'mr-3 rounded-xl text-white/80 hover:bg-white/12 hover:text-white font-medium'
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                isActive ? 'text-[#991B1B]' : 'text-white/75'
+                              }`}
+                              strokeWidth={isActive ? 2.1 : 1.7}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+
+          {/* Bottom User Profile Pill */}
+          <div className="pt-3 pr-3 border-t border-white/12">
+            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-2xl bg-white/10 border border-white/12">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#991B1B] to-[#DC2626] border border-white/30 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                {getInitials(user?.name)}
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white truncate">{user?.name}</div>
+                <div className="text-[10px] text-white/65 truncate">{user?.email}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT PANE: Integrated White Utility Strip */}
+        <div className="w-[48px] shrink-0 bg-white/95 backdrop-blur-xl text-[#172033] flex flex-col items-center justify-between py-3.5 px-1.5 border-l border-white/50">
+          <div className="flex flex-col items-center gap-2">
+            {/* Collapse / Close Button */}
+            <button
+              type="button"
+              onClick={() => (isMobileDrawer ? setMobileOpen(false) : toggleExpanded())}
+              title={isMobileDrawer ? 'Close Menu' : 'Collapse Sidebar'}
+              aria-label={isMobileDrawer ? 'Close menu' : 'Collapse sidebar'}
+              className="w-8 h-8 rounded-full bg-[#091442] hover:bg-[#991B1B] text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+            >
+              {isMobileDrawer ? (
+                <X className="w-4 h-4" strokeWidth={2} />
+              ) : (
+                <ChevronLeft className="w-4 h-4" strokeWidth={2} />
+              )}
+            </button>
+
+            <div className="w-5 h-px bg-[#E2E8F0] my-0.5" />
+
+            {/* Quick Actions (+) */}
+            <button
+              type="button"
+              onClick={() => setRailPanel((prev) => (prev === 'quick' ? null : 'quick'))}
+              title="Quick Actions"
+              aria-label="Quick Actions"
+              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                railPanel === 'quick'
+                  ? 'bg-[#991B1B] text-white shadow-xs'
+                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
+              }`}
+            >
+              <Plus className="w-4 h-4" strokeWidth={2} />
+            </button>
+
+            {/* Notifications Quick Drawer */}
+            <button
+              type="button"
+              onClick={() =>
+                setRailPanel((prev) => (prev === 'notifications' ? null : 'notifications'))
+              }
+              title="Notifications"
+              aria-label="Notifications"
+              className={`relative w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                railPanel === 'notifications'
+                  ? 'bg-[#172033] text-white shadow-xs'
+                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
+              }`}
+            >
+              <Bell className="w-4 h-4" strokeWidth={1.85} />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 rounded-full bg-[#DC2626] text-white text-[9px] font-bold flex items-center justify-center leading-none border border-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Change Password */}
+            <NavLink
+              to="/change-password"
+              onClick={() => isMobileDrawer && setMobileOpen(false)}
+              title="Change Password"
+              aria-label="Change Password"
+              className={({ isActive }) =>
+                `w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+                  isActive
+                    ? 'bg-[#172033] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
+                }`
+              }
+            >
+              <KeyRound className="w-4 h-4" strokeWidth={1.85} />
+            </NavLink>
+
+            {/* Public Site */}
+            {!isStandalone && (
+              <Link
+                to="/"
+                title="Public Website"
+                aria-label="Public Website"
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033] transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" strokeWidth={1.85} />
+              </Link>
+            )}
+
+            {/* Sign Out */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" strokeWidth={1.85} />
+            </button>
+          </div>
+
+          {/* Vertical Section Label (V12 Signature Detail) */}
+          <div className="py-2 flex items-center justify-center">
+            <span
+              className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#94A3B8] select-none rotate-180 whitespace-nowrap"
+              style={{ writingMode: 'vertical-rl' }}
+            >
+              {verticalSectionLabel}
+            </span>
           </div>
         </div>
       </div>
-
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        <div className="px-3 pt-1 pb-2 text-[10px] font-semibold tracking-wider uppercase text-slate-300/70">
-          Navigation
-        </div>
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={drawerLinkClass}
-              onClick={() => setSidebarOpen(false)}
-            >
-              <Icon className="w-4 h-4 shrink-0 opacity-85" strokeWidth={1.5} />
-              <span className="truncate">{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      <div className="p-3 border-t border-white/10 space-y-1">
-        <div className="px-3 py-2 rounded-xl bg-white/5 text-xs mb-1">
-          <div className="font-medium text-white truncate">{user?.name}</div>
-          <div className="text-slate-300 truncate">{user?.email}</div>
-        </div>
-        <NavLink
-          to="/change-password"
-          className={drawerLinkClass}
-          onClick={() => setSidebarOpen(false)}
-        >
-          <KeyRound className="w-4 h-4 shrink-0 opacity-85" strokeWidth={1.5} />
-          <span>Change Password</span>
-        </NavLink>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 h-10 px-3 rounded-xl text-sm font-medium text-red-200 hover:bg-red-500/20 hover:text-white transition-colors duration-150 cursor-pointer"
-        >
-          <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-          <span>Sign Out</span>
-        </button>
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-[#172033]">
       <PwaOfflineNotice />
 
-      {/* Desktop V14 Top Floating Pill Navigation Bar */}
-      <header className="hidden lg:block sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-[1440px] mx-auto h-16 px-5 xl:px-7 flex items-center justify-between gap-4">
-          {/* Left Brand */}
-          <Link
-            to={navItems[0]?.to || '/'}
-            className="flex items-center gap-2.5 shrink-0 group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#991B1B] to-[#DC2626] p-0.5 shadow-[0_4px_12px_rgba(153,27,27,0.22)]">
-              <img
-                src={NSS_PU_APP.icon}
-                alt={NSS_PU_APP.appName}
-                className="w-full h-full rounded-[10px] bg-white object-cover"
-              />
-            </div>
-            <div className="leading-tight">
-              <div className="text-sm font-bold tracking-tight text-[#172033] group-hover:text-[#991B1B] transition-colors">
-                {NSS_PU_APP.appName}
-              </div>
-              <div className="text-[11px] font-medium text-[#64748B]">
-                {roleLabel}
-                {user?.unit_number ? ` · ${user.unit_number}` : ''}
-              </div>
-            </div>
-          </Link>
-
-          {/* Center Floating Pill Tabs */}
-          <nav
-            aria-label="Primary portal navigation"
-            className="flex items-center gap-1 p-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]/90 overflow-x-auto max-w-full"
-          >
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 ${
-                    isActive
-                      ? 'bg-[#172033] text-white shadow-[0_2px_8px_rgba(23,32,51,0.18)]'
-                      : 'text-[#64748B] hover:text-[#172033] hover:bg-white/70'
-                  }`
-                }
-              >
-                {item.shortLabel}
-              </NavLink>
-            ))}
-          </nav>
-
-          {/* Right Utilities & User Profile Pill */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <NotificationBell variant="light" />
-            <PwaHeaderInstallButton />
-            {!isStandalone && (
-              <Link
-                to="/"
-                title="Public Website"
-                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] hover:text-[#172033] transition-colors"
-              >
-                Public Site <ExternalLink className="w-3 h-3 text-[#64748B]" strokeWidth={1.75} />
-              </Link>
-            )}
-            <div className="h-6 w-px bg-[#E2E8F0]" />
-            <div className="flex items-center gap-2.5 pl-1">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#091442] to-[#1E3A8A] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                {getInitials(user?.name)}
-              </div>
-              <div className="hidden xl:block leading-tight max-w-[140px]">
-                <div className="text-xs font-bold text-[#172033] truncate">{user?.name}</div>
-                <div className="text-[11px] text-[#64748B] truncate">{user?.email}</div>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Sign Out"
-                aria-label="Sign out"
-                className="p-2 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-[#64748B] hover:text-[#991B1B] transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile App Header */}
+      {/* Mobile App Header (< lg) */}
       <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md text-[#172033] px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-[#E2E8F0]">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => setMobileOpen(true)}
             className="p-2 rounded-xl hover:bg-[#F1F5F9] shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#172033]"
             aria-label="Open menu"
           >
@@ -293,87 +669,169 @@ export default function DashboardLayout() {
         </div>
       </header>
 
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
+      {/* Mobile Glassy Sidebar Drawer */}
+      {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
-            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-72 max-w-xs bg-[#091442] text-white h-full z-10 shadow-[0_12px_32px_rgba(15,23,42,0.28)] pb-[env(safe-area-inset-bottom)]">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              className="absolute top-3 right-3 p-1.5 rounded-lg text-slate-200 hover:bg-white/10"
-              aria-label="Close sidebar"
-            >
-              <X className="w-4 h-4" strokeWidth={1.5} />
-            </button>
-            <MobileDrawerContent />
+          <aside
+            ref={mobileDrawerRef}
+            className="relative w-[300px] max-w-[88vw] h-full z-10 pb-[env(safe-area-inset-bottom)]"
+          >
+            {renderGlassySidebarBody({ isMobileDrawer: true })}
           </aside>
         </div>
       )}
 
-      {/* Desktop Body: Slim V14 Left Icon Rail + Main Bento Canvas */}
-      <div className="flex-1 flex max-w-[1440px] w-full mx-auto">
+      {/* Desktop + Main Bento Workspace */}
+      <div className="flex-1 flex max-w-[1480px] w-full mx-auto">
+        {/* Desktop Floating Glassy Sidebar V12 */}
         <aside
-          aria-label="Quick icon navigation"
-          className="hidden lg:flex flex-col items-center justify-between w-[68px] shrink-0 py-5 px-2"
+          ref={sidebarWrapRef}
+          aria-label="Portal Glassy Sidebar"
+          className={`hidden lg:block shrink-0 py-4 pl-4 pr-2 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            expanded ? 'w-[316px]' : 'w-[92px]'
+          }`}
         >
-          <div className="sticky top-20 flex flex-col items-center gap-2 w-full">
-            <div className="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    title={item.label}
-                    aria-label={item.label}
-                    className={({ isActive }) =>
-                      `w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150 ${
-                        isActive
-                          ? 'bg-[#172033] text-white shadow-[0_4px_12px_rgba(23,32,51,0.2)]'
-                          : 'text-[#64748B] hover:text-[#991B1B] hover:bg-[#F8FAFC]'
-                      }`
-                    }
-                  >
-                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                  </NavLink>
-                );
-              })}
-            </div>
+          <div className="sticky top-4 h-[calc(100vh-2rem)] relative">
+            {renderGlassySidebarBody({ isMobileDrawer: false })}
 
-            <div className="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] mt-2">
-              <NavLink
-                to="/change-password"
-                title="Change Password"
-                aria-label="Change Password"
-                className={({ isActive }) =>
-                  `w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150 ${
-                    isActive
-                      ? 'bg-[#172033] text-white'
-                      : 'text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC]'
-                  }`
-                }
-              >
-                <KeyRound className="w-[18px] h-[18px]" strokeWidth={1.75} />
-              </NavLink>
-              {!isStandalone && (
-                <Link
-                  to="/"
-                  title="Public NSS Portal"
-                  aria-label="Public NSS Portal"
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] transition-colors"
-                >
-                  <ExternalLink className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                </Link>
-              )}
-            </div>
+            {/* Floating Quick Actions Popover beside Sidebar Rail */}
+            {railPanel === 'quick' && (
+              <div className="absolute left-full top-12 ml-3 w-72 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] p-3.5 z-50 nss-modal-enter">
+                <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                    Quick Actions
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRailPanel(null)}
+                    className="p-1 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {quickActions.map((qa) => {
+                    const QIcon = qa.icon;
+                    return (
+                      <Link
+                        key={qa.to + qa.label}
+                        to={qa.to}
+                        onClick={() => setRailPanel(null)}
+                        className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F8FAFC] border border-transparent hover:border-[#E2E8F0] transition-colors group"
+                      >
+                        <div className="w-8 h-8 rounded-xl bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0 group-hover:bg-[#991B1B] group-hover:text-white transition-colors">
+                          <QIcon className="w-4 h-4" strokeWidth={1.75} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#172033] truncate">{qa.label}</div>
+                          <div className="text-[11px] text-[#64748B] truncate">{qa.sub}</div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Floating Notifications Popover beside Sidebar Rail */}
+            {railPanel === 'notifications' && (
+              <div className="absolute left-full top-20 ml-3 w-80 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] overflow-hidden z-50 nss-modal-enter">
+                <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-bold text-[#172033]">Notifications</div>
+                    <div className="text-[11px] text-[#64748B]">
+                      {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {unreadCount > 0 && markAllAsRead && (
+                      <button
+                        type="button"
+                        onClick={markAllAsRead}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E2E8F0] text-[11px] font-semibold text-[#172033] hover:bg-[#F1F5F9] cursor-pointer"
+                      >
+                        <CheckCheck className="w-3 h-3 text-[#15803D]" /> Clear
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setRailPanel(null)}
+                      className="p-1 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]">
+                  {notifications.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-[#64748B]">
+                      No recent notifications within the last 48 hours.
+                    </div>
+                  ) : (
+                    notifications.slice(0, 8).map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          if (!n.is_read && markAsRead) markAsRead(n.id);
+                          setRailPanel(null);
+                          if (n.url) navigate(n.url);
+                        }}
+                        className={`w-full text-left px-4 py-3 hover:bg-[#F8FAFC] transition-colors cursor-pointer ${
+                          n.is_read ? '' : 'bg-[#FEF2F2]/40'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#172033] truncate">{n.title}</span>
+                          {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />}
+                        </div>
+                        <p className="text-[11px] text-[#475569] mt-0.5 line-clamp-2">{n.body}</p>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:py-6 lg:pr-7 lg:pl-2 pb-24 lg:pb-8 space-y-5">
+        {/* Main Content Canvas */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:py-5 lg:pr-7 lg:pl-4 pb-24 lg:pb-8 space-y-5">
+          {/* Desktop Slim Context & Utility Strip */}
+          <div className="hidden lg:flex items-center justify-between gap-4 bg-white/85 backdrop-blur-md rounded-2xl border border-[#E2E8F0] px-4 py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="px-3 py-1 rounded-full bg-[#F1F5F9] text-[#172033] text-xs font-bold shrink-0">
+                {roleLabel}
+                {user?.unit_number ? ` · ${user.unit_number}` : ''}
+              </span>
+              <span className="text-xs font-medium text-[#64748B] truncate">{contextTitle}</span>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <NotificationBell variant="light" />
+              <PwaHeaderInstallButton />
+              {!isStandalone && (
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
+                >
+                  Public Site <ExternalLink className="w-3 h-3 text-[#64748B]" strokeWidth={1.75} />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-xs font-semibold text-[#475569] hover:text-[#991B1B] transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} /> Sign Out
+              </button>
+            </div>
+          </div>
+
           <PwaInstallBanner />
           <PushEnableBanner />
           <Outlet />
@@ -405,7 +863,7 @@ export default function DashboardLayout() {
           })}
           <button
             type="button"
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => setMobileOpen(true)}
             className="flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#64748B] hover:text-[#172033] cursor-pointer"
           >
             <Menu className="w-4 h-4 shrink-0" strokeWidth={1.75} />
