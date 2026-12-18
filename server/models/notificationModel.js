@@ -135,20 +135,6 @@ class NotificationModel {
     };
   }
 
-  static async getUserByTelegramChatId(chatId) {
-    const cleanChatId = Number(chatId);
-    if (!Number.isFinite(cleanChatId) || cleanChatId === 0) return null;
-    const [rows] = await db.query(
-      `SELECT id, name, email, role, unit_number, status, telegram_chat_id, telegram_username
-       FROM users
-       WHERE telegram_chat_id = ?
-         AND status = 'active'
-       LIMIT 1`,
-      [cleanChatId]
-    );
-    return rows[0] || null;
-  }
-
   static async linkTelegramChat(userId, { chatId, username = null }) {
     const cleanChatId = Number(chatId);
     if (!Number.isFinite(cleanChatId) || cleanChatId === 0) return false;
