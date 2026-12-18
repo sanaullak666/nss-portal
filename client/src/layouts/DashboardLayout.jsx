@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
@@ -150,6 +150,153 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function SlidingGlassyNav({
+  navGroups,
+  navItems,
+  isExpandedView,
+  currentPath,
+  onItemClick
+}) {
+  const navRef = useRef(null);
+  const [indicator, setIndicator] = useState({ top: 0, height: 40, visible: false });
+
+  const isRouteActive = useCallback(
+    (to) => currentPath === to || currentPath.startsWith(`${to}/`),
+    [currentPath]
+  );
+
+  const measureIndicator = useCallback(() => {
+    const navEl = navRef.current;
+    if (!navEl) return;
+    const activeEl = navEl.querySelector('[data-active="true"]');
+    if (!activeEl) {
+      setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    setIndicator({
+      top: activeEl.offsetTop,
+      height: activeEl.offsetHeight,
+      visible: true
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    measureIndicator();
+  }, [measureIndicator, currentPath, isExpandedView]);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => measureIndicator());
+    ro.observe(navEl);
+    return () => ro.disconnect();
+  }, [measureIndicator]);
+
+  if (!isExpandedView) {
+    return (
+      <nav
+        ref={navRef}
+        aria-label="Primary portal navigation"
+        className="relative flex-1 flex flex-col items-center gap-1.5 py-2 overflow-y-auto nss-glass-scroll w-full"
+      >
+        {/* Sliding White Pill Highlight for Collapsed Rail */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 w-10 rounded-full bg-white shadow-[0_6px_18px_rgba(255,255,255,0.34)] transition-[top,height,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            top: `${indicator.top}px`,
+            height: `${indicator.height}px`,
+            opacity: indicator.visible ? 1 : 0,
+            transform: indicator.visible ? 'scale(1)' : 'scale(0.85)'
+          }}
+        />
+
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = isRouteActive(item.to);
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              data-active={active ? 'true' : undefined}
+              title={item.label}
+              aria-label={item.label}
+              className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 group ${
+                active
+                  ? 'text-[#091442] scale-105'
+                  : 'text-white/75 hover:text-white hover:bg-white/14 active:scale-95'
+              }`}
+            >
+              <Icon
+                className={`w-[18px] h-[18px] transition-transform duration-200 ${
+                  active ? 'text-[#991B1B] scale-110' : 'group-hover:scale-110'
+                }`}
+                strokeWidth={active ? 2.1 : 1.8}
+              />
+            </NavLink>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Primary portal navigation"
+      className="relative flex-1 py-2 overflow-y-auto nss-glass-scroll space-y-2.5"
+    >
+      {/* Sliding White Cutout Indicator for Expanded Glassy Sidebar */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 right-0 bg-white rounded-l-2xl shadow-[0_6px_22px_rgba(0,0,0,0.16)] transition-[top,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          top: `${indicator.top}px`,
+          height: `${indicator.height}px`,
+          opacity: indicator.visible ? 1 : 0
+        }}
+      />
+
+      {navGroups.map((group) => (
+        <div key={group.heading} className="space-y-1">
+          <div className="px-3 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45 select-none">
+            {group.heading}
+          </div>
+          <div className="space-y-1">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active = isRouteActive(item.to);
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  data-active={active ? 'true' : undefined}
+                  onClick={onItemClick}
+                  className={`relative z-10 flex items-center gap-2.5 min-h-[40px] px-3 text-[13px] transition-all duration-200 group ${
+                    active
+                      ? 'text-[#091442] font-semibold rounded-l-2xl'
+                      : 'mr-3 rounded-xl text-white/80 hover:bg-white/12 hover:text-white hover:translate-x-0.5 font-medium'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-all duration-200 ${
+                      active
+                        ? 'text-[#991B1B] scale-110'
+                        : 'text-white/75 group-hover:text-white group-hover:scale-105'
+                    }`}
+                    strokeWidth={active ? 2.15 : 1.7}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const {
@@ -162,7 +309,11 @@ export default function DashboardLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [mobileOpen, setMobileOpen] = useState(false);
+  // Animated mobile drawer states (keeps DOM mounted during close slide-out)
+  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const drawerTimerRef = useRef(null);
+
   const [expanded, setExpanded] = useState(() => {
     try {
       const saved = localStorage.getItem('nss_glassy_sidebar_expanded');
@@ -181,13 +332,34 @@ export default function DashboardLayout() {
   const mobileBottomItems = navItems.slice(0, 4);
   const roleLabel = getRoleDisplayLabel(user?.role);
 
-  const activeNav = navItems.find((item) => location.pathname.startsWith(item.to));
+  const activeNav = navItems.find(
+    (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
+  );
   const contextTitle = location.pathname.includes('/live')
     ? 'Live Event Attendance'
     : activeNav?.label || `${NSS_PU_APP.appName} Portal`;
   const verticalSectionLabel = location.pathname.includes('/live')
     ? 'Live Session'
     : activeNav?.shortLabel || 'NSS Portal';
+
+  const openMobileDrawer = useCallback(() => {
+    if (drawerTimerRef.current) clearTimeout(drawerTimerRef.current);
+    setDrawerMounted(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setDrawerVisible(true));
+    });
+  }, []);
+
+  const closeMobileDrawer = useCallback(() => {
+    setDrawerVisible(false);
+    setRailPanel(null);
+    if (drawerTimerRef.current) clearTimeout(drawerTimerRef.current);
+    drawerTimerRef.current = setTimeout(() => {
+      setDrawerMounted(false);
+    }, 300);
+  }, []);
+
+  useEffect(() => () => clearTimeout(drawerTimerRef.current), []);
 
   const toggleExpanded = () => {
     setRailPanel(null);
@@ -202,8 +374,8 @@ export default function DashboardLayout() {
 
   useEffect(() => {
     setRailPanel(null);
-    setMobileOpen(false);
-  }, [location.pathname]);
+    closeMobileDrawer();
+  }, [location.pathname, closeMobileDrawer]);
 
   useEffect(() => {
     if (!railPanel) return;
@@ -230,52 +402,34 @@ export default function DashboardLayout() {
     if (!isExpandedView) {
       return (
         <div
-          className="relative flex flex-col items-center justify-between w-[72px] h-full rounded-[34px] py-3.5 px-2 text-white border border-white/25 shadow-[0_22px_50px_-10px_rgba(9,20,66,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl"
+          key="collapsed-rail"
+          className="nss-sidebar-content-enter relative flex flex-col items-center justify-between w-[72px] h-full rounded-[34px] py-3.5 px-2 text-white border border-white/25 shadow-[0_22px_50px_-10px_rgba(9,20,66,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl"
           style={{
             background:
               'linear-gradient(180deg, rgba(9,20,66,0.94) 0%, rgba(15,31,92,0.9) 55%, rgba(12,24,72,0.96) 100%)'
           }}
         >
-          {/* Top Expand Toggle + Brand */}
+          {/* Top Expand Toggle */}
           <div className="flex flex-col items-center gap-2.5 w-full">
             <button
               type="button"
               onClick={toggleExpanded}
               title="Expand Glassy Sidebar"
               aria-label="Expand sidebar"
-              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 hover:scale-105 active:scale-95 border border-white/25 text-white flex items-center justify-center transition-all duration-200 cursor-pointer shadow-xs"
             >
-              <ChevronRight className="w-4 h-4" strokeWidth={2} />
+              <ChevronRight className="w-4 h-4 transition-transform duration-200" strokeWidth={2} />
             </button>
             <div className="w-8 h-px bg-white/15" />
           </div>
 
-          {/* Center Nav Icons */}
-          <nav
-            aria-label="Primary portal navigation"
-            className="flex-1 flex flex-col items-center gap-1.5 py-2 overflow-y-auto nss-glass-scroll w-full"
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  title={item.label}
-                  aria-label={item.label}
-                  className={({ isActive }) =>
-                    `w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 ${
-                      isActive
-                        ? 'bg-white text-[#091442] shadow-[0_6px_18px_rgba(255,255,255,0.3)] scale-105'
-                        : 'text-white/75 hover:text-white hover:bg-white/14'
-                    }`
-                  }
-                >
-                  <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
-                </NavLink>
-              );
-            })}
-          </nav>
+          {/* Center Sliding Nav Icons */}
+          <SlidingGlassyNav
+            navGroups={navGroups}
+            navItems={navItems}
+            isExpandedView={false}
+            currentPath={location.pathname}
+          />
 
           {/* Bottom Utility Icons + User Avatar */}
           <div className="flex flex-col items-center gap-1.5 w-full pt-2 border-t border-white/15">
@@ -284,15 +438,15 @@ export default function DashboardLayout() {
               onClick={() => setRailPanel((prev) => (prev === 'notifications' ? null : 'notifications'))}
               title="Notifications"
               aria-label="Notifications"
-              className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
                 railPanel === 'notifications'
-                  ? 'bg-white text-[#091442]'
+                  ? 'bg-white text-[#091442] shadow-sm'
                   : 'text-white/75 hover:text-white hover:bg-white/14'
               }`}
             >
               <Bell className="w-4 h-4" strokeWidth={1.8} />
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#DC2626] ring-2 ring-[#091442]" />
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#DC2626] ring-2 ring-[#091442] animate-pulse" />
               )}
             </button>
             <NavLink
@@ -300,9 +454,9 @@ export default function DashboardLayout() {
               title="Change Password"
               aria-label="Change Password"
               className={({ isActive }) =>
-                `w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                `w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 ${
                   isActive
-                    ? 'bg-white text-[#091442]'
+                    ? 'bg-white text-[#091442] shadow-sm'
                     : 'text-white/75 hover:text-white hover:bg-white/14'
                 }`
               }
@@ -314,7 +468,7 @@ export default function DashboardLayout() {
               onClick={handleLogout}
               title="Sign Out"
               aria-label="Sign Out"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-red-200 hover:bg-red-500/25 hover:text-white transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-red-200 hover:bg-red-500/25 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.8} />
             </button>
@@ -332,7 +486,8 @@ export default function DashboardLayout() {
     // Expanded V12 Dual-Pane Glassy Card (Navy Frosted Left + Integrated White Right Rail)
     return (
       <div
-        className={`relative flex h-full w-full overflow-hidden border border-white/25 shadow-[0_24px_56px_-12px_rgba(9,20,66,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl ${
+        key={isMobileDrawer ? 'mobile-drawer-card' : 'expanded-card'}
+        className={`nss-sidebar-content-enter relative flex h-full w-full overflow-hidden border border-white/25 shadow-[0_24px_56px_-12px_rgba(9,20,66,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl ${
           isMobileDrawer ? 'rounded-r-[28px]' : 'rounded-[28px]'
         }`}
       >
@@ -345,7 +500,7 @@ export default function DashboardLayout() {
           }}
         >
           {isMobileDrawer && railPanel === 'quick' && (
-            <div className="absolute inset-2 z-20 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-xl p-3.5 flex flex-col text-[#172033] nss-modal-enter">
+            <div className="absolute inset-2 z-20 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-xl p-3.5 flex flex-col text-[#172033] nss-popover-enter">
               <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
                   Quick Actions
@@ -367,9 +522,9 @@ export default function DashboardLayout() {
                       to={qa.to}
                       onClick={() => {
                         setRailPanel(null);
-                        setMobileOpen(false);
+                        closeMobileDrawer();
                       }}
-                      className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-[#F8FAFC] border border-transparent hover:border-[#E2E8F0]"
+                      className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-[#F8FAFC] border border-transparent hover:border-[#E2E8F0] transition-colors"
                     >
                       <div className="w-8 h-8 rounded-xl bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
                         <QIcon className="w-4 h-4" strokeWidth={1.75} />
@@ -386,7 +541,7 @@ export default function DashboardLayout() {
           )}
 
           {isMobileDrawer && railPanel === 'notifications' && (
-            <div className="absolute inset-2 z-20 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-xl flex flex-col overflow-hidden text-[#172033] nss-modal-enter">
+            <div className="absolute inset-2 z-20 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-xl flex flex-col overflow-hidden text-[#172033] nss-popover-enter">
               <div className="px-3.5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
                 <div>
                   <div className="text-xs font-bold text-[#172033]">Notifications</div>
@@ -415,10 +570,10 @@ export default function DashboardLayout() {
                       onClick={() => {
                         if (!n.is_read && markAsRead) markAsRead(n.id);
                         setRailPanel(null);
-                        setMobileOpen(false);
+                        closeMobileDrawer();
                         if (n.url) navigate(n.url);
                       }}
-                      className={`w-full text-left px-3.5 py-2.5 hover:bg-[#F8FAFC] cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-2.5 hover:bg-[#F8FAFC] cursor-pointer transition-colors ${
                         n.is_read ? '' : 'bg-[#FEF2F2]/40'
                       }`}
                     >
@@ -433,6 +588,7 @@ export default function DashboardLayout() {
               </div>
             </div>
           )}
+
           {/* Brand Header */}
           <div className="pr-3 pb-3 flex items-center gap-2.5 border-b border-white/10">
             <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm shrink-0">
@@ -453,54 +609,18 @@ export default function DashboardLayout() {
             </div>
           </div>
 
-          {/* Grouped Navigation Items with V12 Seamless White Active Cutout */}
-          <nav
-            aria-label="Primary portal navigation"
-            className="flex-1 py-2 overflow-y-auto nss-glass-scroll space-y-2.5"
-          >
-            {navGroups.map((group) => (
-              <div key={group.heading} className="space-y-1">
-                <div className="px-3 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
-                  {group.heading}
-                </div>
-                <div className="space-y-1">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => isMobileDrawer && setMobileOpen(false)}
-                        className={({ isActive }) =>
-                          `relative flex items-center gap-2.5 min-h-[40px] px-3 text-[13px] transition-all duration-150 ${
-                            isActive
-                              ? 'bg-white text-[#091442] font-semibold rounded-l-2xl rounded-r-none shadow-[0_4px_16px_rgba(0,0,0,0.14)]'
-                              : 'mr-3 rounded-xl text-white/80 hover:bg-white/12 hover:text-white font-medium'
-                          }`
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            <Icon
-                              className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#991B1B]' : 'text-white/75'
-                              }`}
-                              strokeWidth={isActive ? 2.1 : 1.7}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </>
-                        )}
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
+          {/* Grouped Navigation Items with V12 Smooth Sliding White Cutout */}
+          <SlidingGlassyNav
+            navGroups={navGroups}
+            navItems={navItems}
+            isExpandedView
+            currentPath={location.pathname}
+            onItemClick={() => isMobileDrawer && closeMobileDrawer()}
+          />
 
           {/* Bottom User Profile Pill */}
           <div className="pt-3 pr-3 border-t border-white/12">
-            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-2xl bg-white/10 border border-white/12">
+            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-2xl bg-white/10 border border-white/12 transition-colors hover:bg-white/14">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#991B1B] to-[#DC2626] border border-white/30 text-white text-xs font-bold flex items-center justify-center shrink-0">
                 {getInitials(user?.name)}
               </div>
@@ -518,15 +638,15 @@ export default function DashboardLayout() {
             {/* Collapse / Close Button */}
             <button
               type="button"
-              onClick={() => (isMobileDrawer ? setMobileOpen(false) : toggleExpanded())}
+              onClick={() => (isMobileDrawer ? closeMobileDrawer() : toggleExpanded())}
               title={isMobileDrawer ? 'Close Menu' : 'Collapse Sidebar'}
               aria-label={isMobileDrawer ? 'Close menu' : 'Collapse sidebar'}
-              className="w-8 h-8 rounded-full bg-[#091442] hover:bg-[#991B1B] text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+              className="w-8 h-8 rounded-full bg-[#091442] hover:bg-[#991B1B] hover:scale-105 active:scale-95 text-white flex items-center justify-center transition-all duration-200 cursor-pointer shadow-xs"
             >
               {isMobileDrawer ? (
                 <X className="w-4 h-4" strokeWidth={2} />
               ) : (
-                <ChevronLeft className="w-4 h-4" strokeWidth={2} />
+                <ChevronLeft className="w-4 h-4 transition-transform duration-200" strokeWidth={2} />
               )}
             </button>
 
@@ -538,13 +658,13 @@ export default function DashboardLayout() {
               onClick={() => setRailPanel((prev) => (prev === 'quick' ? null : 'quick'))}
               title="Quick Actions"
               aria-label="Quick Actions"
-              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
                 railPanel === 'quick'
-                  ? 'bg-[#991B1B] text-white shadow-xs'
+                  ? 'bg-[#991B1B] text-white shadow-xs rotate-45'
                   : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
               }`}
             >
-              <Plus className="w-4 h-4" strokeWidth={2} />
+              <Plus className="w-4 h-4 transition-transform duration-200" strokeWidth={2} />
             </button>
 
             {/* Notifications Quick Drawer */}
@@ -555,7 +675,7 @@ export default function DashboardLayout() {
               }
               title="Notifications"
               aria-label="Notifications"
-              className={`relative w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              className={`relative w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
                 railPanel === 'notifications'
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
@@ -572,11 +692,11 @@ export default function DashboardLayout() {
             {/* Change Password */}
             <NavLink
               to="/change-password"
-              onClick={() => isMobileDrawer && setMobileOpen(false)}
+              onClick={() => isMobileDrawer && closeMobileDrawer()}
               title="Change Password"
               aria-label="Change Password"
               className={({ isActive }) =>
-                `w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+                `w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 ${
                   isActive
                     ? 'bg-[#172033] text-white shadow-xs'
                     : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
@@ -592,7 +712,7 @@ export default function DashboardLayout() {
                 to="/"
                 title="Public Website"
                 aria-label="Public Website"
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033] transition-colors"
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033] hover:scale-105 active:scale-95 transition-all duration-200"
               >
                 <ExternalLink className="w-4 h-4" strokeWidth={1.85} />
               </Link>
@@ -604,16 +724,17 @@ export default function DashboardLayout() {
               onClick={handleLogout}
               title="Sign Out"
               aria-label="Sign Out"
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#991B1B] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.85} />
             </button>
           </div>
 
-          {/* Vertical Section Label (V12 Signature Detail) */}
-          <div className="py-2 flex items-center justify-center">
+          {/* Animated Vertical Section Label */}
+          <div className="py-2 flex items-center justify-center overflow-hidden">
             <span
-              className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#94A3B8] select-none rotate-180 whitespace-nowrap"
+              key={verticalSectionLabel}
+              className="nss-vertical-label-enter text-[9px] font-bold uppercase tracking-[0.24em] text-[#94A3B8] select-none whitespace-nowrap"
               style={{ writingMode: 'vertical-rl' }}
             >
               {verticalSectionLabel}
@@ -633,8 +754,8 @@ export default function DashboardLayout() {
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
-            onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-xl hover:bg-[#F1F5F9] shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#172033]"
+            onClick={openMobileDrawer}
+            className="p-2 rounded-xl hover:bg-[#F1F5F9] active:scale-95 shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#172033] transition-all"
             aria-label="Open menu"
           >
             <Menu className="w-4 h-4" strokeWidth={1.75} />
@@ -661,7 +782,7 @@ export default function DashboardLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-xl hover:bg-[#FEF2F2] text-[#64748B] hover:text-[#991B1B] min-w-[40px] min-h-[40px] flex items-center justify-center"
+            className="p-2 rounded-xl hover:bg-[#FEF2F2] text-[#64748B] hover:text-[#991B1B] min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors"
             aria-label="Sign out"
           >
             <LogOut className="w-4 h-4" strokeWidth={1.75} />
@@ -669,16 +790,20 @@ export default function DashboardLayout() {
         </div>
       </header>
 
-      {/* Mobile Glassy Sidebar Drawer */}
-      {mobileOpen && (
+      {/* Mobile Glassy Sidebar Drawer with Smooth Slide-In / Slide-Out */}
+      {drawerMounted && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
-            onClick={() => setMobileOpen(false)}
+            className={`fixed inset-0 bg-slate-950/55 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              drawerVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+            onClick={closeMobileDrawer}
           />
           <aside
             ref={mobileDrawerRef}
-            className="relative w-[300px] max-w-[88vw] h-full z-10 pb-[env(safe-area-inset-bottom)]"
+            className={`relative w-[300px] max-w-[88vw] h-full z-10 pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              drawerVisible ? 'translate-x-0' : '-translate-x-full'
+            }`}
           >
             {renderGlassySidebarBody({ isMobileDrawer: true })}
           </aside>
@@ -700,7 +825,7 @@ export default function DashboardLayout() {
 
             {/* Floating Quick Actions Popover beside Sidebar Rail */}
             {railPanel === 'quick' && (
-              <div className="absolute left-full top-12 ml-3 w-72 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] p-3.5 z-50 nss-modal-enter">
+              <div className="absolute left-full top-12 ml-3 w-72 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] p-3.5 z-50 nss-popover-enter">
                 <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     Quick Actions
@@ -721,7 +846,7 @@ export default function DashboardLayout() {
                         key={qa.to + qa.label}
                         to={qa.to}
                         onClick={() => setRailPanel(null)}
-                        className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F8FAFC] border border-transparent hover:border-[#E2E8F0] transition-colors group"
+                        className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F8FAFC] border border-transparent hover:border-[#E2E8F0] transition-all duration-150 hover:translate-x-0.5 group"
                       >
                         <div className="w-8 h-8 rounded-xl bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0 group-hover:bg-[#991B1B] group-hover:text-white transition-colors">
                           <QIcon className="w-4 h-4" strokeWidth={1.75} />
@@ -739,7 +864,7 @@ export default function DashboardLayout() {
 
             {/* Floating Notifications Popover beside Sidebar Rail */}
             {railPanel === 'notifications' && (
-              <div className="absolute left-full top-20 ml-3 w-80 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] overflow-hidden z-50 nss-modal-enter">
+              <div className="absolute left-full top-20 ml-3 w-80 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E2E8F0] shadow-[0_20px_50px_-10px_rgba(15,23,42,0.2)] overflow-hidden z-50 nss-popover-enter">
                 <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
                   <div>
                     <div className="text-xs font-bold text-[#172033]">Notifications</div>
@@ -799,7 +924,7 @@ export default function DashboardLayout() {
           </div>
         </aside>
 
-        {/* Main Content Canvas */}
+        {/* Main Content Canvas with Route Section Transition */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:py-5 lg:pr-7 lg:pl-4 pb-24 lg:pb-8 space-y-5">
           {/* Desktop Slim Context & Utility Strip */}
           <div className="hidden lg:flex items-center justify-between gap-4 bg-white/85 backdrop-blur-md rounded-2xl border border-[#E2E8F0] px-4 py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
@@ -834,7 +959,9 @@ export default function DashboardLayout() {
 
           <PwaInstallBanner />
           <PushEnableBanner />
-          <Outlet />
+          <div key={location.pathname} className="nss-page-enter space-y-5">
+            <Outlet />
+          </div>
         </main>
       </div>
 
@@ -851,20 +978,29 @@ export default function DashboardLayout() {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-colors ${
+                  `flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-all duration-150 active:scale-95 ${
                     isActive ? 'text-[#991B1B]' : 'text-[#64748B] hover:text-[#172033]'
                   }`
                 }
               >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span className="truncate max-w-full">{item.shortLabel}</span>
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                        isActive ? '-translate-y-0.5 scale-110' : ''
+                      }`}
+                      strokeWidth={isActive ? 2.1 : 1.75}
+                    />
+                    <span className="truncate max-w-full">{item.shortLabel}</span>
+                  </>
+                )}
               </NavLink>
             );
           })}
           <button
             type="button"
-            onClick={() => setMobileOpen(true)}
-            className="flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#64748B] hover:text-[#172033] cursor-pointer"
+            onClick={openMobileDrawer}
+            className="flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#64748B] hover:text-[#172033] active:scale-95 cursor-pointer transition-all"
           >
             <Menu className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>More</span>
