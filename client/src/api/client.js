@@ -11,6 +11,15 @@ const api = axios.create({
 let csrfTokenCache = null;
 let csrfPromise = null;
 
+function setHeaderValue(headers, name, value) {
+  if (!headers) return;
+  if (typeof headers.set === 'function') {
+    headers.set(name, value);
+  } else {
+    headers[name] = value;
+  }
+}
+
 export async function fetchCsrfToken(forceRefresh = false) {
   if (csrfTokenCache && !forceRefresh) {
     return csrfTokenCache;
@@ -19,7 +28,10 @@ export async function fetchCsrfToken(forceRefresh = false) {
     return csrfPromise;
   }
   csrfPromise = axios
-    .get('/api/csrf-token', { withCredentials: true })
+    .get('/api/csrf-token', {
+      withCredentials: true,
+      headers: { 'Cache-Control': 'no-cache' }
+    })
     .then((res) => {
       csrfTokenCache = res.data?.csrfToken || null;
       return csrfTokenCache;
@@ -75,13 +87,13 @@ api.interceptors.request.use(async (config) => {
   const method = (config.method || 'get').toLowerCase();
   if (config.background && method === 'get') {
     config.headers = config.headers || {};
-    config.headers['X-Background-Sync'] = '1';
+    setHeaderValue(config.headers, 'X-Background-Sync', '1');
   }
   if (MUTATING_METHODS.has(method)) {
     const token = await fetchCsrfToken();
     if (token) {
       config.headers = config.headers || {};
-      config.headers['X-CSRF-Token'] = token;
+      setHeaderValue(config.headers, 'X-CSRF-Token', token);
     }
   }
   return config;
@@ -105,9 +117,11 @@ api.interceptors.response.use(
       String(error.response?.data?.error || '').toLowerCase().includes('csrf')
     ) {
       originalRequest._csrfRetried = true;
+      clearCsrfTokenCache();
       const freshToken = await fetchCsrfToken(true);
       if (freshToken) {
-        originalRequest.headers['X-CSRF-Token'] = freshToken;
+        originalRequest.headers = originalRequest.headers || {};
+        setHeaderValue(originalRequest.headers, 'X-CSRF-Token', freshToken);
         return api(originalRequest);
       }
     }
@@ -122,6 +136,7 @@ api.interceptors.response.use(
       !reqUrl.includes('/auth/me') &&
       (status === 401 || (status === 403 && msg.includes('inactive')))
     ) {
+      clearCsrfTokenCache();
       window.dispatchEvent(new CustomEvent('auth:invalidated'));
     }
 

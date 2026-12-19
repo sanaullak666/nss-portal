@@ -1,12 +1,13 @@
 const crypto = require('crypto');
 const { doubleCsrf } = require('csrf-csrf');
 
-const isSecureCookie = process.env.COOKIE_SECURE === 'true';
+const isSecureCookie = process.env.COOKIE_SECURE === 'true' || process.env.VERCEL === '1';
+const csrfCookieName = isSecureCookie ? '__Host-nss.x-csrf-token' : 'nss.x-csrf-token';
 
 const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
   getSecret: () => process.env.SESSION_SECRET,
   getSessionIdentifier: (req) => req.cookies?.nss_csrf_sid || 'anonymous',
-  cookieName: isSecureCookie ? '__Host-nss.x-csrf-token' : 'nss.x-csrf-token',
+  cookieName: csrfCookieName,
   cookieOptions: {
     httpOnly: true,
     sameSite: 'lax',
@@ -33,7 +34,14 @@ function issueCsrfToken(req, res) {
     });
     req.cookies.nss_csrf_sid = sid;
   }
-  return generateCsrfToken(req, res, { overwrite: true });
+
+  // Clear legacy non-prefixed cookie when operating under __Host- secure cookies
+  if (isSecureCookie && req.cookies['nss.x-csrf-token']) {
+    res.clearCookie('nss.x-csrf-token', { path: '/' });
+  }
+
+  // Reuse an already-valid CSRF token for this browser session so open tabs/PWA don't invalidate each other
+  return generateCsrfToken(req, res, { overwrite: false });
 }
 
 module.exports = {

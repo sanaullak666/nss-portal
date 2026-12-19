@@ -98,6 +98,17 @@ async function runTests() {
     const { csrfToken } = JSON.parse(csrfRes.text);
     cookieJar = (csrfRes.headers['set-cookie'] || []).map((c) => c.split(';')[0]).join('; ');
 
+    // Multi-tab check: a second /api/csrf-token call with the same cookie jar must reuse the valid token
+    const csrfRes2 = await requestApp(server, 'GET', '/api/csrf-token', {
+      headers: { Cookie: cookieJar }
+    });
+    assert.strictEqual(csrfRes2.status, 200);
+    assert.strictEqual(
+      JSON.parse(csrfRes2.text).csrfToken,
+      csrfToken,
+      'Second /api/csrf-token request must preserve existing valid token instead of invalidating open tabs'
+    );
+
     const loginOk = await requestApp(server, 'POST', '/api/auth/login', {
       body: { identifier: tempUsers[0].email, password: 'TestPass@123' },
       headers: { 'X-CSRF-Token': csrfToken, Cookie: cookieJar }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, CheckCircle2, Loader2, Lock, Search, UserCheck } from 'lucide-react';
-import api from '../api/client';
+import api, { fetchCsrfToken } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
@@ -59,6 +59,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     let active = true;
+    fetchCsrfToken().catch(() => {});
     api
       .get('/constants')
       .then((res) => {
@@ -247,9 +248,7 @@ export default function RegisterPage() {
         fd.append('certificate', certificateFile);
       }
 
-      const res = await api.post('/register', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const res = await api.post('/register', fd);
 
       if (res.data?.success && res.data?.registrationId) {
         setConfirmSubmitOpen(false);
@@ -268,9 +267,14 @@ export default function RegisterPage() {
         setErrors(data.errors);
         toast.error(data.errors[0]?.msg || 'Please review highlighted validation errors.', 'Unable to Submit');
       } else {
-        const msg = data?.error || 'An error occurred while submitting your registration.';
+        const rawMsg = data?.error || 'An error occurred while submitting your registration.';
+        const isCsrfCookieIssue =
+          err.response?.status === 403 && String(rawMsg).toLowerCase().includes('csrf');
+        const msg = isCsrfCookieIssue
+          ? 'Security session cookie could not be verified. Please ensure cookies are enabled (or open this link in Chrome/Safari instead of an in-app browser), refresh the page, and submit again.'
+          : rawMsg;
         setGeneralError(msg);
-        toast.error(msg, 'Submission Failed');
+        toast.error(msg, isCsrfCookieIssue ? 'Cookie / Security Check Failed' : 'Submission Failed');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
