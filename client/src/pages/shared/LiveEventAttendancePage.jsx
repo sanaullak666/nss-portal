@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
@@ -21,7 +21,6 @@ import TableSkeleton from '../../components/ui/TableSkeleton';
 export default function LiveEventAttendancePage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const toast = useToast();
   const rolePrefix = user?.role === 'admin' ? '/admin' : '/coordinator';
 
   const [event, setEvent] = useState(null);
@@ -120,13 +119,13 @@ export default function LiveEventAttendancePage() {
       await api.patch(`/events/${id}/status`, { status: nextStatus });
       const msg = `Event status changed to ${nextStatus.toUpperCase()}.`;
       setNotice(msg);
-      toast.success(msg, 'Session Updated');
+      notify.success(msg);
       setConfirmEndOpen(false);
       await loadToken();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update event status.';
       setError(msg);
-      toast.error(msg, 'Status Failed');
+      notify.error(msg);
     } finally {
       setStatusBusy(false);
     }
@@ -139,12 +138,12 @@ export default function LiveEventAttendancePage() {
       await api.post(`/events/${id}/attendance/manual`, { volunteerId, verifyNow: true });
       const msg = 'Attendance marked and verified.';
       setNotice(msg);
-      toast.success(msg, 'Attendance Verified');
+      notify.success(msg);
       await loadAttendance();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to mark attendance.';
       setError(msg);
-      toast.error(msg, 'Action Failed');
+      notify.error(msg);
     }
   };
 
@@ -155,12 +154,12 @@ export default function LiveEventAttendancePage() {
       await api.patch(`/events/${id}/attendance/${attendanceId}/verify`, { verified });
       const msg = verified ? 'Attendance verified.' : 'Attendance verification removed.';
       setNotice(msg);
-      toast.info(msg, verified ? 'Attendance Verified' : 'Verification Removed');
+      notify.info(msg);
       await loadAttendance();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update verification.';
       setError(msg);
-      toast.error(msg, 'Update Failed');
+      notify.error(msg);
     }
   };
 

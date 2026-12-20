@@ -1,9 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { PwaProvider } from './context/PwaContext';
-import { ToastProvider } from './context/ToastContext';
 import { PwaIosInstallModal } from './components/pwa/PwaInstallControl';
+import { useIsMobile } from './components/ui/OverlayPortal';
 import { GuestOnlyRoute, ProtectedRoute } from './routes/ProtectedRoute';
 import PublicLayout from './layouts/PublicLayout';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -36,13 +37,25 @@ import AttendanceReportPage from './pages/shared/AttendanceReportPage';
 import VolunteerProfilePage from './pages/volunteer/VolunteerProfilePage';
 
 export default function App() {
+  const isMobile = useIsMobile();
+
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <PwaProvider>
-            <NotificationProvider>
-              <PwaIosInstallModal />
+    <AuthProvider>
+      <BrowserRouter>
+        <PwaProvider>
+          <NotificationProvider>
+            <Toaster
+              position={isMobile ? 'bottom-center' : 'bottom-right'}
+              closeButton={false}
+              visibleToasts={3}
+              expand={false}
+              gap={8}
+              toastOptions={{
+                duration: 3000,
+                className: 'nss-sonner-toast'
+              }}
+            />
+            <PwaIosInstallModal />
             <Routes>
               {/* Public Website & Unified Portal Login */}
               <Route element={<PublicLayout />}>
@@ -123,6 +136,5 @@ export default function App() {
           </PwaProvider>
         </BrowserRouter>
       </AuthProvider>
-    </ToastProvider>
   );
 }

@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
-import { useToast } from '../context/ToastContext';
+import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
 import AnimatedOtpInput from '../components/ui/AnimatedOtpInput';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ForgotPasswordPage() {
-  const toast = useToast();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -24,15 +23,13 @@ export default function ForgotPasswordPage() {
     setSuccess('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/forgot-password', { email: email.trim() });
-      const msg = res.data?.message || 'OTP sent to your email.';
-      setSuccess(msg);
-      toast.info(msg, 'Reset Code Sent');
+      await api.post('/auth/forgot-password', { email: email.trim() });
+      notify.info(`Code sent to ${email.trim()}`, { id: 'reset-otp-sent' });
       setStep(2);
     } catch (err) {
-      const msg = err.response?.data?.error || 'Failed to send OTP.';
+      const msg = err.response?.data?.error || 'Something went wrong. Try again.';
       setError(msg);
-      toast.error(msg, 'Request Failed');
+      notify.error(msg, { id: 'reset-otp-err' });
     } finally {
       setLoading(false);
     }
@@ -44,20 +41,18 @@ export default function ForgotPasswordPage() {
     setSuccess('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/reset-password', {
+      await api.post('/auth/reset-password', {
         email: email.trim(),
         otp_code: otpCode.trim(),
         new_password: newPassword,
         confirm_password: confirmPassword
       });
-      const msg = res.data?.message || 'Password reset successfully!';
-      setSuccess(msg);
-      toast.success(msg, 'Password Updated');
+      notify.success('Password updated', { id: 'pw-reset-ok' });
       setStep(3);
     } catch (err) {
-      const msg = err.response?.data?.error || 'Failed to reset password.';
+      const msg = err.response?.data?.error || "That code didn't work";
       setError(msg);
-      toast.error(msg, 'Reset Failed');
+      notify.error(msg, { id: 'pw-reset-err' });
     } finally {
       setLoading(false);
     }

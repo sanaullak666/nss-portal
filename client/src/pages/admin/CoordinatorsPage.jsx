@@ -9,7 +9,7 @@ import {
   X
 } from 'lucide-react';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
@@ -27,7 +27,6 @@ import TableSkeleton from '../../components/ui/TableSkeleton';
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
 export default function CoordinatorsPage() {
-  const toast = useToast();
   const [coordinators, setCoordinators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
@@ -79,18 +78,18 @@ export default function CoordinatorsPage() {
       if (data.emailSent) {
         const msg = `Unit Leader created for ${form.unit_number} and temporary password emailed.`;
         setNotice(msg);
-        toast.success(msg, 'Unit Leader Created');
+        notify.success(msg);
       } else {
         const msg = `Unit Leader created, but email failed (${data.emailError}). Temporary password: ${data.temporaryPassword}`;
         setNotice(msg);
-        toast.warning(msg, 'Email Delivery Failed');
+        notify.warning(msg);
       }
       setForm({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
       await loadCoordinators();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to create coordinator.';
       setError(msg);
-      toast.error(msg, 'Creation Failed');
+      notify.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -105,13 +104,13 @@ export default function CoordinatorsPage() {
       await api.patch(`/admin/coordinators/${coord.id}/status`, { status: nextStatus });
       const msg = `${coord.name} marked as ${nextStatus}.`;
       setNotice(msg);
-      toast.success(msg, 'Status Updated');
+      notify.success(msg);
       setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update status.';
       setError(msg);
-      toast.error(msg, 'Update Failed');
+      notify.error(msg);
     } finally {
       setConfirmLoading(false);
     }
@@ -146,18 +145,18 @@ export default function CoordinatorsPage() {
       if (res.data.emailSent) {
         const msg = `Password reset and emailed to ${coord.email}.`;
         setNotice(msg);
-        toast.success(msg, 'Password Reset');
+        notify.success(msg);
       } else {
         const msg = `Password reset, but email failed (${res.data.emailError}). Temporary password: ${res.data.temporaryPassword}`;
         setNotice(msg);
-        toast.warning(msg, 'Reset Complete (Email Failed)');
+        notify.warning(msg);
       }
       setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to reset password.';
       setError(msg);
-      toast.error(msg, 'Reset Failed');
+      notify.error(msg);
     } finally {
       setConfirmLoading(false);
     }
@@ -205,13 +204,13 @@ export default function CoordinatorsPage() {
       await api.put(`/admin/coordinators/${editingCoord.id}`, editForm);
       const msg = `Unit Leader "${editForm.name}" updated successfully.`;
       setNotice(msg);
-      toast.success(msg, 'Changes Saved');
+      notify.success(msg);
       setEditingCoord(null);
       await loadCoordinators();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update coordinator.';
       setModalError(msg);
-      toast.error(msg, 'Save Failed');
+      notify.error(msg);
     } finally {
       setSavingEdit(false);
     }
@@ -225,13 +224,13 @@ export default function CoordinatorsPage() {
       await api.delete(`/admin/coordinators/${coord.id}`);
       const msg = `Deleted Unit Leader "${coord.name}".`;
       setNotice(msg);
-      toast.success(msg, 'Unit Leader Deleted');
+      notify.success(msg);
       setConfirmState(null);
       await loadCoordinators();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to delete coordinator.';
       setError(msg);
-      toast.error(msg, 'Delete Failed');
+      notify.error(msg);
     } finally {
       setConfirmLoading(false);
     }

@@ -10,7 +10,7 @@ import {
   X
 } from 'lucide-react';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
@@ -27,7 +27,6 @@ const APP_STATUS_STYLES = {
 };
 
 export default function VolunteerOdPage() {
-  const toast = useToast();
   const [eligibleOpenWindows, setEligibleOpenWindows] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -71,14 +70,11 @@ export default function VolunteerOdPage() {
       const res = await api.post(`/od/volunteer/windows/${applyTarget.window_id}/apply`, {
         reason
       });
-      toast.success(
-        res.data?.message || 'OD application submitted successfully.',
-        'OD Application Submitted'
-      );
+      notify.success(res.data?.message || 'OD application submitted successfully.');
       setApplyTarget(null);
       await loadData();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Unable to submit OD application.', 'Apply Failed');
+      notify.error(err.response?.data?.error || 'Unable to submit OD application.');
     } finally {
       setSubmitting(false);
     }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
+import notify from '../lib/toast';
 import { NSS_PU_APP } from '../utils/pwa';
 import { PwaInstallBanner } from '../components/pwa/PwaInstallControl';
 import AlertBanner from '../components/ui/AlertBanner';
@@ -11,7 +11,6 @@ import FloatingInput from '../components/ui/FloatingInput';
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp } = useAuth();
-  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,24 +32,20 @@ export default function LoginPage() {
   const [emailHint, setEmailHint] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setInfo('');
     setLoading(true);
     try {
       const data = await login(identifier.trim(), password);
       if (data.otpRequired) {
         setOtpStep(true);
         setEmailHint(data.emailHint || '');
-        const msg = data.message || 'Enter the 6-digit OTP sent to your registered email.';
-        setInfo(msg);
-        toast.info(msg, 'OTP Verification Sent');
+        notify.info(`Code sent to ${data.emailHint || 'your email'}`, { id: 'otp-sent' });
       } else if (data.user) {
-        toast.success(`Signed in to ${NSS_PU_APP.appName}.`, 'Welcome Back');
+        notify.success('Welcome back', { id: 'login-ok' });
         if (data.user.mustChangePassword) {
           navigate('/change-password', { replace: true });
         } else {
@@ -58,9 +53,9 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
-      const msg = err.response?.data?.error || 'Login failed. Please verify your credentials.';
+      const msg = err.response?.data?.error || 'Invalid credentials';
       setError(msg);
-      toast.error(msg, 'Sign-In Failed');
+      notify.error(msg, { id: 'login-err' });
     } finally {
       setLoading(false);
     }
@@ -69,12 +64,11 @@ export default function LoginPage() {
   const handleOtpSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setInfo('');
     setLoading(true);
     try {
       const data = await verifyOtp(otpCode.trim());
       if (data.user) {
-        toast.success(`Verification complete. Redirecting to ${NSS_PU_APP.appName}.`, 'Signed In');
+        notify.success('Welcome back', { id: 'login-ok' });
         if (data.user.mustChangePassword) {
           navigate('/change-password', { replace: true });
         } else {
@@ -82,9 +76,10 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
-      const msg = err.response?.data?.error || 'Invalid or expired OTP.';
+      const raw = err.response?.data?.error || '';
+      const msg = raw.toLowerCase().includes('invalid') ? "That code didn't work" : raw || 'Verification failed';
       setError(msg);
-      toast.error(msg, 'OTP Verification Failed');
+      notify.error(msg, { id: 'otp-err' });
     } finally {
       setLoading(false);
     }
@@ -92,17 +87,14 @@ export default function LoginPage() {
 
   const handleResendOtp = async () => {
     setError('');
-    setInfo('');
     setLoading(true);
     try {
-      const data = await resendOtp();
-      const msg = data.message || 'A new OTP has been sent to your email.';
-      setInfo(msg);
-      toast.info(msg, 'OTP Resent');
+      await resendOtp();
+      notify.info(`Code sent to ${emailHint || 'your email'}`, { id: 'otp-sent' });
     } catch (err) {
-      const msg = err.response?.data?.error || 'Unable to resend OTP.';
+      const msg = err.response?.data?.error || 'Could not resend code';
       setError(msg);
-      toast.error(msg, 'OTP Resend Failed');
+      notify.error(msg, { id: 'otp-resend-err' });
     } finally {
       setLoading(false);
     }
@@ -151,7 +143,6 @@ export default function LoginPage() {
           </div>
 
           {error && <div className="mb-4"><AlertBanner type="error">{error}</AlertBanner></div>}
-          {info && <div className="mb-4"><AlertBanner type="success">{info}</AlertBanner></div>}
 
           {!otpStep ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
@@ -237,7 +228,6 @@ export default function LoginPage() {
                     setOtpStep(false);
                     setOtpCode('');
                     setError('');
-                    setInfo('');
                   }}
                   className="text-[#475569] hover:text-[#172033] cursor-pointer"
                 >

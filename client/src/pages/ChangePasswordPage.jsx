@@ -3,13 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Lock, LogOut } from 'lucide-react';
 import api from '../api/client';
 import { getHomePathForRole, getLoginPathForRole, useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
+import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ChangePasswordPage() {
   const { user, setUser, logout } = useAuth();
-  const toast = useToast();
   const navigate = useNavigate();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -34,7 +33,7 @@ export default function ChangePasswordPage() {
         setUser(res.data.user);
       }
       setSuccess('Password updated successfully! Redirecting to your dashboard...');
-      toast.success('Your account password has been updated.', 'Password Changed');
+      notify.success('Your account password updated');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -44,7 +43,7 @@ export default function ChangePasswordPage() {
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update password.';
       setError(msg);
-      toast.error(msg, 'Update Failed');
+      notify.error(msg);
     } finally {
       setLoading(false);
     }

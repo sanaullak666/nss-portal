@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Download, ExternalLink, Loader2 } from 'lucide-react';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import PageHero from '../../components/ui/PageHero';
@@ -10,7 +10,6 @@ import EmptyState from '../../components/ui/EmptyState';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function VolunteerCertificatesPage() {
-  const toast = useToast();
   const [data, setData] = useState({
     attendancePercentage: 0,
     attendedEvents: 0,
@@ -55,12 +54,12 @@ export default function VolunteerCertificatesPage() {
       await api.post(`/certificates/claim/event/${eventId}`);
       const msg = 'Event certificate issued! You can now download it.';
       setNotice(msg);
-      toast.success(msg, 'Certificate Issued');
+      notify.success(msg);
       await loadCerts();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to generate event certificate.';
       setError(msg);
-      toast.error(msg, 'Generation Failed');
+      notify.error(msg);
     } finally {
       setClaimingEventId(null);
     }
@@ -74,12 +73,12 @@ export default function VolunteerCertificatesPage() {
       await api.post('/certificates/claim/completion');
       const msg = 'NSS Completion Certificate issued!';
       setNotice(msg);
-      toast.success(msg, 'Completion Certificate Issued');
+      notify.success(msg);
       await loadCerts();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to generate completion certificate.';
       setError(msg);
-      toast.error(msg, 'Generation Failed');
+      notify.error(msg);
     } finally {
       setClaimingCompletion(false);
     }

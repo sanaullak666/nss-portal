@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
@@ -60,7 +60,6 @@ const EMPTY_FORM = {
 
 export default function EventsManagePage() {
   const { user } = useAuth();
-  const toast = useToast();
   const isAdmin = user?.role === 'admin';
   const rolePrefix = isAdmin ? '/admin' : '/coordinator';
 
@@ -154,18 +153,18 @@ export default function EventsManagePage() {
       if (editingId) {
         await api.put(`/events/${editingId}`, payload);
         setNotice('Event updated successfully.');
-        toast.success('Event details updated.', 'Event Updated');
+        notify.success('Event details updated');
       } else {
         await api.post('/events', payload);
         setNotice('Event created successfully.');
-        toast.success('New NSS event created.', 'Event Created');
+        notify.success('New NSS event created');
       }
       setShowModal(false);
       await loadEvents();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to save event.';
       setError(msg);
-      toast.error(msg, 'Save Failed');
+      notify.error(msg);
     }
   };
 
@@ -176,12 +175,12 @@ export default function EventsManagePage() {
       await api.patch(`/events/${ev.id}/status`, { status: newStatus });
       const msg = `Event "${ev.title}" marked as ${newStatus}.`;
       setNotice(msg);
-      toast.success(msg, 'Event Status Updated');
+      notify.success(msg);
       await loadEvents({ silent: true });
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update event status.';
       setError(msg);
-      toast.error(msg, 'Status Update Failed');
+      notify.error(msg);
     }
   };
 
@@ -194,13 +193,13 @@ export default function EventsManagePage() {
       await api.delete(`/events/${deleteTarget.id}`);
       const msg = `Deleted event "${deleteTarget.title}".`;
       setNotice(msg);
-      toast.success(msg, 'Event Deleted');
+      notify.success(msg);
       setDeleteTarget(null);
       await loadEvents();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to delete event.';
       setError(msg);
-      toast.error(msg, 'Delete Failed');
+      notify.error(msg);
     } finally {
       setDeleting(false);
     }

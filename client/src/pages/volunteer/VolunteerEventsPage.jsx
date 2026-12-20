@@ -11,7 +11,7 @@ import {
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
@@ -29,7 +29,6 @@ const FILTER_TABS = [
 ];
 
 export default function VolunteerEventsPage() {
-  const toast = useToast();
   const [events, setEvents] = useState([]);
   const [recommendedIds, setRecommendedIds] = useState(new Map());
   const [loading, setLoading] = useState(true);
@@ -92,12 +91,12 @@ export default function VolunteerEventsPage() {
       const res = await api.post(`/volunteer/events/${ev.id}/signup`);
       const msg = res.data?.message || 'Signed up successfully.';
       setNotice(msg);
-      toast.success(msg, 'Event Sign-Up Submitted');
+      notify.success(msg);
       await loadEvents();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to sign up.';
       setError(msg);
-      toast.error(msg, 'Sign-Up Failed');
+      notify.error(msg);
     } finally {
       setSigningUpId(null);
     }
@@ -112,13 +111,13 @@ export default function VolunteerEventsPage() {
       await api.delete(`/volunteer/events/${cancelTarget.id}/signup`);
       const msg = `Cancelled sign-up for "${cancelTarget.title}".`;
       setNotice(msg);
-      toast.info(msg, 'Sign-Up Cancelled');
+      notify.info(msg);
       setCancelTarget(null);
       await loadEvents();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to cancel sign-up.';
       setError(msg);
-      toast.error(msg, 'Cancellation Failed');
+      notify.error(msg);
     } finally {
       setCancelling(false);
     }

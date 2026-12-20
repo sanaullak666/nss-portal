@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import FloatingInput from '../ui/FloatingInput';
 import GlassModal from '../ui/GlassModal';
 import ModernDatePicker from '../ui/ModernDatePicker';
@@ -39,7 +39,6 @@ function toYMD(year, monthIdx, day) {
 
 export function CalendarHeaderButton() {
   const { user } = useAuth();
-  const toast = useToast();
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
@@ -75,7 +74,7 @@ export function CalendarHeaderButton() {
       setEvents(res.data?.events || []);
       setHolidays(res.data?.holidays || []);
     } catch {
-      toast.error('Failed to load NSS calendar.', 'Calendar');
+      notify.error('Failed to load NSS calendar');
     } finally {
       setLoading(false);
     }
@@ -140,16 +139,16 @@ export function CalendarHeaderButton() {
 
   const addSeparateDate = () => {
     if (!holidayDate) {
-      toast.warning('Please pick a date first.', 'Calendar');
+      notify.warning('Please pick a date first');
       return;
     }
     if (!title.trim()) {
-      toast.warning('Please enter a title for this date before adding.', 'Calendar');
+      notify.warning('Please enter a title for this date before adding');
       return;
     }
     setSeparateItems((prev) => {
       if (prev.some((x) => x.holiday_date === holidayDate)) {
-        toast.info(`${holidayDate} is already in the list.`, 'Calendar');
+        notify.info(`${holidayDate} is already in the list.`);
         return prev;
       }
       return [
@@ -174,15 +173,15 @@ export function CalendarHeaderButton() {
     e.preventDefault();
     if (dateMode === 'separate') {
       if (separateItems.length === 0) {
-        toast.warning('Please add at least one date to the list.', 'Calendar');
+        notify.warning('Please add at least one date to the list');
         return;
       }
       if (separateItems.some((item) => !item.title.trim())) {
-        toast.warning('Please enter a title for each added date.', 'Calendar');
+        notify.warning('Please enter a title for each added date');
         return;
       }
     } else if (!title.trim() || !holidayDate || (dateMode === 'range' && !endDate)) {
-      toast.warning('Please enter a title and valid date(s).', 'Calendar');
+      notify.warning('Please enter a title and valid date(s)');
       return;
     }
 
@@ -229,7 +228,7 @@ export function CalendarHeaderButton() {
         };
       }
 
-      toast.success('Dates saved to calendar. Click Confirm & Notify when ready to send alerts.', 'Saved to Calendar');
+      notify.success('Dates saved to calendar. Click Confirm & Notify when ready to send alerts');
       setPendingNotify(notifySummary);
       setTitle('');
       setDescription('');
@@ -238,7 +237,7 @@ export function CalendarHeaderButton() {
       setSelectedDate(dateMode === 'separate' ? separateItems[0].holiday_date : holidayDate);
       await loadCalendar();
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Failed to add calendar entry.', 'Error');
+      notify.error(err?.response?.data?.error || 'Failed to add calendar entry.');
     } finally {
       setSaving(false);
     }
@@ -249,10 +248,10 @@ export function CalendarHeaderButton() {
     setNotifying(true);
     try {
       await api.post('/calendar/holidays/notify', pendingNotify);
-      toast.success('Notifications sent to In-App, Web Push & Telegram!', 'Alerts Sent');
+      notify.success('Notifications sent to In-App, Web Push & Telegram');
       setPendingNotify(null);
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Failed to send notification.', 'Error');
+      notify.error(err?.response?.data?.error || 'Failed to send notification.');
     } finally {
       setNotifying(false);
     }
@@ -261,10 +260,10 @@ export function CalendarHeaderButton() {
   const handleDeleteHoliday = async (id) => {
     try {
       await api.delete(`/calendar/holidays/${id}`);
-      toast.info('Calendar entry removed.', 'Deleted');
+      notify.info('Calendar entry removed');
       await loadCalendar();
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Failed to delete entry.', 'Error');
+      notify.error(err?.response?.data?.error || 'Failed to delete entry.');
     }
   };
 

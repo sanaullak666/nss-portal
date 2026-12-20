@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationContext';
 import { usePwa } from '../../context/PwaContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import GlassModal from '../ui/GlassModal';
 import GlassPopover from '../ui/GlassPopover';
 import GlassBottomSheet from '../ui/GlassBottomSheet';
@@ -64,7 +64,6 @@ export function PushEnableBanner() {
     dismissBanner
   } = useNotifications();
   const { isIos, isStandalone, setIosGuideOpen } = usePwa();
-  const toast = useToast();
 
   // iOS Safari browser tab (not installed to Home Screen yet): show install-to-enable guidance banner
   if (isIos && !isStandalone && !pushSupported && !bannerSuppressed) {
@@ -141,12 +140,9 @@ export function PushEnableBanner() {
   const handleEnable = async () => {
     const res = await enablePushNotifications();
     if (res.ok) {
-      toast.success(
-        'Push alerts enabled for events, attendance, OD updates, certificates & notices.',
-        'Notifications Enabled'
-      );
+      notify.success('Push alerts enabled for events, attendance, OD updates, certificates & notices');
     } else if (res.error) {
-      toast.warning(res.error, 'Notification Setup');
+      notify.warning(res.error);
     }
   };
 
@@ -201,17 +197,13 @@ export function PushEnablePromptModal() {
     dismissPromptModal
   } = useNotifications();
   const { isIos, isStandalone } = usePwa();
-  const toast = useToast();
 
   const handleEnable = async () => {
     const res = await enablePushNotifications();
     if (res.ok) {
-      toast.success(
-        'Push alerts enabled for live QR attendance, OD windows, event openings & notices.',
-        'Notifications Enabled'
-      );
+      notify.success('Push alerts enabled for live QR attendance, OD windows, event openings & notices');
     } else if (res.error) {
-      toast.warning(res.error, 'Notification Setup');
+      notify.warning(res.error);
       dismissPromptModal();
     }
   };
@@ -219,12 +211,9 @@ export function PushEnablePromptModal() {
   const handleTelegramConnect = async () => {
     const res = await connectTelegram();
     if (res.ok) {
-      toast.info(
-        `Tap Start in @${res.botUsername || 'PU_NSS_Bot'} inside Telegram to complete linking.`,
-        'Opening Telegram'
-      );
+      notify.info(`Tap Start in @${res.botUsername || 'PU_NSS_Bot'} inside Telegram to complete linking.`);
     } else if (res.error) {
-      toast.warning(res.error, 'Telegram Setup');
+      notify.warning(res.error);
     }
   };
 
@@ -327,7 +316,6 @@ export function NotificationBell({ variant = 'light' }) {
     markAllAsRead
   } = useNotifications();
   const { isIos, isStandalone } = usePwa();
-  const toast = useToast();
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
@@ -339,27 +327,24 @@ export function NotificationBell({ variant = 'light' }) {
   const handleEnable = async () => {
     const res = await enablePushNotifications();
     if (res.ok) {
-      toast.success('Device subscribed to NSS PU push alerts!', 'Notifications On');
+      notify.success('Device subscribed to NSS PU push alerts');
     } else {
-      toast.warning(res.error || 'Could not enable push notifications.', 'Notifications');
+      notify.warning(res.error || 'Could not enable push notifications.');
     }
   };
 
   const handleDisable = async () => {
     await disablePushNotifications();
-    toast.info('Push alerts turned off for this device.', 'Notifications Off');
+    notify.info('Push alerts turned off for this device');
   };
 
   const handleConnectTelegram = async () => {
     const res = await connectTelegram();
     if (res.ok) {
       setTgFallbackUrl(res.deepLink);
-      toast.info(
-        `Telegram opened! Tap Start in @${res.botUsername || 'PU_NSS_Bot'} to finish linking.`,
-        'Connect Telegram'
-      );
+      notify.info(`Telegram opened! Tap Start in @${res.botUsername || 'PU_NSS_Bot'} to finish linking.`);
     } else {
-      toast.warning(res.error || 'Could not open Telegram link.', 'Telegram');
+      notify.warning(res.error || 'Could not open Telegram link.');
     }
   };
 
@@ -367,9 +352,9 @@ export function NotificationBell({ variant = 'light' }) {
     const res = await disconnectTelegram();
     if (res.ok) {
       setTgFallbackUrl('');
-      toast.info('Telegram notifications disconnected for your account.', 'Telegram Unlinked');
+      notify.info('Telegram notifications disconnected for your account');
     } else if (res.error) {
-      toast.error(res.error, 'Error');
+      notify.error(res.error);
     }
   };
 
@@ -377,9 +362,9 @@ export function NotificationBell({ variant = 'light' }) {
     setTesting(true);
     try {
       const res = await sendTestPush();
-      toast.success(res?.message || 'Test notification sent!', 'Test Sent');
+      notify.success(res?.message || 'Test notification sent!');
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Failed to send test push.', 'Test Failed');
+      notify.error(err?.response?.data?.error || 'Failed to send test push.');
     } finally {
       setTesting(false);
     }

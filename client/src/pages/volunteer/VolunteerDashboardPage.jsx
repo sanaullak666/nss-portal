@@ -28,7 +28,7 @@ import {
   YAxis
 } from 'recharts';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import { CircularGauge, getAttendanceTone } from '../../components/AttendanceReportSection';
 import {
@@ -42,7 +42,6 @@ import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
 
 export default function VolunteerDashboardPage() {
-  const toast = useToast();
   const [data, setData] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -125,13 +124,10 @@ export default function VolunteerDashboardPage() {
     setApplyingWindowId(winId);
     try {
       const res = await api.post(`/od/volunteer/windows/${winId}/apply`, {});
-      toast.success(
-        res.data?.message || 'OD application submitted successfully.',
-        'OD Application Submitted'
-      );
+      notify.success(res.data?.message || 'OD application submitted successfully.');
       await loadDashboard({ silent: true });
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Unable to submit OD application.', 'Apply Failed');
+      notify.error(err.response?.data?.error || 'Unable to submit OD application.');
     } finally {
       setApplyingWindowId(null);
     }

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { useAuth } from './AuthContext';
-import { useToast } from './ToastContext';
+import notify from '../lib/toast';
 import useAutoRefresh from '../hooks/useAutoRefresh';
 import { isPushSupported, urlBase64ToUint8Array } from '../utils/pwa';
 
@@ -49,7 +49,6 @@ function arraysEqual(a, b) {
 
 export function NotificationProvider({ children }) {
   const { user } = useAuth();
-  const toast = useToast();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);

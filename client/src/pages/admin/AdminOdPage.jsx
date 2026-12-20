@@ -21,7 +21,7 @@ import {
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
@@ -64,7 +64,6 @@ function getTodayIstYmd() {
 }
 
 export default function AdminOdPage() {
-  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialTab = searchParams.get('tab') === 'applications' ? 'applications' : 'windows';
@@ -199,7 +198,7 @@ export default function AdminOdPage() {
       setEventEligibility(res.data || null);
     } catch (err) {
       setEventEligibility(null);
-      toast.error(err.response?.data?.error || 'Failed to load event attendance eligibility.');
+      notify.error(err.response?.data?.error || 'Failed to load event attendance eligibility.');
     } finally {
       setLoadingEligibility(false);
     }
@@ -263,7 +262,7 @@ export default function AdminOdPage() {
   const handleSaveWindow = async (e) => {
     e.preventDefault();
     if (windowModal?.mode === 'create' && !selectedEventId) {
-      toast.warning('Select an existing event from the dropdown first.', 'Event Required');
+      notify.warning('Select an existing event from the dropdown first');
       return;
     }
 
@@ -275,17 +274,17 @@ export default function AdminOdPage() {
           event_id: Number(selectedEventId),
           ...winForm
         });
-        toast.success('OD application window configured for existing event.', 'OD Window Saved');
+        notify.success('OD application window configured for existing event');
       } else {
         await api.put(`/od/admin/windows/${windowModal.window.id}`, winForm);
-        toast.success('OD application window updated.', 'OD Window Updated');
+        notify.success('OD application window updated');
       }
       setWindowModal(null);
       await Promise.all([loadWindows(), loadSelectableEvents({ silent: true })]);
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to save OD window.';
       setError(msg);
-      toast.error(msg, 'Save Failed');
+      notify.error(msg);
     } finally {
       setSavingWindow(false);
     }
@@ -295,14 +294,11 @@ export default function AdminOdPage() {
     setStatusBusy(true);
     try {
       const res = await api.patch(`/od/admin/windows/${win.id}/status`, { status: targetAction });
-      toast.success(
-        `OD window for "${win.event_title}" is now ${res.data?.window?.status_label || targetAction}.`,
-        'Window Status Updated'
-      );
+      notify.success(`OD window for "${win.event_title}" is now ${res.data?.window?.status_label || targetAction}.`);
       setStatusConfirm(null);
       await Promise.all([loadWindows(), loadSelectableEvents({ silent: true })]);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to update OD window status.');
+      notify.error(err.response?.data?.error || 'Failed to update OD window status.');
     } finally {
       setStatusBusy(false);
     }
@@ -334,11 +330,11 @@ export default function AdminOdPage() {
     setStatusBusy(true);
     try {
       const res = await api.delete(`/od/admin/windows/${win.id}`);
-      toast.success(res.data?.message || 'OD window deleted.', 'Window Deleted');
+      notify.success(res.data?.message || 'OD window deleted.');
       setStatusConfirm(null);
       await Promise.all([loadWindows(), loadApplications(), loadSelectableEvents({ silent: true })]);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to delete OD window.');
+      notify.error(err.response?.data?.error || 'Failed to delete OD window.');
     } finally {
       setStatusBusy(false);
     }
@@ -383,7 +379,7 @@ export default function AdminOdPage() {
       setCreateAppVolunteers(presentNotApplied);
     } catch (err) {
       setCreateAppVolunteers([]);
-      toast.error(err.response?.data?.error || 'Failed to load eligible volunteers.');
+      notify.error(err.response?.data?.error || 'Failed to load eligible volunteers.');
     } finally {
       setLoadingCreateAppVols(false);
     }
@@ -391,7 +387,7 @@ export default function AdminOdPage() {
 
   const openCreateAppModal = () => {
     if (!windows.length) {
-      toast.warning('Create an OD Application Window first before adding an application.');
+      notify.warning('Create an OD Application Window first before adding an application');
       return;
     }
     const defaultWinId = appFilters.eventId
@@ -411,7 +407,7 @@ export default function AdminOdPage() {
   const handleCreateAdminApplication = async (e) => {
     e.preventDefault();
     if (!createAppForm.od_window_id || !createAppForm.volunteer_id) {
-      toast.warning('Select both an OD window and an eligible PRESENT volunteer.');
+      notify.warning('Select both an OD window and an eligible PRESENT volunteer');
       return;
     }
     setSavingCreateApp(true);
@@ -423,11 +419,11 @@ export default function AdminOdPage() {
         status: createAppForm.status,
         admin_remarks: createAppForm.admin_remarks
       });
-      toast.success(res.data?.message || 'OD application created.', 'Application Added');
+      notify.success(res.data?.message || 'OD application created.');
       setCreateAppModal(false);
       await Promise.all([loadApplications(), loadWindows({ silent: true })]);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to create OD application.');
+      notify.error(err.response?.data?.error || 'Failed to create OD application.');
     } finally {
       setSavingCreateApp(false);
     }
@@ -448,11 +444,11 @@ export default function AdminOdPage() {
     setSavingEditApp(true);
     try {
       const res = await api.put(`/od/admin/applications/${editAppModal.id}`, editAppForm);
-      toast.success(res.data?.message || 'OD application updated.', 'Application Updated');
+      notify.success(res.data?.message || 'OD application updated.');
       setEditAppModal(null);
       await Promise.all([loadApplications(), loadWindows({ silent: true })]);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to update OD application.');
+      notify.error(err.response?.data?.error || 'Failed to update OD application.');
     } finally {
       setSavingEditApp(false);
     }
@@ -463,22 +459,19 @@ export default function AdminOdPage() {
     try {
       if (targetApps.length === 1) {
         const res = await api.delete(`/od/admin/applications/${targetApps[0].id}`);
-        toast.success(res.data?.message || 'OD application deleted.', 'Application Deleted');
+        notify.success(res.data?.message || 'OD application deleted.');
       } else {
         const res = await api.post('/od/admin/applications/bulk-delete', {
           application_ids: targetApps.map((a) => a.id)
         });
-        toast.success(
-          res.data?.message || `${targetApps.length} OD applications deleted.`,
-          'Applications Deleted'
-        );
+        notify.success(res.data?.message || `${targetApps.length} OD applications deleted.`);
       }
       const deletedSet = new Set(targetApps.map((a) => a.id));
       setSelectedAppIds((prev) => prev.filter((id) => !deletedSet.has(id)));
       setStatusConfirm(null);
       await Promise.all([loadApplications(), loadWindows({ silent: true })]);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to delete OD application(s).');
+      notify.error(err.response?.data?.error || 'Failed to delete OD application(s).');
     } finally {
       setStatusBusy(false);
     }
@@ -531,25 +524,19 @@ export default function AdminOdPage() {
           decision: decisionModal.decision,
           admin_remarks: decisionRemarks
         });
-        toast.success(
-          `Application ${decisionModal.decision === 'approved' ? 'approved' : 'rejected'} for ${
+        notify.success(`Application ${decisionModal.decision === 'approved' ? 'approved' : 'rejected'} for ${
             singleApp.volunteer_name
-          }.`,
-          decisionModal.decision === 'approved' ? 'OD Approved' : 'OD Rejected'
-        );
+          }.`);
       } else {
         const res = await api.patch('/od/admin/applications/bulk-decision', {
           application_ids: targetApps.map((a) => a.id),
           decision: decisionModal.decision,
           admin_remarks: decisionRemarks
         });
-        toast.success(
-          res.data?.message ||
+        notify.success(res.data?.message ||
             `${targetApps.length} applications ${
               decisionModal.decision === 'approved' ? 'approved' : 'rejected'
-            }.`,
-          decisionModal.decision === 'approved' ? 'Bulk OD Approved' : 'Bulk OD Rejected'
-        );
+            }.`);
       }
 
       const decidedIdSet = new Set(targetApps.map((a) => a.id));
@@ -557,7 +544,7 @@ export default function AdminOdPage() {
       setDecisionModal(null);
       await Promise.all([loadApplications(), loadWindows({ silent: true })]);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to record OD decision.');
+      notify.error(err.response?.data?.error || 'Failed to record OD decision.');
     } finally {
       setDecidingBusy(false);
     }

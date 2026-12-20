@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, CheckCircle2, Loader2, Lock, Search, UserCheck } from 'lucide-react';
 import api, { fetchCsrfToken } from '../api/client';
-import { useToast } from '../context/ToastContext';
+import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -45,7 +45,6 @@ const INITIAL_FORM = {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const toast = useToast();
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
   const [loadingConstants, setLoadingConstants] = useState(true);
@@ -202,7 +201,7 @@ export default function RegisterPage() {
     if (form.is_previous_volunteer === 'Yes' && !certificateFile) {
       const msg = 'Certificate upload is required for previous NSS volunteers.';
       setErrors([{ param: 'certificate', msg }]);
-      toast.warning(msg, 'Missing Required Certificate');
+      notify.warning(msg);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -252,7 +251,7 @@ export default function RegisterPage() {
 
       if (res.data?.success && res.data?.registrationId) {
         setConfirmSubmitOpen(false);
-        toast.success('Registration submitted successfully!', 'Application Received');
+        notify.success('Registration submitted');
         navigate(`/success/${res.data.registrationId}`, {
           state: { registration: res.data.registration }
         });
@@ -265,7 +264,7 @@ export default function RegisterPage() {
       }
       if (Array.isArray(data?.errors) && data.errors.length > 0) {
         setErrors(data.errors);
-        toast.error(data.errors[0]?.msg || 'Please review highlighted validation errors.', 'Unable to Submit');
+        notify.error(data.errors[0]?.msg || 'Please review highlighted validation errors.');
       } else {
         const rawMsg = data?.error || 'An error occurred while submitting your registration.';
         const isCsrfCookieIssue =
@@ -274,7 +273,7 @@ export default function RegisterPage() {
           ? 'Security session cookie could not be verified. Please ensure cookies are enabled (or open this link in Chrome/Safari instead of an in-app browser), refresh the page, and submit again.'
           : rawMsg;
         setGeneralError(msg);
-        toast.error(msg, isCsrfCookieIssue ? 'Cookie / Security Check Failed' : 'Submission Failed');
+        notify.error(msg);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {

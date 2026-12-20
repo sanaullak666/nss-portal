@@ -11,7 +11,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import api from '../../api/client';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
@@ -20,7 +20,6 @@ import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 
 export default function VolunteerCheckinPage() {
-  const toast = useToast();
   const [liveEvents, setLiveEvents] = useState([]);
   const [attendanceHistory, setAttendanceHistory] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState('');
@@ -97,12 +96,12 @@ export default function VolunteerCheckinPage() {
         const res = await api.post('/attendance/checkin', { qrPayload: decodedText });
         const msg = res.data?.message || 'Checked in successfully!';
         setSuccess(msg);
-        toast.success(msg, 'Attendance Checked In');
+        notify.success(msg);
         await loadData();
       } catch (err) {
         const msg = err.response?.data?.error || 'QR Check-in failed.';
         setError(msg);
-        toast.error(msg, 'Check-in Failed');
+        notify.error(msg);
       } finally {
         setLoading(false);
         scanLockRef.current = false;
@@ -192,13 +191,13 @@ export default function VolunteerCheckinPage() {
       });
       const msg = res.data?.message || 'Checked in successfully!';
       setSuccess(msg);
-      toast.success(msg, 'Attendance Checked In');
+      notify.success(msg);
       setCode('');
       await loadData();
     } catch (err) {
       const msg = err.response?.data?.error || 'Check-in failed.';
       setError(msg);
-      toast.error(msg, 'Check-in Failed');
+      notify.error(msg);
     } finally {
       setLoading(false);
     }

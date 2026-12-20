@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
@@ -121,7 +121,6 @@ const EMPTY_APPLICANT_FORM = {
 
 export default function ApplicantsPage() {
   const { user } = useAuth();
-  const toast = useToast();
   const isAdmin = user?.role === 'admin';
 
   const [constants, setConstants] = useState(null);
@@ -234,12 +233,12 @@ export default function ApplicantsPage() {
       setAcceptingRegistrations(openState);
       const msg = `Public registration portal is now ${openState ? 'OPEN (Accepting Responses)' : 'CLOSED'}.`;
       setNotice(msg);
-      toast.info(msg, 'Portal Settings Updated');
+      notify.info(msg);
       setConfirmState(null);
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to toggle portal status.';
       setError(msg);
-      toast.error(msg, 'Update Failed');
+      notify.error(msg);
     } finally {
       setConfirmBusy(false);
     }
@@ -271,11 +270,11 @@ export default function ApplicantsPage() {
       if (data.emailSent === false) {
         const msg = `Updated ${reg.registration_id} to ${newStatus}, but email delivery failed (${data.emailError}). Click Resend Credentials to retry.`;
         setNotice(msg);
-        toast.warning(msg, 'Email Delivery Pending');
+        notify.warning(msg);
       } else {
         const msg = `Updated ${reg.registration_id} status to ${newStatus}.`;
         setNotice(msg);
-        toast.success(msg, newStatus === 'Selected' ? 'Student Approved' : 'Status Updated');
+        notify.success(msg);
       }
       setConfirmState(null);
       await loadApplicants();
@@ -299,7 +298,7 @@ export default function ApplicantsPage() {
       }
       const msg = data?.error || 'Failed to update applicant status.';
       setError(msg);
-      toast.error(msg, 'Status Change Failed');
+      notify.error(msg);
       setConfirmState(null);
     } finally {
       setActionLoading(false);
@@ -344,16 +343,16 @@ export default function ApplicantsPage() {
       }.`;
       setNotice(msg);
       if (d.emailFailures > 0 || d.failed > 0) {
-        toast.warning(msg, 'Bulk Action Completed with Notices');
+        notify.warning(msg);
       } else {
-        toast.success(msg, `Bulk ${status} Completed`);
+        notify.success(msg);
       }
       setConfirmState(null);
       await loadApplicants();
     } catch (err) {
       const msg = err.response?.data?.error || 'Bulk status update failed.';
       setError(msg);
-      toast.error(msg, 'Bulk Update Failed');
+      notify.error(msg);
     } finally {
       setActionLoading(false);
       setConfirmBusy(false);
@@ -385,17 +384,17 @@ export default function ApplicantsPage() {
       if (res.data.emailSent) {
         const msg = `Credentials reissued and emailed to ${reg.email}.`;
         setNotice(msg);
-        toast.success(msg, 'Credentials Emailed');
+        notify.success(msg);
       } else {
         const msg = res.data.message || 'Email delivery failed.';
         setError(msg);
-        toast.error(msg, 'Email Delivery Failed');
+        notify.error(msg);
       }
       await loadApplicants();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to resend credentials.';
       setError(msg);
-      toast.error(msg, 'Resend Failed');
+      notify.error(msg);
     } finally {
       setActionLoading(false);
     }
@@ -409,13 +408,13 @@ export default function ApplicantsPage() {
       await api.delete(`/applicants/${reg.id}`);
       const msg = `Deleted registration ${reg.registration_id}.`;
       setNotice(msg);
-      toast.success(msg, 'Applicant Deleted');
+      notify.success(msg);
       setConfirmState(null);
       await loadApplicants();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to delete applicant.';
       setError(msg);
-      toast.error(msg, 'Delete Failed');
+      notify.error(msg);
     } finally {
       setConfirmBusy(false);
     }

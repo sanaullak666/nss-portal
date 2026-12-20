@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Award, Download, Loader2, Mail, Settings } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
@@ -16,7 +16,6 @@ import TableSkeleton from '../../components/ui/TableSkeleton';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
-  const toast = useToast();
   const isAdmin = user?.role === 'admin';
 
   const [data, setData] = useState({
@@ -73,12 +72,12 @@ export default function CertificatesManagePage() {
       });
       const msg = `Required NSS completion attendance updated to ${res.data.requiredAttendancePct}%.`;
       setNotice(msg);
-      toast.success(msg, 'Settings Saved');
+      notify.success(msg);
       await loadData();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to update required attendance percentage.';
       setError(msg);
-      toast.error(msg, 'Update Failed');
+      notify.error(msg);
     }
   };
 
@@ -92,16 +91,16 @@ export default function CertificatesManagePage() {
       const msg = `Issued ${res.data.issuedCount} event certificate(s). Emailed: ${res.data.emailedCount}, Failed: ${res.data.emailFailures}.`;
       setNotice(msg);
       if (res.data.emailFailures > 0) {
-        toast.warning(msg, 'Certificates Issued (Email Warnings)');
+        notify.warning(msg);
       } else {
-        toast.success(msg, 'Event Certificates Issued');
+        notify.success(msg);
       }
       setConfirmKind(null);
       await loadData();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to issue event certificates.';
       setError(msg);
-      toast.error(msg, 'Issuance Failed');
+      notify.error(msg);
     } finally {
       setIssuing(false);
     }
@@ -116,16 +115,16 @@ export default function CertificatesManagePage() {
       const msg = `Issued ${res.data.issuedCount} completion certificate(s). Emailed: ${res.data.emailedCount}, Failed: ${res.data.emailFailures}.`;
       setNotice(msg);
       if (res.data.emailFailures > 0) {
-        toast.warning(msg, 'Certificates Issued (Email Warnings)');
+        notify.warning(msg);
       } else {
-        toast.success(msg, 'Completion Certificates Issued');
+        notify.success(msg);
       }
       setConfirmKind(null);
       await loadData();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to issue completion certificates.';
       setError(msg);
-      toast.error(msg, 'Issuance Failed');
+      notify.error(msg);
     } finally {
       setIssuing(false);
     }
@@ -147,11 +146,11 @@ export default function CertificatesManagePage() {
       await api.post(`/certificates/${certId}/email`);
       const msg = 'Certificate PDF emailed to volunteer.';
       setNotice(msg);
-      toast.success(msg, 'Email Sent');
+      notify.success(msg);
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to email certificate.';
       setError(msg);
-      toast.error(msg, 'Email Failed');
+      notify.error(msg);
     }
   };
 

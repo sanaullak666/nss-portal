@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Megaphone, Send } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import EmptyState from '../../components/ui/EmptyState';
@@ -16,7 +16,6 @@ const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
 export default function AnnouncementsPage() {
   const { user } = useAuth();
-  const toast = useToast();
   const isAdmin = user?.role === 'admin';
 
   const [announcements, setAnnouncements] = useState([]);
@@ -90,9 +89,9 @@ export default function AnnouncementsPage() {
       const msg = `Announcement published! Emails sent: ${res.data.sentCount}, failed: ${res.data.failedCount} (out of ${res.data.recipientCount} recipients).`;
       setNotice(msg);
       if (res.data.failedCount > 0) {
-        toast.warning(msg, 'Broadcast Partial Warning');
+        notify.warning(msg);
       } else {
-        toast.success(msg, 'Announcement Published');
+        notify.success(msg);
       }
       setTitle('');
       setBody('');
@@ -100,7 +99,7 @@ export default function AnnouncementsPage() {
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to send announcement.';
       setError(msg);
-      toast.error(msg, 'Broadcast Failed');
+      notify.error(msg);
     } finally {
       setSending(false);
     }
