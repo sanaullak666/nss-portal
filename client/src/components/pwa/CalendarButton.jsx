@@ -61,7 +61,9 @@ export function CalendarHeaderButton() {
   const [title, setTitle] = useState('');
   const [holidayDate, setHolidayDate] = useState(selectedDate);
   const [endDate, setEndDate] = useState(selectedDate);
-  const [separateDates, setSeparateDates] = useState([]);
+  const [separateItems, setSeparateItems] = useState([]);
+  const [pendingNotify, setPendingNotify] = useState(null);
+  const [notifying, setNotifying] = useState(false);
   const [category, setCategory] = useState('holiday');
   const [description, setDescription] = useState('');
 
@@ -138,29 +140,42 @@ export function CalendarHeaderButton() {
 
   const addSeparateDate = () => {
     if (!holidayDate) return;
-    setSeparateDates((prev) => (prev.includes(holidayDate) ? prev : [...prev, holidayDate].sort()));
+    setSeparateItems((prev) => {
+      if (prev.some((x) => x.holiday_date === holidayDate)) return prev;
+      return [
+        ...prev,
+        { holiday_date: holidayDate, title: title.trim() || '', category, description: description.trim() || '' }
+      ].sort((a, b) => a.holiday_date.localeCompare(b.holiday_date));
+    });
+  };
+
+  const updateSeparateItem = (d, field, val) => {
+    setSeparateItems((prev) => prev.map((x) => (x.holiday_date === d ? { ...x, [field]: val } : x)));
   };
 
   const removeSeparateDate = (d) => {
-    setSeparateDates((prev) => prev.filter((x) => x !== d));
+    setSeparateItems((prev) => prev.filter((x) => x.holiday_date !== d));
   };
 
   const handleAddHoliday = async (e) => {
     e.preventDefault();
-    if (!title.trim()) {
-      toast.warning('Please enter a title.', 'Calendar');
+    if (dateMode === 'separate') {
+      if (separateItems.length === 0) {
+        toast.warning('Please add at least one date to the list.', 'Calendar');
+        return;
+      }
+      if (separateItems.some((item) => !item.title.trim())) {
+        toast.warning('Please enter a title for each added date.', 'Calendar');
+        return;
+      }
+    } else if (!title.trim() || !holidayDate || (dateMode === 'range' && !endDate)) {
+      toast.warning('Please enter a title and valid date(s).', 'Calendar');
       return;
     }
-    if (dateMode === 'separate' && separateDates.length === 0) {
-      toast.warning('Please add at least one date to the list.', 'Calendar');
-      return;
-    }
-    if (dateMode !== 'separate' && (!holidayDate || (dateMode === 'range' && !endDate))) {
-      toast.warning('Please enter valid date(s).', 'Calendar');
-      return;
-    }
+
     setSaving(true);
     try {
+      let notifySummary = null;
       if (dateMode === 'range') {
         await api.post('/calendar/holidays/bulk', {
           title: title.trim(),
@@ -169,13 +184,23 @@ export function CalendarHeaderButton() {
           category,
           description: description.trim()
         });
+        notifySummary = {
+          summaryTitle: title.trim(),
+          summaryBody: `${holidayDate} to ${endDate}${description.trim() ? ` — ${description.trim()}` : ''}`
+        };
       } else if (dateMode === 'separate') {
         await api.post('/calendar/holidays/bulk', {
-          title: title.trim(),
-          dates: separateDates,
-          category,
-          description: description.trim()
+          items: separateItems.map((it) => ({
+            holiday_date: it.holiday_date,
+            title: it.title.trim(),
+            category: it.category,
+            description: it.description.trim()
+          }))
         });
+        notifySummary = {
+          summaryTitle: `${separateItems.length} New Calendar Date(s)`,
+          summaryBody: separateItems.map((it) => `${it.holiday_date}: ${it.title.trim()}`).join(' | ')
+        };
       } else {
         await api.post('/calendar/holidays', {
           title: title.trim(),
@@ -183,18 +208,38 @@ export function CalendarHeaderButton() {
           category,
           description: description.trim()
         });
+        notifySummary = {
+          summaryTitle: title.trim(),
+          summaryBody: `${holidayDate}${description.trim() ? ` — ${description.trim()}` : ''}`
+        };
       }
-      toast.success('Calendar updated & notifications sent to Telegram/PWA!', 'Calendar Updated');
+
+      toast.success('Dates saved to calendar. Click Confirm & Notify when ready to send alerts.', 'Saved to Calendar');
+      setPendingNotify(notifySummary);
       setTitle('');
       setDescription('');
-      setSeparateDates([]);
+      setSeparateItems([]);
       setShowAddForm(false);
-      setSelectedDate(dateMode === 'separate' ? separateDates[0] : holidayDate);
+      setSelectedDate(dateMode === 'separate' ? separateItems[0].holiday_date : holidayDate);
       await loadCalendar();
     } catch (err) {
       toast.error(err?.response?.data?.error || 'Failed to add calendar entry.', 'Error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmNotify = async () => {
+    if (!pendingNotify) return;
+    setNotifying(true);
+    try {
+      await api.post('/calendar/holidays/notify', pendingNotify);
+      toast.success('Notifications sent to In-App, Web Push & Telegram!', 'Alerts Sent');
+      setPendingNotify(null);
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Failed to send notification.', 'Error');
+    } finally {
+      setNotifying(false);
     }
   };
 
@@ -298,6 +343,37 @@ export function CalendarHeaderButton() {
             </div>
           </div>
 
+          {/* Pending Notification Confirmation Banner */}
+          {user?.role === 'admin' && pendingNotify && (
+            <div className="p-3.5 rounded-2xl border border-amber-300 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-amber-950">
+                  Saved! Ready to notify volunteers &amp; leaders?
+                </div>
+                <div className="text-[11px] text-amber-800 truncate">
+                  {pendingNotify.summaryTitle} · {pendingNotify.summaryBody}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPendingNotify(null)}
+                  className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-amber-900 cursor-pointer"
+                >
+                  Skip
+                </button>
+                <button
+                  type="button"
+                  disabled={notifying}
+                  onClick={handleConfirmNotify}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {notifying ? 'Sending...' : 'Confirm & Notify'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Admin Add Holiday / Bulk Dates Form */}
           {user?.role === 'admin' && showAddForm && (
             <form
@@ -310,7 +386,7 @@ export function CalendarHeaderButton() {
                     Add Calendar Date(s)
                   </div>
                   <div className="text-[11px] text-[#64748B]">
-                    Automatically notifies via In-App, Web Push &amp; Telegram
+                    Saves to calendar first — Telegram/Push alerts send only when you confirm
                   </div>
                 </div>
                 <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white p-1 text-xs font-semibold shadow-xs">
@@ -336,27 +412,31 @@ export function CalendarHeaderButton() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <FloatingInput
-                  id="calendar_title"
-                  name="title"
-                  label="Holiday / Observance Title"
-                  placeholder="e.g. Republic Day, NSS Special Camp"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  icon={Tag}
-                  required
-                />
-                <ModernSelect
-                  id="calendar_category"
-                  name="category"
-                  label="Category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  options={CATEGORY_OPTIONS}
-                  required
-                />
+                {dateMode !== 'separate' && (
+                  <>
+                    <FloatingInput
+                      id="calendar_title"
+                      name="title"
+                      label="Holiday / Observance Title"
+                      placeholder="e.g. Republic Day, NSS Special Camp"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      icon={Tag}
+                      required
+                    />
+                    <ModernSelect
+                      id="calendar_category"
+                      name="category"
+                      label="Category"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      options={CATEGORY_OPTIONS}
+                      required
+                    />
+                  </>
+                )}
                 {dateMode === 'separate' ? (
-                  <div className="sm:col-span-2 space-y-2.5">
+                  <div className="sm:col-span-2 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
                       <div className="flex-1 min-w-0">
                         <ModernDatePicker
@@ -375,23 +455,56 @@ export function CalendarHeaderButton() {
                         <Plus className="w-4 h-4" /> Add Date
                       </button>
                     </div>
-                    {separateDates.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {separateDates.map((d) => (
-                          <span
-                            key={d}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D97706] text-white text-[11px] font-semibold shadow-xs"
+                    {separateItems.length > 0 && (
+                      <div className="space-y-2.5">
+                        {separateItems.map((item) => (
+                          <div
+                            key={item.holiday_date}
+                            className="p-3 rounded-xl border border-[#CBD5E1] bg-white space-y-2.5"
                           >
-                            {d}
-                            <button
-                              type="button"
-                              onClick={() => removeSeparateDate(d)}
-                              className="hover:bg-white/20 rounded-full p-0.5 cursor-pointer"
-                              aria-label={`Remove ${d}`}
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#D97706] text-white text-[11px] font-bold">
+                                {item.holiday_date}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => removeSeparateDate(item.holiday_date)}
+                                className="text-red-600 hover:bg-red-50 rounded-lg p-1 cursor-pointer"
+                                aria-label={`Remove ${item.holiday_date}`}
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <FloatingInput
+                                id={`sep_title_${item.holiday_date}`}
+                                name="title"
+                                label="Title for this date"
+                                placeholder="e.g. NSS Special Camp"
+                                value={item.title}
+                                onChange={(e) => updateSeparateItem(item.holiday_date, 'title', e.target.value)}
+                                icon={Tag}
+                                required
+                              />
+                              <ModernSelect
+                                id={`sep_cat_${item.holiday_date}`}
+                                name="category"
+                                label="Category"
+                                value={item.category}
+                                onChange={(e) => updateSeparateItem(item.holiday_date, 'category', e.target.value)}
+                                options={CATEGORY_OPTIONS}
+                              />
+                            </div>
+                            <FloatingInput
+                              id={`sep_desc_${item.holiday_date}`}
+                              name="description"
+                              label="Optional Note"
+                              placeholder="Optional note for this date"
+                              value={item.description}
+                              onChange={(e) => updateSeparateItem(item.holiday_date, 'description', e.target.value)}
+                              icon={FileText}
+                            />
+                          </div>
                         ))}
                       </div>
                     )}
@@ -417,19 +530,19 @@ export function CalendarHeaderButton() {
                         required
                       />
                     )}
+                    <div className="sm:col-span-2">
+                      <FloatingInput
+                        id="calendar_description"
+                        name="description"
+                        label="Short Note (Optional)"
+                        placeholder="Optional note shown with the notification"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        icon={FileText}
+                      />
+                    </div>
                   </>
                 )}
-                <div className="sm:col-span-2">
-                  <FloatingInput
-                    id="calendar_description"
-                    name="description"
-                    label="Short Note (Optional)"
-                    placeholder="Optional note shown with the notification"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    icon={FileText}
-                  />
-                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-1">
@@ -445,7 +558,7 @@ export function CalendarHeaderButton() {
                   disabled={saving}
                   className="px-5 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
                 >
-                  {saving ? 'Saving...' : 'Save & Notify'}
+                  {saving ? 'Saving...' : 'Save to Calendar'}
                 </button>
               </div>
             </form>

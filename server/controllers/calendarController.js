@@ -136,7 +136,6 @@ exports.createHoliday = async (req, res) => {
     };
 
     await logAudit('CREATE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Added calendar ${cleanCat}: ${holiday.title} (${holiday.holiday_date})`);
-    await notifyCalendarChange(holiday, 'Updated');
 
     return res.status(201).json({ success: true, holiday });
   } catch (err) {
@@ -147,6 +146,7 @@ exports.createHoliday = async (req, res) => {
 
 exports.createBulkHolidays = async (req, res) => {
   const {
+    items = null,
     title,
     start_date,
     end_date,
@@ -155,86 +155,125 @@ exports.createBulkHolidays = async (req, res) => {
     unit_number = null,
     description = ''
   } = req.body || {};
-  if (!title || !String(title).trim()) {
-    return res.status(400).json({ success: false, error: 'Title is required.' });
-  }
 
-  let dates = [];
-  let rangeLabel = '';
-
-  if (Array.isArray(rawDates) && rawDates.length > 0) {
-    dates = Array.from(
-      new Set(rawDates.map((d) => String(d || '').trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
-    ).sort();
-    if (dates.length === 0) {
-      return res.status(400).json({ success: false, error: 'At least one valid date (YYYY-MM-DD) is required.' });
-    }
-    if (dates.length > 60) {
-      return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 dates at once.' });
-    }
-    rangeLabel = dates.length === 1 ? dates[0] : `${dates.length} dates (${dates[0]} ... ${dates[dates.length - 1]})`;
-  } else {
-    const startStr = String(start_date || '').trim();
-    const endStr = String(end_date || '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startStr) || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
-      return res.status(400).json({ success: false, error: 'Valid start_date and end_date (YYYY-MM-DD) are required.' });
-    }
-    const startMs = Date.parse(`${startStr}T00:00:00Z`);
-    const endMs = Date.parse(`${endStr}T00:00:00Z`);
-    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
-      return res.status(400).json({ success: false, error: 'End date must be on or after start date.' });
-    }
-    const dayCount = Math.floor((endMs - startMs) / 86400000) + 1;
-    if (dayCount > 60) {
-      return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 days at once.' });
-    }
-    for (let i = 0; i < dayCount; i++) {
-      dates.push(new Date(startMs + i * 86400000).toISOString().slice(0, 10));
-    }
-    rangeLabel = startStr === endStr ? startStr : `${startStr} to ${endStr}`;
-  }
-
-  const cleanCat = ['holiday', 'observance', 'special'].includes(category) ? category : 'holiday';
   const cleanUnit = unit_number && unit_number !== 'ALL' ? String(unit_number).trim() : null;
   if (cleanUnit && !UNITS.includes(cleanUnit)) {
     return res.status(400).json({ success: false, error: 'Invalid NSS unit.' });
   }
 
-  const cleanTitle = String(title).trim();
-  const cleanDesc = String(description || '').trim() || null;
+  let entries = [];
+
+  if (Array.isArray(items) && items.length > 0) {
+    if (items.length > 60) {
+      return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 dates at once.' });
+    }
+    for (const item of items) {
+      const d = String(item?.holiday_date || '').trim();
+      const t = String(item?.title || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !t) {
+        return res.status(400).json({ success: false, error: 'Each separate date must have a valid date and title.' });
+      }
+      const cat = ['holiday', 'observance', 'special'].includes(item?.category) ? item.category : 'holiday';
+      const desc = String(item?.description || '').trim() || null;
+      entries.push({ holiday_date: d, title: t, category: cat, description: desc });
+    }
+  } else {
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ success: false, error: 'Title is required.' });
+    }
+    const cleanCat = ['holiday', 'observance', 'special'].includes(category) ? category : 'holiday';
+    const cleanTitle = String(title).trim();
+    const cleanDesc = String(description || '').trim() || null;
+
+    if (Array.isArray(rawDates) && rawDates.length > 0) {
+      const dates = Array.from(
+        new Set(rawDates.map((d) => String(d || '').trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+      ).sort();
+      if (dates.length === 0) {
+        return res.status(400).json({ success: false, error: 'At least one valid date (YYYY-MM-DD) is required.' });
+      }
+      if (dates.length > 60) {
+        return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 dates at once.' });
+      }
+      entries = dates.map((d) => ({ holiday_date: d, title: cleanTitle, category: cleanCat, description: cleanDesc }));
+    } else {
+      const startStr = String(start_date || '').trim();
+      const endStr = String(end_date || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startStr) || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
+        return res.status(400).json({ success: false, error: 'Valid start_date and end_date (YYYY-MM-DD) are required.' });
+      }
+      const startMs = Date.parse(`${startStr}T00:00:00Z`);
+      const endMs = Date.parse(`${endStr}T00:00:00Z`);
+      if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
+        return res.status(400).json({ success: false, error: 'End date must be on or after start date.' });
+      }
+      const dayCount = Math.floor((endMs - startMs) / 86400000) + 1;
+      if (dayCount > 60) {
+        return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 days at once.' });
+      }
+      for (let i = 0; i < dayCount; i++) {
+        const d = new Date(startMs + i * 86400000).toISOString().slice(0, 10);
+        entries.push({ holiday_date: d, title: cleanTitle, category: cleanCat, description: cleanDesc });
+      }
+    }
+  }
 
   try {
     const inserted = [];
-    for (const d of dates) {
+    for (const entry of entries) {
       const [ins] = await db.query(
         `INSERT INTO nss_holidays (title, holiday_date, category, unit_number, description, created_by)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [cleanTitle, d, cleanCat, cleanUnit, cleanDesc, req.user.id]
+        [entry.title, entry.holiday_date, entry.category, cleanUnit, entry.description, req.user.id]
       );
-      inserted.push({ id: ins.insertId, title: cleanTitle, holiday_date: d, category: cleanCat, unit_number: cleanUnit, description: cleanDesc });
+      inserted.push({
+        id: ins.insertId,
+        title: entry.title,
+        holiday_date: entry.holiday_date,
+        category: entry.category,
+        unit_number: cleanUnit,
+        description: entry.description
+      });
     }
 
     await logAudit(
       'BULK_CREATE_CALENDAR_HOLIDAYS',
       req.user.username || req.user.email,
-      `Bulk added ${inserted.length} calendar ${cleanCat} entries: ${cleanTitle} (${rangeLabel})`
-    );
-
-    await notifyCalendarChange(
-      {
-        id: inserted[0]?.id || Date.now(),
-        title: cleanTitle,
-        holiday_date: rangeLabel,
-        unit_number: cleanUnit,
-        description: cleanDesc
-      },
-      'Updated'
+      `Saved ${inserted.length} calendar entries`
     );
 
     return res.status(201).json({ success: true, count: inserted.length, holidays: inserted });
   } catch (err) {
     console.error('Bulk Create Holidays Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to add bulk calendar entries.' });
+  }
+};
+
+exports.notifyCalendarPublish = async (req, res) => {
+  const { summaryTitle, summaryBody } = req.body || {};
+  const cleanTitle = String(summaryTitle || 'NSS Calendar Updated').trim().slice(0, 180);
+  const cleanBody = String(summaryBody || 'New dates have been added to the NSS Events & Holidays Calendar.').trim().slice(0, 500);
+
+  try {
+    await notifyCalendarChange(
+      {
+        id: Date.now(),
+        title: cleanTitle,
+        holiday_date: cleanBody,
+        unit_number: null,
+        description: ''
+      },
+      'Updated'
+    );
+    await logAudit(
+      'NOTIFY_CALENDAR_UPDATE',
+      req.user.username || req.user.email,
+      `Sent calendar notification: ${cleanTitle}`
+    );
+    return res.json({ success: true, message: 'Calendar notification sent to In-App, Web Push & Telegram.' });
+  } catch (err) {
+    console.error('Notify Calendar Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to send calendar notification.' });
   }
 };
 
