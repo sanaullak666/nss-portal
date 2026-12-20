@@ -92,7 +92,7 @@ async function notifyCalendarChange(holiday, actionLabel = 'Added') {
     const userIds = Array.from(new Set([...volIds, ...leaderIds]));
     if (userIds.length === 0) return;
 
-    const unitLabel = holiday.unit_number ? ` (${holiday.unit_number})` : ' (All Units)';
+    const unitLabel = holiday.unit_number ? ` (${holiday.unit_number})` : '';
     await notifyUsers({
       userIds,
       category: 'general',
