@@ -238,7 +238,7 @@ class EventModel {
        LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?
        WHERE e.status != 'draft'
          AND (e.unit_number IS NULL OR e.unit_number = ?)
-       ORDER BY e.event_date ASC, e.start_time ASC`,
+       ORDER BY e.event_date DESC, e.start_time DESC, e.id DESC`,
       [volunteer.id, volunteer.unit_number]
     );
     return rows.map((r) => sanitizeEvent(r, false));
