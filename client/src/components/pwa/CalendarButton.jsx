@@ -42,13 +42,14 @@ export function CalendarHeaderButton() {
     toYMD(now.getFullYear(), now.getMonth(), now.getDate())
   );
 
-  // Admin add holiday form
+  // Admin add holiday form: 'single' | 'range' | 'separate'
   const [showAddForm, setShowAddForm] = useState(false);
-  const [bulkMode, setBulkMode] = useState(false);
+  const [dateMode, setDateMode] = useState('single');
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [holidayDate, setHolidayDate] = useState(selectedDate);
   const [endDate, setEndDate] = useState(selectedDate);
+  const [separateDates, setSeparateDates] = useState([]);
   const [category, setCategory] = useState('holiday');
   const [description, setDescription] = useState('');
 
@@ -123,19 +124,43 @@ export function CalendarHeaderButton() {
     }
   };
 
+  const addSeparateDate = () => {
+    if (!holidayDate) return;
+    setSeparateDates((prev) => (prev.includes(holidayDate) ? prev : [...prev, holidayDate].sort()));
+  };
+
+  const removeSeparateDate = (d) => {
+    setSeparateDates((prev) => prev.filter((x) => x !== d));
+  };
+
   const handleAddHoliday = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !holidayDate || (bulkMode && !endDate)) {
-      toast.warning('Please enter a title and valid date(s).', 'Calendar');
+    if (!title.trim()) {
+      toast.warning('Please enter a title.', 'Calendar');
+      return;
+    }
+    if (dateMode === 'separate' && separateDates.length === 0) {
+      toast.warning('Please add at least one date to the list.', 'Calendar');
+      return;
+    }
+    if (dateMode !== 'separate' && (!holidayDate || (dateMode === 'range' && !endDate))) {
+      toast.warning('Please enter valid date(s).', 'Calendar');
       return;
     }
     setSaving(true);
     try {
-      if (bulkMode) {
+      if (dateMode === 'range') {
         await api.post('/calendar/holidays/bulk', {
           title: title.trim(),
           start_date: holidayDate,
           end_date: endDate,
+          category,
+          description: description.trim()
+        });
+      } else if (dateMode === 'separate') {
+        await api.post('/calendar/holidays/bulk', {
+          title: title.trim(),
+          dates: separateDates,
           category,
           description: description.trim()
         });
@@ -150,8 +175,9 @@ export function CalendarHeaderButton() {
       toast.success('Calendar updated & notifications sent to Telegram/PWA!', 'Calendar Updated');
       setTitle('');
       setDescription('');
+      setSeparateDates([]);
       setShowAddForm(false);
-      setSelectedDate(holidayDate);
+      setSelectedDate(dateMode === 'separate' ? separateDates[0] : holidayDate);
       await loadCalendar();
     } catch (err) {
       toast.error(err?.response?.data?.error || 'Failed to add calendar entry.', 'Error');
@@ -273,21 +299,30 @@ export function CalendarHeaderButton() {
                 <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-[11px] font-semibold">
                   <button
                     type="button"
-                    onClick={() => setBulkMode(false)}
+                    onClick={() => setDateMode('single')}
                     className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      !bulkMode ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
+                      dateMode === 'single' ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
                     }`}
                   >
                     Single Date
                   </button>
                   <button
                     type="button"
-                    onClick={() => setBulkMode(true)}
+                    onClick={() => setDateMode('range')}
                     className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      bulkMode ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
+                      dateMode === 'range' ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
                     }`}
                   >
                     Bulk Range
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDateMode('separate')}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                      dateMode === 'separate' ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
+                    }`}
+                  >
+                    Separate Dates
                   </button>
                 </div>
               </div>
@@ -309,22 +344,64 @@ export function CalendarHeaderButton() {
                   <option value="observance">NSS / National Observance</option>
                   <option value="special">Special Notice</option>
                 </select>
-                <input
-                  type="date"
-                  value={holidayDate}
-                  onChange={(e) => setHolidayDate(e.target.value)}
-                  required
-                  className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-                />
-                {bulkMode && (
-                  <input
-                    type="date"
-                    value={endDate}
-                    min={holidayDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    required
-                    className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-                  />
+                {dateMode === 'separate' ? (
+                  <div className="sm:col-span-2 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="date"
+                        value={holidayDate}
+                        onChange={(e) => setHolidayDate(e.target.value)}
+                        className="flex-1 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
+                      />
+                      <button
+                        type="button"
+                        onClick={addSeparateDate}
+                        className="px-3 py-2 rounded-lg bg-[#172033] hover:bg-[#0F172A] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        + Add Date
+                      </button>
+                    </div>
+                    {separateDates.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {separateDates.map((d) => (
+                          <span
+                            key={d}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-semibold"
+                          >
+                            {d}
+                            <button
+                              type="button"
+                              onClick={() => removeSeparateDate(d)}
+                              className="text-amber-800 hover:text-red-700 font-bold cursor-pointer"
+                              aria-label={`Remove ${d}`}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="date"
+                      value={holidayDate}
+                      onChange={(e) => setHolidayDate(e.target.value)}
+                      required
+                      className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
+                    />
+                    {dateMode === 'range' && (
+                      <input
+                        type="date"
+                        value={endDate}
+                        min={holidayDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        required
+                        className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
+                      />
+                    )}
+                  </>
                 )}
               </div>
               <input

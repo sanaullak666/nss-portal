@@ -146,23 +146,52 @@ exports.createHoliday = async (req, res) => {
 };
 
 exports.createBulkHolidays = async (req, res) => {
-  const { title, start_date, end_date, category = 'holiday', unit_number = null, description = '' } = req.body || {};
+  const {
+    title,
+    start_date,
+    end_date,
+    dates: rawDates = null,
+    category = 'holiday',
+    unit_number = null,
+    description = ''
+  } = req.body || {};
   if (!title || !String(title).trim()) {
     return res.status(400).json({ success: false, error: 'Title is required.' });
   }
-  const startStr = String(start_date || '').trim();
-  const endStr = String(end_date || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startStr) || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
-    return res.status(400).json({ success: false, error: 'Valid start_date and end_date (YYYY-MM-DD) are required.' });
-  }
-  const startMs = Date.parse(`${startStr}T00:00:00Z`);
-  const endMs = Date.parse(`${endStr}T00:00:00Z`);
-  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
-    return res.status(400).json({ success: false, error: 'End date must be on or after start date.' });
-  }
-  const dayCount = Math.floor((endMs - startMs) / 86400000) + 1;
-  if (dayCount > 60) {
-    return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 days at once.' });
+
+  let dates = [];
+  let rangeLabel = '';
+
+  if (Array.isArray(rawDates) && rawDates.length > 0) {
+    dates = Array.from(
+      new Set(rawDates.map((d) => String(d || '').trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+    ).sort();
+    if (dates.length === 0) {
+      return res.status(400).json({ success: false, error: 'At least one valid date (YYYY-MM-DD) is required.' });
+    }
+    if (dates.length > 60) {
+      return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 dates at once.' });
+    }
+    rangeLabel = dates.length === 1 ? dates[0] : `${dates.length} dates (${dates[0]} ... ${dates[dates.length - 1]})`;
+  } else {
+    const startStr = String(start_date || '').trim();
+    const endStr = String(end_date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startStr) || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
+      return res.status(400).json({ success: false, error: 'Valid start_date and end_date (YYYY-MM-DD) are required.' });
+    }
+    const startMs = Date.parse(`${startStr}T00:00:00Z`);
+    const endMs = Date.parse(`${endStr}T00:00:00Z`);
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
+      return res.status(400).json({ success: false, error: 'End date must be on or after start date.' });
+    }
+    const dayCount = Math.floor((endMs - startMs) / 86400000) + 1;
+    if (dayCount > 60) {
+      return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 days at once.' });
+    }
+    for (let i = 0; i < dayCount; i++) {
+      dates.push(new Date(startMs + i * 86400000).toISOString().slice(0, 10));
+    }
+    rangeLabel = startStr === endStr ? startStr : `${startStr} to ${endStr}`;
   }
 
   const cleanCat = ['holiday', 'observance', 'special'].includes(category) ? category : 'holiday';
@@ -173,10 +202,6 @@ exports.createBulkHolidays = async (req, res) => {
 
   const cleanTitle = String(title).trim();
   const cleanDesc = String(description || '').trim() || null;
-  const dates = [];
-  for (let i = 0; i < dayCount; i++) {
-    dates.push(new Date(startMs + i * 86400000).toISOString().slice(0, 10));
-  }
 
   try {
     const inserted = [];
@@ -192,10 +217,9 @@ exports.createBulkHolidays = async (req, res) => {
     await logAudit(
       'BULK_CREATE_CALENDAR_HOLIDAYS',
       req.user.username || req.user.email,
-      `Bulk added ${inserted.length} calendar ${cleanCat} entries: ${cleanTitle} (${startStr} to ${endStr})`
+      `Bulk added ${inserted.length} calendar ${cleanCat} entries: ${cleanTitle} (${rangeLabel})`
     );
 
-    const rangeLabel = startStr === endStr ? startStr : `${startStr} to ${endStr}`;
     await notifyCalendarChange(
       {
         id: inserted[0]?.id || Date.now(),
