@@ -163,6 +163,7 @@ const volunteerProfileRoutes = require('./routes/volunteerProfileRoutes');
 const recommendationsRoutes = require('./routes/recommendationsRoutes');
 const odRoutes = require('./routes/odRoutes');
 const notificationsRoutes = require('./routes/notificationsRoutes');
+const calendarRoutes = require('./routes/calendarRoutes');
 const notificationsController = require('./controllers/notificationsController');
 
 app.use('/api', publicApiRoutes);
@@ -181,6 +182,7 @@ app.use('/api/exports', exportsRoutes);
 app.use('/api/volunteer/profile', volunteerProfileRoutes);
 app.use('/api/od', odRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 // Cron / Scheduled Notification & Status Sync Endpoint (optional CRON_SECRET protected)
 app.get('/api/cron/notifications', notificationsController.runScheduledCronDispatch);

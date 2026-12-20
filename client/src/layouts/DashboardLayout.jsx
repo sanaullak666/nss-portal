@@ -36,6 +36,7 @@ import {
   PushEnableBanner,
   PushEnablePromptModal
 } from '../components/pwa/NotificationControls';
+import { CalendarHeaderButton } from '../components/pwa/CalendarButton';
 
 function getNavGroups(role) {
   if (role === 'admin') {
@@ -778,6 +779,7 @@ export default function DashboardLayout() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <CalendarHeaderButton />
           <NotificationBell variant="light" />
           <PwaHeaderInstallButton />
           <button
@@ -938,6 +940,7 @@ export default function DashboardLayout() {
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
+              <CalendarHeaderButton />
               <NotificationBell variant="light" />
               <PwaHeaderInstallButton />
               {!isStandalone && (
