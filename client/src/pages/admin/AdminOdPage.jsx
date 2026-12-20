@@ -202,7 +202,7 @@ export default function AdminOdPage() {
     } finally {
       setLoadingEligibility(false);
     }
-  }, [toast]);
+  }, []);
 
   const openCreateModal = useCallback(() => {
     setError('');

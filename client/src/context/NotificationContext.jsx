@@ -177,7 +177,7 @@ export function NotificationProvider({ children }) {
             (n) => !n.is_read && Number(n.id || 0) > lastSeenMaxIdRef.current
           );
           for (const item of freshUnread.slice(0, 3).reverse()) {
-            toast?.info?.(item.body, item.title);
+            notify.info(item.title || item.body, { id: `notif-${item.id}` });
           }
         }
         if (maxId > lastSeenMaxIdRef.current) {
@@ -212,7 +212,7 @@ export function NotificationProvider({ children }) {
         if (!silent) setLoading(false);
       }
     },
-    [user, supported, toast, ensureValidPushSubscription]
+    [user, supported, ensureValidPushSubscription]
   );
 
   useEffect(() => {

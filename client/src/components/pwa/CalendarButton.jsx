@@ -78,7 +78,7 @@ export function CalendarHeaderButton() {
     } finally {
       setLoading(false);
     }
-  }, [user, toast]);
+  }, [user]);
 
   useEffect(() => {
     if (open) {
