@@ -139,18 +139,31 @@ export function CalendarHeaderButton() {
   };
 
   const addSeparateDate = () => {
-    if (!holidayDate) return;
+    if (!holidayDate) {
+      toast.warning('Please pick a date first.', 'Calendar');
+      return;
+    }
+    if (!title.trim()) {
+      toast.warning('Please enter a title for this date before adding.', 'Calendar');
+      return;
+    }
     setSeparateItems((prev) => {
-      if (prev.some((x) => x.holiday_date === holidayDate)) return prev;
+      if (prev.some((x) => x.holiday_date === holidayDate)) {
+        toast.info(`${holidayDate} is already in the list.`, 'Calendar');
+        return prev;
+      }
       return [
         ...prev,
-        { holiday_date: holidayDate, title: title.trim() || '', category, description: description.trim() || '' }
+        {
+          holiday_date: holidayDate,
+          title: title.trim(),
+          category,
+          description: description.trim()
+        }
       ].sort((a, b) => a.holiday_date.localeCompare(b.holiday_date));
     });
-  };
-
-  const updateSeparateItem = (d, field, val) => {
-    setSeparateItems((prev) => prev.map((x) => (x.holiday_date === d ? { ...x, [field]: val } : x)));
+    setTitle('');
+    setDescription('');
   };
 
   const removeSeparateDate = (d) => {
@@ -412,136 +425,105 @@ export function CalendarHeaderButton() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {dateMode !== 'separate' && (
-                  <>
-                    <FloatingInput
-                      id="calendar_title"
-                      name="title"
-                      label="Holiday / Observance Title"
-                      placeholder="e.g. Republic Day, NSS Special Camp"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      icon={Tag}
-                      required
-                    />
-                    <ModernSelect
-                      id="calendar_category"
-                      name="category"
-                      label="Category"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      options={CATEGORY_OPTIONS}
-                      required
-                    />
-                  </>
+                <FloatingInput
+                  id="calendar_title"
+                  name="title"
+                  label="Holiday / Observance Title"
+                  placeholder="e.g. Republic Day, NSS Special Camp"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  icon={Tag}
+                  required={dateMode !== 'separate'}
+                />
+                <ModernSelect
+                  id="calendar_category"
+                  name="category"
+                  label="Category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  options={CATEGORY_OPTIONS}
+                  required
+                />
+                <ModernDatePicker
+                  id="calendar_start_date"
+                  name="holiday_date"
+                  label={dateMode === 'range' ? 'Start Date' : 'Date'}
+                  value={holidayDate}
+                  onChange={(e) => setHolidayDate(e.target.value)}
+                  required={dateMode !== 'separate'}
+                />
+                {dateMode === 'range' && (
+                  <ModernDatePicker
+                    id="calendar_end_date"
+                    name="end_date"
+                    label="End Date"
+                    value={endDate}
+                    minDate={holidayDate || '1950-01-01'}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    required
+                  />
                 )}
-                {dateMode === 'separate' ? (
-                  <div className="sm:col-span-2 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-                      <div className="flex-1 min-w-0">
-                        <ModernDatePicker
-                          id="calendar_pick_date"
-                          name="holiday_date"
-                          label="Pick Date to Add"
-                          value={holidayDate}
-                          onChange={(e) => setHolidayDate(e.target.value)}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={addSeparateDate}
-                        className="h-[50px] px-4 rounded-xl bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors shrink-0"
-                      >
-                        <Plus className="w-4 h-4" /> Add Date
-                      </button>
+                <div className={dateMode === 'separate' ? 'sm:col-span-1 flex items-end' : 'sm:col-span-2'}>
+                  <div className="w-full">
+                    <FloatingInput
+                      id="calendar_description"
+                      name="description"
+                      label="Short Note (Optional)"
+                      placeholder="Optional note for this date"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      icon={FileText}
+                    />
+                  </div>
+                </div>
+                {dateMode === 'separate' && (
+                  <div className="sm:col-span-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={addSeparateDate}
+                      className="h-[44px] px-4 rounded-xl bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-4 h-4" /> Add Date to List
+                    </button>
+                  </div>
+                )}
+                {dateMode === 'separate' && separateItems.length > 0 && (
+                  <div className="sm:col-span-2 space-y-2 pt-1">
+                    <div className="text-[11px] font-bold text-[#475569]">
+                      Added Dates ({separateItems.length})
                     </div>
-                    {separateItems.length > 0 && (
-                      <div className="space-y-2.5">
-                        {separateItems.map((item) => (
-                          <div
-                            key={item.holiday_date}
-                            className="p-3 rounded-xl border border-[#CBD5E1] bg-white space-y-2.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
+                    <div className="space-y-1.5">
+                      {separateItems.map((item) => (
+                        <div
+                          key={item.holiday_date}
+                          className="p-2.5 rounded-xl border border-[#CBD5E1] bg-white flex items-start justify-between gap-2.5"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="px-2.5 py-0.5 rounded-full bg-[#D97706] text-white text-[11px] font-bold">
                                 {item.holiday_date}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => removeSeparateDate(item.holiday_date)}
-                                className="text-red-600 hover:bg-red-50 rounded-lg p-1 cursor-pointer"
-                                aria-label={`Remove ${item.holiday_date}`}
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
+                              <span className="text-xs font-bold text-[#172033]">{item.title}</span>
+                              <span className="text-[10px] uppercase font-semibold text-[#64748B]">
+                                {item.category}
+                              </span>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                              <FloatingInput
-                                id={`sep_title_${item.holiday_date}`}
-                                name="title"
-                                label="Title for this date"
-                                placeholder="e.g. NSS Special Camp"
-                                value={item.title}
-                                onChange={(e) => updateSeparateItem(item.holiday_date, 'title', e.target.value)}
-                                icon={Tag}
-                                required
-                              />
-                              <ModernSelect
-                                id={`sep_cat_${item.holiday_date}`}
-                                name="category"
-                                label="Category"
-                                value={item.category}
-                                onChange={(e) => updateSeparateItem(item.holiday_date, 'category', e.target.value)}
-                                options={CATEGORY_OPTIONS}
-                              />
-                            </div>
-                            <FloatingInput
-                              id={`sep_desc_${item.holiday_date}`}
-                              name="description"
-                              label="Optional Note"
-                              placeholder="Optional note for this date"
-                              value={item.description}
-                              onChange={(e) => updateSeparateItem(item.holiday_date, 'description', e.target.value)}
-                              icon={FileText}
-                            />
+                            {item.description && (
+                              <div className="text-[11px] text-[#64748B] mt-1">{item.description}</div>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <ModernDatePicker
-                      id="calendar_start_date"
-                      name="holiday_date"
-                      label={dateMode === 'range' ? 'Start Date' : 'Date'}
-                      value={holidayDate}
-                      onChange={(e) => setHolidayDate(e.target.value)}
-                      required
-                    />
-                    {dateMode === 'range' && (
-                      <ModernDatePicker
-                        id="calendar_end_date"
-                        name="end_date"
-                        label="End Date"
-                        value={endDate}
-                        minDate={holidayDate || '1950-01-01'}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        required
-                      />
-                    )}
-                    <div className="sm:col-span-2">
-                      <FloatingInput
-                        id="calendar_description"
-                        name="description"
-                        label="Short Note (Optional)"
-                        placeholder="Optional note shown with the notification"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        icon={FileText}
-                      />
+                          <button
+                            type="button"
+                            onClick={() => removeSeparateDate(item.holiday_date)}
+                            className="text-red-600 hover:bg-red-50 rounded-lg p-1 cursor-pointer shrink-0"
+                            aria-label={`Remove ${item.holiday_date}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
 
