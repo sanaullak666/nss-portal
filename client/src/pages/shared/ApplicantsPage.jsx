@@ -31,6 +31,7 @@ import FieldLabel from '../../components/ui/FieldLabel';
 import FileDropzone from '../../components/ui/FileDropzone';
 import FloatingInput from '../../components/ui/FloatingInput';
 import GlassModal from '../../components/ui/GlassModal';
+import ApplicantProfileDrawer from '../../components/ui/ApplicantProfileDrawer';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
@@ -1234,82 +1235,16 @@ export default function ApplicantsPage() {
         </div>
       </div>
 
-      {/* View Modal */}
-      <GlassModal
+      {/* Modern Applicant Profile Drawer */}
+      <ApplicantProfileDrawer
         open={Boolean(viewReg)}
+        applicant={viewReg}
         onClose={() => setViewReg(null)}
-        title={viewReg?.applicant_name || 'Applicant Details'}
-        subtitle={
-          viewReg ? `${viewReg.registration_id} · ${viewReg.unit_number}` : ''
-        }
-        size="2xl"
-        footer={
-          viewReg ? (
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={`/api/applicants/${viewReg.id}/pdf`}
-                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-red-700 text-white text-xs font-bold"
-              >
-                <Download className="w-3.5 h-3.5" /> Download PDF Receipt
-              </a>
-              {viewReg.has_certificate && (
-                <a
-                  href={`/api/applicants/${viewReg.id}/certificate`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[#0F1F5C] text-white text-xs font-bold"
-                >
-                  View Previous NSS Certificate
-                </a>
-              )}
-              {viewReg.volunteer_id && (
-                <button
-                  type="button"
-                  onClick={() => handleResendCredentials(viewReg)}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" /> Reissue &amp; Email Credentials
-                </button>
-              )}
-            </div>
-          ) : null
-        }
-      >
-        {viewReg && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div><strong>Univ Reg No:</strong> {viewReg.univ_reg_no}</div>
-            <div><strong>Email:</strong> {viewReg.email}</div>
-            <div><strong>Mobile:</strong> {viewReg.contact_number}</div>
-            <div><strong>Alt Mobile:</strong> {viewReg.alt_contact_number || 'N/A'}</div>
-            <div><strong>Gender:</strong> {viewReg.gender}</div>
-            <div>
-              <strong>DOB &amp; Age:</strong> {formatDobForInput(viewReg.dob) || 'N/A'}{' '}
-              {viewReg.age ? `(${viewReg.age} yrs)` : ''}
-            </div>
-            <div><strong>Blood Group:</strong> {viewReg.blood_group}</div>
-            <div><strong>Aadhaar (Masked):</strong> {viewReg.aadhaar_masked}</div>
-            <div><strong>Native State:</strong> {viewReg.native_state}</div>
-            <div><strong>Department:</strong> {viewReg.department}</div>
-            <div><strong>Course &amp; Year:</strong> {viewReg.course} ({viewReg.year_of_study})</div>
-            <div><strong>Previous NSS:</strong> {viewReg.is_previous_volunteer}</div>
-            <div><strong>Leadership Interest:</strong> {viewReg.interested_in_leadership}</div>
-            <div><strong>Interested in Media:</strong> {viewReg.interested_in_media || 'No'}</div>
-            <div className="sm:col-span-2">
-              <strong>Languages Spoken:</strong>{' '}
-              {parseListValue(viewReg.languages_spoken).join(', ') || 'None'}
-            </div>
-            {viewReg.interested_in_media === 'Yes' && (
-              <div className="sm:col-span-2">
-                <strong>Media Roles:</strong>{' '}
-                {parseListValue(viewReg.media_roles).join(', ') || 'None specified'}
-              </div>
-            )}
-            <div className="sm:col-span-2"><strong>Present Address:</strong> {viewReg.present_address}</div>
-            <div className="sm:col-span-2"><strong>Permanent Address:</strong> {viewReg.permanent_address}</div>
-            <div className="sm:col-span-2"><strong>Extra Skills:</strong> {viewReg.extra_curricular_skills || 'None'}</div>
-          </div>
-        )}
-      </GlassModal>
+        onReissueCredentials={handleResendCredentials}
+        reissuing={actionLoading}
+        formatDob={formatDobForInput}
+        parseList={parseListValue}
+      />
 
       {/* Create / Edit Full Registration Modal */}
       <GlassModal

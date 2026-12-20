@@ -362,6 +362,27 @@
   color: #d97706 !important;
 }
 
+@keyframes nss-drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.nss-drawer-enter {
+  animation: nss-drawer-slide-in 0.22s var(--ease-standard) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nss-drawer-enter {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nss-skeleton,
   .nss-toast-enter,
