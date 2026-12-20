@@ -6,14 +6,26 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  FileText,
   MapPin,
   Plus,
-  Trash2
+  Tag,
+  Trash2,
+  X
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import FloatingInput from '../ui/FloatingInput';
 import GlassModal from '../ui/GlassModal';
+import ModernDatePicker from '../ui/ModernDatePicker';
+import ModernSelect from '../ui/ModernSelect';
+
+const CATEGORY_OPTIONS = [
+  { value: 'holiday', label: 'Holiday' },
+  { value: 'observance', label: 'NSS / National Observance' },
+  { value: 'special', label: 'Special Notice' }
+];
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -218,9 +230,9 @@ export function CalendarHeaderButton() {
       <GlassModal
         open={open}
         onClose={() => setOpen(false)}
-        size="lg"
+        size="xl"
         title="NSS Events & Holidays Calendar"
-        subtitle="Green dates mark NSS events; amber/red dates mark holidays & observances"
+        subtitle="Solid green dates mark NSS events · Solid orange dates mark holidays & observances"
         headerBadge={
           <div className="w-10 h-10 rounded-xl bg-[#991B1B] text-white flex items-center justify-center shrink-0">
             <Calendar className="w-5 h-5" />
@@ -290,92 +302,94 @@ export function CalendarHeaderButton() {
           {user?.role === 'admin' && showAddForm && (
             <form
               onSubmit={handleAddHoliday}
-              className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5"
+              className="p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-4 shadow-xs"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[#172033]">
-                  Add Calendar Date(s) (sends In-App, Push & Telegram alert)
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div>
+                  <div className="text-sm font-bold text-[#172033]">
+                    Add Calendar Date(s)
+                  </div>
+                  <div className="text-[11px] text-[#64748B]">
+                    Automatically notifies via In-App, Web Push &amp; Telegram
+                  </div>
                 </div>
-                <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-[11px] font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setDateMode('single')}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      dateMode === 'single' ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
-                    }`}
-                  >
-                    Single Date
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDateMode('range')}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      dateMode === 'range' ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
-                    }`}
-                  >
-                    Bulk Range
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDateMode('separate')}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      dateMode === 'separate' ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
-                    }`}
-                  >
-                    Separate Dates
-                  </button>
+                <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white p-1 text-xs font-semibold shadow-xs">
+                  {[
+                    { id: 'single', label: 'Single Date' },
+                    { id: 'range', label: 'Bulk Range' },
+                    { id: 'separate', label: 'Separate Dates' }
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setDateMode(tab.id)}
+                      className={`px-3 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                        dateMode === tab.id
+                          ? 'bg-[#991B1B] text-white shadow-xs'
+                          : 'text-[#64748B] hover:text-[#172033]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <FloatingInput
+                  id="calendar_title"
+                  name="title"
+                  label="Holiday / Observance Title"
+                  placeholder="e.g. Republic Day, NSS Special Camp"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Holiday / Observance title"
+                  icon={Tag}
                   required
-                  className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
                 />
-                <select
+                <ModernSelect
+                  id="calendar_category"
+                  name="category"
+                  label="Category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-                >
-                  <option value="holiday">Holiday</option>
-                  <option value="observance">NSS / National Observance</option>
-                  <option value="special">Special Notice</option>
-                </select>
+                  options={CATEGORY_OPTIONS}
+                  required
+                />
                 {dateMode === 'separate' ? (
-                  <div className="sm:col-span-2 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="date"
-                        value={holidayDate}
-                        onChange={(e) => setHolidayDate(e.target.value)}
-                        className="flex-1 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-                      />
+                  <div className="sm:col-span-2 space-y-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                      <div className="flex-1 min-w-0">
+                        <ModernDatePicker
+                          id="calendar_pick_date"
+                          name="holiday_date"
+                          label="Pick Date to Add"
+                          value={holidayDate}
+                          onChange={(e) => setHolidayDate(e.target.value)}
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={addSeparateDate}
-                        className="px-3 py-2 rounded-lg bg-[#172033] hover:bg-[#0F172A] text-white text-xs font-semibold cursor-pointer"
+                        className="h-[50px] px-4 rounded-xl bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors shrink-0"
                       >
-                        + Add Date
+                        <Plus className="w-4 h-4" /> Add Date
                       </button>
                     </div>
                     {separateDates.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {separateDates.map((d) => (
                           <span
                             key={d}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D97706] text-white text-[11px] font-semibold shadow-xs"
                           >
                             {d}
                             <button
                               type="button"
                               onClick={() => removeSeparateDate(d)}
-                              className="text-amber-800 hover:text-red-700 font-bold cursor-pointer"
+                              className="hover:bg-white/20 rounded-full p-0.5 cursor-pointer"
                               aria-label={`Remove ${d}`}
                             >
-                              ×
+                              <X className="w-3 h-3" />
                             </button>
                           </span>
                         ))}
@@ -384,45 +398,52 @@ export function CalendarHeaderButton() {
                   </div>
                 ) : (
                   <>
-                    <input
-                      type="date"
+                    <ModernDatePicker
+                      id="calendar_start_date"
+                      name="holiday_date"
+                      label={dateMode === 'range' ? 'Start Date' : 'Date'}
                       value={holidayDate}
                       onChange={(e) => setHolidayDate(e.target.value)}
                       required
-                      className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
                     />
                     {dateMode === 'range' && (
-                      <input
-                        type="date"
+                      <ModernDatePicker
+                        id="calendar_end_date"
+                        name="end_date"
+                        label="End Date"
                         value={endDate}
-                        min={holidayDate}
+                        minDate={holidayDate || '1950-01-01'}
                         onChange={(e) => setEndDate(e.target.value)}
                         required
-                        className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
                       />
                     )}
                   </>
                 )}
+                <div className="sm:col-span-2">
+                  <FloatingInput
+                    id="calendar_description"
+                    name="description"
+                    label="Short Note (Optional)"
+                    placeholder="Optional note shown with the notification"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    icon={FileText}
+                  />
+                </div>
               </div>
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional short note"
-                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-              />
-              <div className="flex justify-end gap-2">
+
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowAddForm(false)}
-                  className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
                 >
                   {saving ? 'Saving...' : 'Save & Notify'}
                 </button>
