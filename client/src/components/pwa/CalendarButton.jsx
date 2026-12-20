@@ -212,7 +212,9 @@ export function CalendarHeaderButton() {
         });
         notifySummary = {
           summaryTitle: `${separateItems.length} New Calendar Date(s)`,
-          summaryBody: separateItems.map((it) => `${it.holiday_date}: ${it.title.trim()}`).join(' | ')
+          summaryBody: separateItems
+            .map((it) => `• ${it.holiday_date}: ${it.title.trim()}${it.description.trim() ? ` (${it.description.trim()})` : ''}`)
+            .join('\n')
         };
       } else {
         await api.post('/calendar/holidays', {
