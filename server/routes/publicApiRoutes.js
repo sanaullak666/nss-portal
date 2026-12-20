@@ -20,7 +20,7 @@ router.get('/csrf-token', setNoCache, publicApiController.getCsrfToken);
 // Public form constants & portal status
 router.get('/constants', setNoCache, publicApiController.getConstants);
 
-// Public registration submission (multipart + magic-byte validation + CSRF + rate limit)
+// Public registration submission (multipart + magic-byte validation + rate limit)
 router.post(
   '/register',
   registrationLimiter,
@@ -49,7 +49,6 @@ router.post(
       next();
     });
   },
-  csrfProtection,
   validateRegistrationApi,
   publicApiController.register
 );
