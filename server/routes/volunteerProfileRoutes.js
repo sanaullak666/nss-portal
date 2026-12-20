@@ -12,5 +12,7 @@ router.use(requireAuth, mustChangePasswordGuard, requireRole('volunteer'));
 
 router.get('/', volunteerProfileController.getProfile);
 router.put('/', csrfProtection, volunteerProfileController.updateProfile);
+router.get('/id-card/qr', volunteerProfileController.getMyIdCardQr);
+router.get('/id-card/pdf', volunteerProfileController.downloadMyIdCardPdf);
 
 module.exports = router;

@@ -1,8 +1,10 @@
 const db = require('../config/database');
+const QRCode = require('qrcode');
 const VolunteerModel = require('../models/volunteerModel');
 const { maskAadhaar } = require('../utils/crypto');
 const { MEDIA_ROLES } = require('../config/constants');
 const { logAudit } = require('../utils/auditLogger');
+const { generateVolunteerIdCardPdfBuffer } = require('../utils/idCardPdfGenerator');
 
 exports.getProfile = async (req, res) => {
   try {
@@ -50,6 +52,86 @@ exports.getProfile = async (req, res) => {
   } catch (err) {
     console.error('Get Volunteer Profile Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to load profile.' });
+  }
+};
+
+exports.getMyIdCardQr = async (req, res) => {
+  try {
+    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    if (!volunteer || !volunteer.reg_code) {
+      return res.status(404).send('Volunteer ID not found.');
+    }
+    const origin = `${req.protocol}://${req.get('host')}`;
+    const verifyUrl = `${origin}/verify-volunteer/${encodeURIComponent(volunteer.reg_code)}`;
+    const pngBuffer = await QRCode.toBuffer(verifyUrl, { width: 220, margin: 1 });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return res.send(pngBuffer);
+  } catch (err) {
+    console.error('Get ID Card QR Error:', err);
+    return res.status(500).send('Failed to generate QR code.');
+  }
+};
+
+exports.downloadMyIdCardPdf = async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `SELECT v.id AS volunteer_id, v.status AS volunteer_status,
+              u.name, u.email,
+              r.registration_id AS reg_code, r.univ_reg_no, r.unit_number,
+              r.department, r.course, r.year_of_study, r.contact_number, r.blood_group
+       FROM volunteers v
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       WHERE v.user_id = ?
+       LIMIT 1`,
+      [req.user.id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+    const vol = rows[0];
+    const origin = `${req.protocol}://${req.get('host')}`;
+    const verifyUrl = `${origin}/verify-volunteer/${encodeURIComponent(vol.reg_code)}`;
+    const pdfBuffer = await generateVolunteerIdCardPdfBuffer(vol, verifyUrl);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="NSS_ID_Card_${vol.reg_code}.pdf"`);
+    return res.send(pdfBuffer);
+  } catch (err) {
+    console.error('Download ID Card PDF Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to generate ID card PDF.' });
+  }
+};
+
+exports.verifyPublicVolunteerId = async (req, res) => {
+  const regCode = String(req.params.regCode || '').trim().toUpperCase();
+  if (!regCode) {
+    return res.status(400).json({ success: false, error: 'Registration ID is required.' });
+  }
+  try {
+    const [rows] = await db.query(
+      `SELECT u.name, v.status AS volunteer_status,
+              r.registration_id AS reg_code, r.unit_number, r.department,
+              r.course, r.year_of_study, r.blood_group, r.created_at
+       FROM volunteers v
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       WHERE UPPER(r.registration_id) = ?
+       LIMIT 1`,
+      [regCode]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        valid: false,
+        error: 'No active NSS volunteer found matching this ID.'
+      });
+    }
+    return res.json({ success: true, valid: true, volunteer: rows[0] });
+  } catch (err) {
+    console.error('Verify Volunteer ID Error:', err);
+    return res.status(500).json({ success: false, error: 'Verification lookup failed.' });
   }
 };
 

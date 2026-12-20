@@ -5,6 +5,7 @@ import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import VolunteerIdCard from '../../components/pwa/VolunteerIdCard';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
 import FieldLabel from '../../components/ui/FieldLabel';
 import FloatingInput from '../../components/ui/FloatingInput';
@@ -121,29 +122,8 @@ export default function VolunteerProfilePage() {
 
       {profile && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white p-6 shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)] flex flex-col justify-between gap-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
-                  Pondicherry University NSS
-                </div>
-                <h2 className="text-lg sm:text-xl font-bold text-white mt-1">{profile.name}</h2>
-                <p className="text-xs text-white/85 mt-0.5">{profile.department}</p>
-              </div>
-              <span className="shrink-0 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-mono font-semibold text-white">
-                {profile.unit_number}
-              </span>
-            </div>
-            <div className="pt-3 border-t border-white/20 flex items-center justify-between gap-2 text-xs">
-              <div>
-                <span className="text-white/75 block">Volunteer ID</span>
-                <span className="font-mono font-bold text-sm text-white">{profile.reg_code}</span>
-              </div>
-              <div className="text-right">
-                <span className="text-white/75 block">Univ Reg No</span>
-                <span className="font-mono font-semibold text-white">{profile.univ_reg_no}</span>
-              </div>
-            </div>
+          <div className="lg:col-span-5">
+            <VolunteerIdCard profile={profile} />
           </div>
 
           <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] p-6">

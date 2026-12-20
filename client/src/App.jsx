@@ -28,6 +28,7 @@ import VolunteerEventsPage from './pages/volunteer/VolunteerEventsPage';
 import LiveEventAttendancePage from './pages/shared/LiveEventAttendancePage';
 import VolunteerCheckinPage from './pages/volunteer/VolunteerCheckinPage';
 import VerifyCertificatePage from './pages/VerifyCertificatePage';
+import VerifyVolunteerPage from './pages/VerifyVolunteerPage';
 import VolunteerCertificatesPage from './pages/volunteer/VolunteerCertificatesPage';
 import CertificatesManagePage from './pages/shared/CertificatesManagePage';
 import AnnouncementsPage from './pages/shared/AnnouncementsPage';
@@ -50,6 +51,7 @@ export default function App() {
                 <Route path="/success/:registrationId" element={<SuccessPage />} />
                 <Route path="/track-registration" element={<TrackPage />} />
                 <Route path="/verify/:code" element={<VerifyCertificatePage />} />
+                <Route path="/verify-volunteer/:regCode" element={<VerifyVolunteerPage />} />
                 <Route
                   path="/login"
                   element={
