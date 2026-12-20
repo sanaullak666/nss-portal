@@ -4,6 +4,7 @@ import { KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
 import { useToast } from '../context/ToastContext';
 import AlertBanner from '../components/ui/AlertBanner';
+import AnimatedOtpInput from '../components/ui/AnimatedOtpInput';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function ForgotPasswordPage() {
@@ -111,20 +112,17 @@ export default function ForgotPasswordPage() {
 
           {step === 2 && (
             <form onSubmit={handleReset} className="space-y-4">
-              <FloatingInput
-                id="otp"
-                name="otp_code"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                label="Verification OTP"
-                hint="6 digits"
-                placeholder="Enter 6-digit OTP"
+              <AnimatedOtpInput
                 value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                icon={KeyRound}
-                inputClassName="font-mono tabular-nums tracking-[0.2em] font-semibold"
-                required
+                onChange={(val) => {
+                  setOtpCode(val);
+                  if (error) setError('');
+                }}
+                disabled={loading}
+                error={error}
+                label="Verification OTP"
+                helperText="Enter or paste the 6-digit reset code sent to your email or Telegram"
+                autoFocus
               />
               <FloatingInput
                 id="newPw"
@@ -153,7 +151,7 @@ export default function ForgotPasswordPage() {
               />
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || otpCode.length < 6}
                 className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}

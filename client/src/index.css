@@ -270,6 +270,55 @@
   border-radius: 9999px;
 }
 
+@keyframes nss-otp-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nss-otp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes nss-otp-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.nss-otp-pop {
+  animation: nss-otp-pop 0.2s var(--ease-standard);
+}
+
+.nss-otp-shake {
+  animation: nss-otp-shake 0.34s var(--ease-standard);
+}
+
+.nss-otp-caret {
+  animation: nss-otp-caret 1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nss-skeleton,
   .nss-toast-enter,
@@ -281,7 +330,10 @@
   .nss-page-enter,
   .nss-sidebar-content-enter,
   .nss-popover-enter,
-  .nss-vertical-label-enter {
+  .nss-vertical-label-enter,
+  .nss-otp-pop,
+  .nss-otp-shake,
+  .nss-otp-caret {
     animation: none;
   }
 }

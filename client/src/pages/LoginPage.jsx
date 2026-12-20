@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { KeyRound, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { NSS_PU_APP } from '../utils/pwa';
 import { PwaInstallBanner } from '../components/pwa/PwaInstallControl';
 import AlertBanner from '../components/ui/AlertBanner';
+import AnimatedOtpInput from '../components/ui/AnimatedOtpInput';
 import FloatingInput from '../components/ui/FloatingInput';
 
 export default function LoginPage() {
@@ -199,26 +200,22 @@ export default function LoginPage() {
             </form>
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <FloatingInput
-                id="otp_code"
-                name="otp_code"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                label="Verification OTP"
-                hint="6 digits"
-                placeholder="Enter 6-digit code"
+              <AnimatedOtpInput
                 value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                icon={KeyRound}
-                inputClassName="font-mono tabular-nums tracking-[0.2em] font-semibold"
-                required
+                onChange={(val) => {
+                  setOtpCode(val);
+                  if (error) setError('');
+                }}
+                disabled={loading}
+                error={error}
+                label="Verification OTP"
+                helperText="Enter or paste the 6-digit code sent to your email or Telegram"
                 autoFocus
               />
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || otpCode.length < 6}
                 className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
