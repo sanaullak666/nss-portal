@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -13,7 +13,7 @@ import {
   X
 } from 'lucide-react';
 import notify from '../../lib/toast';
-import OverlayPortal, { useIsMobile } from './OverlayPortal';
+import OverlayPortal, { getFocusableElements, useIsMobile } from './OverlayPortal';
 
 function Section({ title, children }) {
   return (
@@ -116,9 +116,46 @@ export default function ApplicantProfileDrawer({
   parseList
 }) {
   const isMobile = useIsMobile();
+  const panelRef = useRef(null);
   const [confirmReissue, setConfirmReissue] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [touchStartY, setTouchStartY] = useState(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+
+    const timer = requestAnimationFrame(() => {
+      const focusables = getFocusableElements(panel);
+      if (focusables.length > 0) {
+        focusables[0].focus({ preventScroll: true });
+      } else {
+        panel.focus({ preventScroll: true });
+      }
+    });
+
+    const handleTabTrap = (e) => {
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const focusables = getFocusableElements(panelRef.current);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleTabTrap);
+    return () => {
+      cancelAnimationFrame(timer);
+      document.removeEventListener('keydown', handleTabTrap);
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -163,34 +200,32 @@ export default function ApplicantProfileDrawer({
   };
 
   return (
-    <OverlayPortal
-      open={open}
-      onClose={handleClose}
-      closeOnEscape
-      closeOnBackdrop
-      className="fixed inset-0 z-[80] flex justify-end items-end sm:items-stretch"
-    >
-      <div
-        className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] transition-opacity"
-        aria-hidden="true"
-      />
+    <OverlayPortal open={open} onEscape={handleClose}>
+      <div className="fixed inset-0 z-[80] flex justify-end items-end sm:items-stretch">
+        <div
+          onClick={handleClose}
+          className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] transition-opacity"
+          aria-hidden="true"
+        />
 
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="applicant-drawer-title"
-        onTouchStart={(e) => {
-          if (isMobile) setTouchStartY(e.touches[0]?.clientY ?? null);
-        }}
-        onTouchEnd={(e) => {
-          if (isMobile && touchStartY !== null) {
-            const endY = e.changedTouches[0]?.clientY ?? touchStartY;
-            if (endY - touchStartY > 90) handleClose();
-            setTouchStartY(null);
-          }
-        }}
-        className="relative z-10 w-full sm:max-w-[560px] h-[94dvh] sm:h-full bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none shadow-2xl flex flex-col overflow-hidden nss-drawer-enter"
-      >
+        <div
+          ref={panelRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="applicant-drawer-title"
+          onTouchStart={(e) => {
+            if (isMobile) setTouchStartY(e.touches[0]?.clientY ?? null);
+          }}
+          onTouchEnd={(e) => {
+            if (isMobile && touchStartY !== null) {
+              const endY = e.changedTouches[0]?.clientY ?? touchStartY;
+              if (endY - touchStartY > 90) handleClose();
+              setTouchStartY(null);
+            }
+          }}
+          className="relative z-10 w-full sm:max-w-[560px] h-[94dvh] sm:h-full bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none shadow-2xl flex flex-col overflow-hidden nss-drawer-enter focus:outline-none"
+        >
         {isMobile && (
           <div className="pt-2 pb-1 flex justify-center shrink-0">
             <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
@@ -485,6 +520,7 @@ export default function ApplicantProfileDrawer({
             </div>
           </footer>
         )}
+        </div>
       </div>
     </OverlayPortal>
   );
