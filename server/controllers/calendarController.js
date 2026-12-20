@@ -145,6 +145,75 @@ exports.createHoliday = async (req, res) => {
   }
 };
 
+exports.createBulkHolidays = async (req, res) => {
+  const { title, start_date, end_date, category = 'holiday', unit_number = null, description = '' } = req.body || {};
+  if (!title || !String(title).trim()) {
+    return res.status(400).json({ success: false, error: 'Title is required.' });
+  }
+  const startStr = String(start_date || '').trim();
+  const endStr = String(end_date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startStr) || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
+    return res.status(400).json({ success: false, error: 'Valid start_date and end_date (YYYY-MM-DD) are required.' });
+  }
+  const startMs = Date.parse(`${startStr}T00:00:00Z`);
+  const endMs = Date.parse(`${endStr}T00:00:00Z`);
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
+    return res.status(400).json({ success: false, error: 'End date must be on or after start date.' });
+  }
+  const dayCount = Math.floor((endMs - startMs) / 86400000) + 1;
+  if (dayCount > 60) {
+    return res.status(400).json({ success: false, error: 'Bulk add is limited to 60 days at once.' });
+  }
+
+  const cleanCat = ['holiday', 'observance', 'special'].includes(category) ? category : 'holiday';
+  const cleanUnit = unit_number && unit_number !== 'ALL' ? String(unit_number).trim() : null;
+  if (cleanUnit && !UNITS.includes(cleanUnit)) {
+    return res.status(400).json({ success: false, error: 'Invalid NSS unit.' });
+  }
+
+  const cleanTitle = String(title).trim();
+  const cleanDesc = String(description || '').trim() || null;
+  const dates = [];
+  for (let i = 0; i < dayCount; i++) {
+    dates.push(new Date(startMs + i * 86400000).toISOString().slice(0, 10));
+  }
+
+  try {
+    const inserted = [];
+    for (const d of dates) {
+      const [ins] = await db.query(
+        `INSERT INTO nss_holidays (title, holiday_date, category, unit_number, description, created_by)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [cleanTitle, d, cleanCat, cleanUnit, cleanDesc, req.user.id]
+      );
+      inserted.push({ id: ins.insertId, title: cleanTitle, holiday_date: d, category: cleanCat, unit_number: cleanUnit, description: cleanDesc });
+    }
+
+    await logAudit(
+      'BULK_CREATE_CALENDAR_HOLIDAYS',
+      req.user.username || req.user.email,
+      `Bulk added ${inserted.length} calendar ${cleanCat} entries: ${cleanTitle} (${startStr} to ${endStr})`
+    );
+
+    const rangeLabel = startStr === endStr ? startStr : `${startStr} to ${endStr}`;
+    await notifyCalendarChange(
+      {
+        id: inserted[0]?.id || Date.now(),
+        title: cleanTitle,
+        holiday_date: rangeLabel,
+        unit_number: cleanUnit,
+        description: cleanDesc
+      },
+      'Updated'
+    );
+
+    return res.status(201).json({ success: true, count: inserted.length, holidays: inserted });
+  } catch (err) {
+    console.error('Bulk Create Holidays Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to add bulk calendar entries.' });
+  }
+};
+
 exports.updateHoliday = async (req, res) => {
   const id = Number(req.params.id);
   const { title, holiday_date, category = 'holiday', unit_number = null, description = '' } = req.body || {};

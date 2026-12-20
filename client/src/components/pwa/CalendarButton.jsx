@@ -44,11 +44,12 @@ export function CalendarHeaderButton() {
 
   // Admin add holiday form
   const [showAddForm, setShowAddForm] = useState(false);
+  const [bulkMode, setBulkMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [holidayDate, setHolidayDate] = useState(selectedDate);
+  const [endDate, setEndDate] = useState(selectedDate);
   const [category, setCategory] = useState('holiday');
-  const [unitNumber, setUnitNumber] = useState('ALL');
   const [description, setDescription] = useState('');
 
   const loadCalendar = useCallback(async () => {
@@ -124,19 +125,28 @@ export function CalendarHeaderButton() {
 
   const handleAddHoliday = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !holidayDate) {
-      toast.warning('Please enter a title and date.', 'Calendar');
+    if (!title.trim() || !holidayDate || (bulkMode && !endDate)) {
+      toast.warning('Please enter a title and valid date(s).', 'Calendar');
       return;
     }
     setSaving(true);
     try {
-      await api.post('/calendar/holidays', {
-        title: title.trim(),
-        holiday_date: holidayDate,
-        category,
-        unit_number: unitNumber,
-        description: description.trim()
-      });
+      if (bulkMode) {
+        await api.post('/calendar/holidays/bulk', {
+          title: title.trim(),
+          start_date: holidayDate,
+          end_date: endDate,
+          category,
+          description: description.trim()
+        });
+      } else {
+        await api.post('/calendar/holidays', {
+          title: title.trim(),
+          holiday_date: holidayDate,
+          category,
+          description: description.trim()
+        });
+      }
       toast.success('Calendar updated & notifications sent to Telegram/PWA!', 'Calendar Updated');
       setTitle('');
       setDescription('');
@@ -239,24 +249,47 @@ export function CalendarHeaderButton() {
                   type="button"
                   onClick={() => {
                     setHolidayDate(selectedDate);
+                    setEndDate(selectedDate);
                     setShowAddForm((v) => !v);
                   }}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Holiday
+                  <Plus className="w-3.5 h-3.5" /> Add / Bulk Dates
                 </button>
               )}
             </div>
           </div>
 
-          {/* Admin Add Holiday Form */}
+          {/* Admin Add Holiday / Bulk Dates Form */}
           {user?.role === 'admin' && showAddForm && (
             <form
               onSubmit={handleAddHoliday}
               className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5"
             >
-              <div className="text-xs font-bold text-[#172033]">
-                Add Holiday / Calendar Notice (sends In-App, Push & Telegram alert)
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#172033]">
+                  Add Calendar Date(s) (sends In-App, Push & Telegram alert)
+                </div>
+                <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setBulkMode(false)}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                      !bulkMode ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
+                    }`}
+                  >
+                    Single Date
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkMode(true)}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                      bulkMode ? 'bg-[#991B1B] text-white' : 'text-[#64748B]'
+                    }`}
+                  >
+                    Bulk Range
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
@@ -264,13 +297,6 @@ export function CalendarHeaderButton() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Holiday / Observance title"
-                  required
-                  className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-                />
-                <input
-                  type="date"
-                  value={holidayDate}
-                  onChange={(e) => setHolidayDate(e.target.value)}
                   required
                   className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
                 />
@@ -283,17 +309,23 @@ export function CalendarHeaderButton() {
                   <option value="observance">NSS / National Observance</option>
                   <option value="special">Special Notice</option>
                 </select>
-                <select
-                  value={unitNumber}
-                  onChange={(e) => setUnitNumber(e.target.value)}
+                <input
+                  type="date"
+                  value={holidayDate}
+                  onChange={(e) => setHolidayDate(e.target.value)}
+                  required
                   className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
-                >
-                  <option value="ALL">All NSS Units</option>
-                  <option value="UNIT 1">UNIT 1</option>
-                  <option value="UNIT 2">UNIT 2</option>
-                  <option value="UNIT 5">UNIT 5</option>
-                  <option value="UNIT 6">UNIT 6</option>
-                </select>
+                />
+                {bulkMode && (
+                  <input
+                    type="date"
+                    value={endDate}
+                    min={holidayDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    required
+                    className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#172033]"
+                  />
+                )}
               </div>
               <input
                 type="text"
@@ -340,10 +372,10 @@ export function CalendarHeaderButton() {
                 let cellStyle = 'bg-white border-[#E2E8F0] text-[#172033] hover:bg-[#F8FAFC]';
                 if (hasEvent) {
                   cellStyle =
-                    'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold hover:bg-emerald-100';
+                    'bg-[#15803D] border-[#15803D] text-white font-bold hover:bg-[#166534]';
                 } else if (hasHoliday) {
                   cellStyle =
-                    'bg-amber-50 border-amber-300 text-amber-900 font-semibold hover:bg-amber-100';
+                    'bg-[#D97706] border-[#D97706] text-white font-bold hover:bg-[#B45309]';
                 }
 
                 return (
@@ -351,17 +383,11 @@ export function CalendarHeaderButton() {
                     key={ymd}
                     type="button"
                     onClick={() => setSelectedDate(ymd)}
-                    className={`h-11 sm:h-12 rounded-xl border text-xs flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${cellStyle} ${
+                    className={`h-11 sm:h-12 rounded-xl border text-xs flex items-center justify-center cursor-pointer transition-all ${cellStyle} ${
                       isSelected ? 'ring-2 ring-[#991B1B] ring-offset-1' : ''
-                    } ${isToday && !isSelected ? 'underline decoration-[#991B1B]' : ''}`}
+                    } ${isToday && !isSelected ? 'underline decoration-2' : ''}`}
                   >
                     <span>{day}</span>
-                    {(hasEvent || hasHoliday) && (
-                      <span className="flex items-center gap-1">
-                        {hasEvent && <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />}
-                        {hasHoliday && <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />}
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -395,10 +421,9 @@ export function CalendarHeaderButton() {
                           {h.category}
                         </span>
                       </div>
-                      <div className="text-[11px] text-amber-800 mt-0.5">
-                        {h.unit_number || 'All Units'}
-                        {h.description ? ` · ${h.description}` : ''}
-                      </div>
+                      {h.description && (
+                        <div className="text-[11px] text-amber-800 mt-0.5">{h.description}</div>
+                      )}
                     </div>
                     {user?.role === 'admin' && (
                       <button
@@ -432,7 +457,7 @@ export function CalendarHeaderButton() {
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="w-3 h-3" /> {ev.venue}
                         </span>
-                        <span>{ev.unit_number || 'All Units'}</span>
+                        {ev.unit_number && <span>{ev.unit_number}</span>}
                       </div>
                       {ev.description && (
                         <div className="text-[11px] text-emerald-900/80">{ev.description}</div>

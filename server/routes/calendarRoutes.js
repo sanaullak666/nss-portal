@@ -8,6 +8,7 @@ router.use(requireAuth, mustChangePasswordGuard);
 
 router.get('/', calendarController.getCalendarData);
 router.post('/holidays', requireRole('admin'), csrfProtection, calendarController.createHoliday);
+router.post('/holidays/bulk', requireRole('admin'), csrfProtection, calendarController.createBulkHolidays);
 router.put('/holidays/:id', requireRole('admin'), csrfProtection, calendarController.updateHoliday);
 router.delete('/holidays/:id', requireRole('admin'), csrfProtection, calendarController.deleteHoliday);
 
