@@ -22,6 +22,7 @@ import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
+import EventRow from '../../components/events/EventRow';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
@@ -428,13 +429,13 @@ export default function EventsManagePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="flex flex-col gap-3">
         {loading ? (
-          <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
             <TableSkeleton rows={4} columns={4} />
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="col-span-full bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0]">
             {statusFilter || searchQuery.trim() ? (
               <NoSearchResults
                 title="No Matching NSS Events"
@@ -455,133 +456,16 @@ export default function EventsManagePage() {
           </div>
         ) : (
           filteredEvents.map((ev) => (
-            <div
+            <EventRow
               key={ev.id}
-              className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#EEF2FF] text-[#0F1F5C] mb-1.5">
-                      {ev.unit_number || 'ALL UNITS'}
-                    </span>
-                    <h2 className="text-lg font-semibold text-[#0F172A]">{ev.title}</h2>
-                  </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
-                      ev.status === 'live'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : ev.status === 'scheduled'
-                        ? 'bg-blue-50 text-[#2563EB] border-blue-200'
-                        : ev.status === 'open'
-                        ? 'bg-[#EEF2FF] text-[#0F1F5C] border-[#0F1F5C]/15'
-                        : ev.status === 'cancelled'
-                        ? 'bg-red-50 text-red-700 border-red-200'
-                        : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
-                    }`}
-                  >
-                    {ev.status === 'live' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                    )}
-                    {ev.status}
-                  </span>
-                </div>
-
-                {ev.description && (
-                  <p className="text-xs sm:text-sm text-[#475569] mt-2 line-clamp-2">
-                    {ev.description}
-                  </p>
-                )}
-
-                <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-[#475569] tabular-nums">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                    <span>{ev.event_date}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                    <span>
-                      {ev.start_time} - {ev.end_time}
-                    </span>
-                  </div>
-                  <div className="col-span-2 flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#64748B] shrink-0" strokeWidth={1.5} />
-                      <span>{ev.venue}</span>
-                    </div>
-                    {ev.geofence_enabled && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
-                        <ShieldCheck className="w-3 h-3" strokeWidth={1.8} />
-                        Geo-Fence &middot; {ev.geofence_radius_m || 150}m
-                      </span>
-                    )}
-                  </div>
-                  {ev.signup_opening_display && (
-                    <div className="col-span-2 flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB]">
-                      <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                      <span>Sign-ups open: {ev.signup_opening_display}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs text-[#475569] tabular-nums">
-                  Signups: <strong className="font-semibold text-[#0F172A]">{ev.approved_signups}</strong>{' '}
-                  approved &middot;{' '}
-                  <strong className="font-semibold text-[#0F172A]">{ev.pending_signups}</strong> pending
-                </div>
-
-                {ev.canManage && (
-                  <div className="flex flex-wrap items-center gap-2 lg:gap-1.5 w-full sm:w-auto">
-                    <div className="min-w-[136px] lg:min-w-0 lg:w-[112px] flex-1 sm:flex-none">
-                      <ModernSelect
-                        size="sm"
-                        align="right"
-                        popoverMinWidth
-                        value={ev.status}
-                        onChange={(e) => handleStatusChange(ev, e.target.value)}
-                        options={STATUSES.map((st) => ({
-                          value: st,
-                          label: st.charAt(0).toUpperCase() + st.slice(1)
-                        }))}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openSignupsModal(ev)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] lg:min-h-[36px] rounded-xl lg:rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-[#0F172A] text-xs font-semibold cursor-pointer transition-colors duration-150"
-                    >
-                      <Users className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Signups
-                    </button>
-                    <Link
-                      to={`${rolePrefix}/events/${ev.id}/live`}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[36px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors duration-150"
-                    >
-                      <QrCode className="w-4 h-4" strokeWidth={1.5} /> Live &amp; Attendance
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(ev)}
-                      aria-label={`Edit ${ev.title}`}
-                      className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl lg:rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
-                      title="Edit"
-                    >
-                      <Edit3 className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(ev)}
-                      aria-label={`Delete ${ev.title}`}
-                      className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl lg:rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors duration-150"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+              event={ev}
+              statuses={STATUSES}
+              rolePrefix={rolePrefix}
+              onStatusChange={handleStatusChange}
+              onOpenSignups={openSignupsModal}
+              onEdit={openEditModal}
+              onDelete={handleDelete}
+            />
           ))
         )}
       </div>
