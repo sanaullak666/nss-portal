@@ -23,6 +23,7 @@ import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
 import ChoiceGroup from '../../components/ui/ChoiceGroup';
 import EventRow from '../../components/events/EventRow';
+import SignupsModal from '../../components/events/SignupsModal';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import FieldLabel from '../../components/ui/FieldLabel';
@@ -86,7 +87,6 @@ export default function EventsManagePage() {
 
   const [signupsModalEvent, setSignupsModalEvent] = useState(null);
   const [signups, setSignups] = useState([]);
-  const [selectedSignupIds, setSelectedSignupIds] = useState([]);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [locatingVenue, setLocatingVenue] = useState(false);
@@ -273,7 +273,6 @@ export default function EventsManagePage() {
 
   const openSignupsModal = async (ev) => {
     setSignupsModalEvent(ev);
-    setSelectedSignupIds([]);
     try {
       const res = await api.get(`/events/${ev.id}/signups`);
       setSignups(res.data?.signups || []);
@@ -287,23 +286,22 @@ export default function EventsManagePage() {
       await api.patch(`/events/${signupsModalEvent.id}/signups/${signupId}`, { status });
       const res = await api.get(`/events/${signupsModalEvent.id}/signups`);
       setSignups(res.data?.signups || []);
-      await loadEvents();
+      await loadEvents({ silent: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to update signup.');
     }
   };
 
-  const handleBulkSignupDecision = async (status) => {
-    if (selectedSignupIds.length === 0) return;
+  const handleBulkSignupDecision = async (ids, status) => {
+    if (!ids || ids.length === 0) return;
     try {
       await api.post(`/events/${signupsModalEvent.id}/signups/bulk`, {
-        signupIds: selectedSignupIds,
+        signupIds: ids,
         status
       });
-      setSelectedSignupIds([]);
       const res = await api.get(`/events/${signupsModalEvent.id}/signups`);
       setSignups(res.data?.signups || []);
-      await loadEvents();
+      await loadEvents({ silent: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Bulk signup update failed.');
     }
@@ -780,220 +778,24 @@ export default function EventsManagePage() {
       </GlassModal>
 
       {/* Signups Management Modal */}
-      <GlassModal
+      <SignupsModal
         open={Boolean(signupsModalEvent)}
+        title={signupsModalEvent ? `Signups — ${signupsModalEvent.title}` : 'Signups'}
+        signups={signups.map((s) => ({
+          id: s.id,
+          name: s.volunteer_name,
+          code: s.reg_code,
+          email: s.volunteer_email,
+          unit: s.unit_number,
+          department: s.department,
+          status: s.status
+        }))}
+        onApprove={(id) => handleSignupDecision(id, 'approved')}
+        onReject={(id) => handleSignupDecision(id, 'rejected')}
+        onBulkApprove={(ids) => handleBulkSignupDecision(ids, 'approved')}
+        onBulkReject={(ids) => handleBulkSignupDecision(ids, 'rejected')}
         onClose={() => setSignupsModalEvent(null)}
-        title={signupsModalEvent ? `Signups \u2014 ${signupsModalEvent.title}` : 'Signups'}
-        subtitle={`${signups.length} volunteer signups`}
-        size="3xl"
-      >
-        {selectedSignupIds.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 bg-slate-50/90 p-2.5 rounded-xl border border-slate-200">
-            <span className="text-xs font-bold">{selectedSignupIds.length} selected:</span>
-            <button
-              type="button"
-              onClick={() => handleBulkSignupDecision('approved')}
-              className="px-3 min-h-[44px] lg:min-h-[32px] rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-            >
-              Bulk Approve
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBulkSignupDecision('rejected')}
-              className="px-3 min-h-[44px] lg:min-h-[32px] rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
-            >
-              Bulk Reject
-            </button>
-          </div>
-        )}
-
-        {/* Mobile Signups Cards (<768px) */}
-        <div className="md:hidden space-y-2.5">
-          {signups.length === 0 ? (
-            <div className="py-8 text-center text-slate-500 text-sm">No signups yet.</div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between px-1 pb-1">
-                <ModernCheckbox
-                  ariaLabel="Select all signups mobile"
-                  label="Select all"
-                  checked={signups.length > 0 && selectedSignupIds.length === signups.length}
-                  onChange={() =>
-                    setSelectedSignupIds(
-                      selectedSignupIds.length === signups.length
-                        ? []
-                        : signups.map((s) => s.id)
-                    )
-                  }
-                />
-              </div>
-              {signups.map((s) => (
-                <div
-                  key={`mob-${s.id}`}
-                  className="rounded-xl border border-[#E2E8F0] bg-white/90 p-3.5 space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <ModernCheckbox
-                        ariaLabel={`Select ${s.volunteer_name}`}
-                        checked={selectedSignupIds.includes(s.id)}
-                        onChange={() =>
-                          setSelectedSignupIds((prev) =>
-                            prev.includes(s.id)
-                              ? prev.filter((x) => x !== s.id)
-                              : [...prev, s.id]
-                          )
-                        }
-                      />
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 text-sm truncate">
-                          {s.volunteer_name}
-                        </div>
-                        <div className="text-xs text-slate-500 truncate">
-                          {s.reg_code} &bull; {s.volunteer_email}
-                        </div>
-                        <div className="text-xs text-[#64748B] mt-0.5">
-                          <span className="font-bold text-[#0F1F5C]">{s.unit_number}</span> &bull;{' '}
-                          {s.department}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
-                        s.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : s.status === 'rejected'
-                          ? 'bg-red-100 text-red-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {s.status}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                    {s.status !== 'approved' && (
-                      <button
-                        type="button"
-                        onClick={() => handleSignupDecision(s.id, 'approved')}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                      >
-                        Approve
-                      </button>
-                    )}
-                    {s.status !== 'rejected' && (
-                      <button
-                        type="button"
-                        onClick={() => handleSignupDecision(s.id, 'rejected')}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
-                      >
-                        Reject
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-
-        {/* Desktop Signups Table (>=768px) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                <th className="py-2 px-3">
-                  <ModernCheckbox
-                    ariaLabel="Select all signups"
-                    checked={signups.length > 0 && selectedSignupIds.length === signups.length}
-                    onChange={() =>
-                      setSelectedSignupIds(
-                        selectedSignupIds.length === signups.length
-                          ? []
-                          : signups.map((s) => s.id)
-                      )
-                    }
-                  />
-                </th>
-                <th className="py-2 px-3">Volunteer</th>
-                <th className="py-2 px-3">Unit / Dept</th>
-                <th className="py-2 px-3">Status</th>
-                <th className="py-2 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {signups.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-500">
-                    No signups yet.
-                  </td>
-                </tr>
-              ) : (
-                signups.map((s) => (
-                  <tr key={s.id}>
-                    <td className="py-2.5 px-3">
-                      <ModernCheckbox
-                        ariaLabel={`Select ${s.volunteer_name}`}
-                        checked={selectedSignupIds.includes(s.id)}
-                        onChange={() =>
-                          setSelectedSignupIds((prev) =>
-                            prev.includes(s.id)
-                              ? prev.filter((x) => x !== s.id)
-                              : [...prev, s.id]
-                          )
-                        }
-                      />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <div className="font-bold text-slate-900">{s.volunteer_name}</div>
-                      <div className="text-xs text-slate-500">
-                        {s.reg_code} &bull; {s.volunteer_email}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 text-xs">
-                      <span className="font-bold text-[#0F1F5C]">{s.unit_number}</span> &bull;{' '}
-                      {s.department}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                          s.status === 'approved'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : s.status === 'rejected'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {s.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
-                      {s.status !== 'approved' && (
-                        <button
-                          type="button"
-                          onClick={() => handleSignupDecision(s.id, 'approved')}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                        >
-                          Approve
-                        </button>
-                      )}
-                      {s.status !== 'rejected' && (
-                        <button
-                          type="button"
-                          onClick={() => handleSignupDecision(s.id, 'rejected')}
-                          className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
-                        >
-                          Reject
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </GlassModal>
+      />
 
       <ConfirmationModal
         open={Boolean(deleteTarget)}
