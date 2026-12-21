@@ -256,13 +256,15 @@ class EventModel {
       `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
               e.venue, e.hours_credit, e.unit_number, e.signup_opening_at, e.status, e.created_at,
               e.geofence_enabled, e.venue_lat, e.venue_lng, e.geofence_radius_m,
-              s.id AS signup_id, s.status AS signup_status, s.created_at AS signup_created_at
+              s.id AS signup_id, s.status AS signup_status, s.created_at AS signup_created_at,
+              a.id AS attendance_id, a.verified AS attendance_verified
        FROM events e
        LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?
+       LEFT JOIN attendance a ON a.event_id = e.id AND a.volunteer_id = ?
        WHERE e.status != 'draft'
          AND (e.unit_number IS NULL OR e.unit_number = ?)
        ORDER BY e.event_date DESC, e.start_time DESC, e.id DESC`,
-      [volunteer.id, volunteer.unit_number]
+      [volunteer.id, volunteer.id, volunteer.unit_number]
     );
     return rows.map((r) => sanitizeEvent(r, false));
   }

@@ -286,13 +286,18 @@ export default function VolunteerEventsPage() {
                     <span />
                   )}
                   <div className="flex flex-wrap items-center gap-2">
-                  {ev.status === 'live' && ev.signup_status === 'approved' && (
+                  {ev.status === 'live' && ev.signup_status === 'approved' && !ev.attendance_id && (
                     <Link
                       to="/volunteer/checkin"
                       className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
                     >
                       <QrCode className="w-4 h-4" strokeWidth={1.75} /> Go to QR Check-In
                     </Link>
+                  )}
+                  {ev.attendance_id && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                      Checked In
+                    </span>
                   )}
                   {!ev.signup_id && (ev.status === 'open' || ev.status === 'live') && (
                     <button
