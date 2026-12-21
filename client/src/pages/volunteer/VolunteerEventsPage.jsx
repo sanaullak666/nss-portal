@@ -21,6 +21,7 @@ import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import VolunteerEventRow from '../../components/events/VolunteerEventRow';
 
 const FILTER_TABS = [
   { id: 'all', label: 'All Events' },
@@ -197,133 +198,17 @@ export default function VolunteerEventsPage() {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredEvents.map((ev) => {
-            const reasons = recommendedIds.get(ev.id);
-            const isSigning = signingUpId === ev.id;
-            return (
-              <div
-                key={ev.id}
-                className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap gap-1.5 mb-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
-                        {ev.unit_number || 'ALL UNITS'}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
-                          ev.status === 'scheduled'
-                            ? 'bg-blue-50 border-blue-200 text-[#2563EB]'
-                            : ev.status === 'live'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                            : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]'
-                        }`}
-                      >
-                        {ev.status}
-                      </span>
-                    </div>
-                    {ev.signup_status && (
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
-                          ev.signup_status === 'approved'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                            : ev.signup_status === 'rejected'
-                            ? 'bg-red-50 border-red-200 text-red-700'
-                            : 'bg-amber-50 border-amber-200 text-amber-800'
-                        }`}
-                      >
-                        Signup: {ev.signup_status}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="text-lg font-semibold text-[#0F172A]">{ev.title}</h2>
-                  {ev.description && (
-                    <p className="text-sm text-[#475569] mt-1">{ev.description}</p>
-                  )}
-
-                  {reasons && reasons.length > 0 && (
-                    <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F1F5C] bg-[#EEF2FF] border border-[#0F1F5C]/15 rounded-lg px-2.5 py-1">
-                      <Compass className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                      <span>Recommended: {reasons.join(' · ')}</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-[#475569] tabular-nums">
-                    <div className="flex items-center gap-1.5">
-                      <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                      <span>{ev.event_date}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                      <span>
-                        {ev.start_time} - {ev.end_time}
-                      </span>
-                    </div>
-                    <div className="col-span-2 flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-[#64748B] shrink-0" strokeWidth={1.5} />
-                        <span>{ev.venue}</span>
-                      </div>
-                      {ev.geofence_enabled && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
-                          <ShieldCheck className="w-3 h-3" strokeWidth={1.8} />
-                          Geo-Fenced &middot; {ev.geofence_radius_m || 150}m
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-                  {ev.status === 'scheduled' && ev.signup_opening_display ? (
-                    <span className="text-xs font-medium text-[#2563EB]">
-                      Sign-ups open automatically: {ev.signup_opening_display}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <div className="flex flex-wrap items-center gap-2">
-                  {ev.status === 'live' && ev.signup_status === 'approved' && !ev.attendance_id && (
-                    <Link
-                      to="/volunteer/checkin"
-                      className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
-                    >
-                      <QrCode className="w-4 h-4" strokeWidth={1.75} /> Go to QR Check-In
-                    </Link>
-                  )}
-                  {ev.attendance_id && (
-                    <span className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                      Checked In
-                    </span>
-                  )}
-                  {!ev.signup_id && (ev.status === 'open' || ev.status === 'live') && (
-                    <button
-                      type="button"
-                      disabled={isSigning}
-                      onClick={() => handleSignup(ev)}
-                      className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
-                    >
-                      {isSigning && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      {isSigning ? 'Signing Up...' : 'Sign Up for Event'}
-                    </button>
-                  )}
-                  {ev.signup_id && ['open', 'draft', 'scheduled'].includes(ev.status) && (
-                    <button
-                      type="button"
-                      onClick={() => setCancelTarget(ev)}
-                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer transition-colors duration-150"
-                    >
-                      <XCircle className="w-4 h-4" strokeWidth={1.5} /> Cancel Sign-up
-                    </button>
-                  )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex flex-col gap-3">
+          {filteredEvents.map((ev) => (
+            <VolunteerEventRow
+              key={ev.id}
+              event={ev}
+              reasons={recommendedIds.get(ev.id)}
+              isSigning={signingUpId === ev.id}
+              onSignup={handleSignup}
+              onCancel={setCancelTarget}
+            />
+          ))}
         </div>
       )}
 
