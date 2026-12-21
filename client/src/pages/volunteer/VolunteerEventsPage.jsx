@@ -294,7 +294,7 @@ export default function VolunteerEventsPage() {
                       <QrCode className="w-4 h-4" strokeWidth={1.75} /> Go to QR Check-In
                     </Link>
                   )}
-                  {!ev.signup_id && ev.status === 'open' && (
+                  {!ev.signup_id && (ev.status === 'open' || ev.status === 'live') && (
                     <button
                       type="button"
                       disabled={isSigning}

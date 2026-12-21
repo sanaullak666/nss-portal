@@ -421,7 +421,14 @@ class OdModel {
   }
 
   static async findApplicationById(appId) {
-    const [rows] = await db.query('SELECT * FROM od_applications WHERE id = ? LIMIT 1', [appId]);
+    const [rows] = await db.query(
+      `SELECT oa.*, e.title AS event_title
+       FROM od_applications oa
+       LEFT JOIN events e ON e.id = oa.event_id
+       WHERE oa.id = ?
+       LIMIT 1`,
+      [appId]
+    );
     return rows[0] || null;
   }
 

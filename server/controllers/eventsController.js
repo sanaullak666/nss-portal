@@ -563,7 +563,7 @@ exports.signupForEvent = async (req, res) => {
       });
     }
 
-    if (event.status !== 'open') {
+    if (!['open', 'live'].includes(event.status)) {
       const msg =
         event.status === 'scheduled' && event.signup_opening_display
           ? `Sign-ups for this event will open automatically on ${event.signup_opening_display}.`
