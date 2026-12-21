@@ -4,10 +4,14 @@ import {
   CalendarDays,
   Clock,
   Edit3,
+  ExternalLink,
+  Loader2,
+  LocateFixed,
   MapPin,
   Plus,
   QrCode,
   Search,
+  ShieldCheck,
   Trash2,
   Users,
   X
@@ -55,8 +59,13 @@ const EMPTY_FORM = {
   schedule_mode: 'immediate',
   open_date: getTodayIstYmd(),
   open_time: '08:00',
-  status: 'open'
+  status: 'open',
+  geofence_enabled: false,
+  venue_lat: '',
+  venue_lng: '',
+  geofence_radius_m: '150'
 };
+const GEOFENCE_RADIUS_PRESETS = ['50', '100', '150', '300', '500'];
 
 export default function EventsManagePage() {
   const { user } = useAuth();
@@ -79,6 +88,8 @@ export default function EventsManagePage() {
   const [selectedSignupIds, setSelectedSignupIds] = useState([]);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [locatingVenue, setLocatingVenue] = useState(false);
+  const [venueGpsAccuracy, setVenueGpsAccuracy] = useState(null);
 
   const loadEvents = useCallback(
     async ({ silent = false } = {}) => {
@@ -110,6 +121,7 @@ export default function EventsManagePage() {
 
   const openCreateModal = () => {
     setEditingId(null);
+    setVenueGpsAccuracy(null);
     setForm({
       ...EMPTY_FORM,
       open_date: getTodayIstYmd(),
@@ -120,6 +132,7 @@ export default function EventsManagePage() {
 
   const openEditModal = (ev) => {
     setEditingId(ev.id);
+    setVenueGpsAccuracy(null);
     const hasScheduledOpen = Boolean(ev.open_date && ev.open_time);
     setForm({
       title: ev.title,
@@ -132,19 +145,67 @@ export default function EventsManagePage() {
       schedule_mode: hasScheduledOpen ? 'scheduled' : 'immediate',
       open_date: ev.open_date || getTodayIstYmd(),
       open_time: ev.open_time || '08:00',
-      status: ev.status
+      status: ev.status,
+      geofence_enabled: Boolean(ev.geofence_enabled),
+      venue_lat: ev.venue_lat !== null && ev.venue_lat !== undefined ? String(ev.venue_lat) : '',
+      venue_lng: ev.venue_lng !== null && ev.venue_lng !== undefined ? String(ev.venue_lng) : '',
+      geofence_radius_m: String(ev.geofence_radius_m || 150)
     });
     setShowModal(true);
+  };
+
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      notify.error('Location is not supported by this browser');
+      return;
+    }
+    setLocatingVenue(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude.toFixed(6);
+        const lng = position.coords.longitude.toFixed(6);
+        setForm((prev) => ({
+          ...prev,
+          geofence_enabled: true,
+          venue_lat: lat,
+          venue_lng: lng
+        }));
+        setVenueGpsAccuracy(Math.round(position.coords.accuracy || 0));
+        setLocatingVenue(false);
+        notify.success('Venue GPS location pinned');
+      },
+      (geoErr) => {
+        setLocatingVenue(false);
+        if (geoErr.code === 1) {
+          notify.error('Location permission denied. Allow GPS access or enter coordinates manually.');
+        } else if (geoErr.code === 3) {
+          notify.error('GPS lookup timed out. Try again outdoors or enter coordinates.');
+        } else {
+          notify.error('Could not determine device location. Enter coordinates manually.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
   };
 
   const handleSaveEvent = async (e) => {
     e.preventDefault();
     setError('');
     setNotice('');
+    if (form.geofence_enabled && (!String(form.venue_lat).trim() || !String(form.venue_lng).trim())) {
+      const msg = 'Pin venue GPS coordinates or enter Latitude & Longitude for Geo-Fenced Attendance.';
+      setError(msg);
+      notify.error(msg);
+      return;
+    }
     try {
       const payload = {
         ...form,
         unit_number: isAdmin ? form.unit_number || null : user?.unit_number,
+        geofence_enabled: Boolean(form.geofence_enabled),
+        venue_lat: String(form.venue_lat).trim() === '' ? null : Number(form.venue_lat),
+        venue_lng: String(form.venue_lng).trim() === '' ? null : Number(form.venue_lng),
+        geofence_radius_m: Number(form.geofence_radius_m || 150),
         status:
           form.schedule_mode === 'scheduled' && !['draft', 'cancelled'].includes(form.status)
             ? 'scheduled'
@@ -443,9 +504,17 @@ export default function EventsManagePage() {
                       {ev.start_time} - {ev.end_time}
                     </span>
                   </div>
-                  <div className="col-span-2 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                    <span>{ev.venue}</span>
+                  <div className="col-span-2 flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#64748B] shrink-0" strokeWidth={1.5} />
+                      <span>{ev.venue}</span>
+                    </div>
+                    {ev.geofence_enabled && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                        <ShieldCheck className="w-3 h-3" strokeWidth={1.8} />
+                        Geo-Fence &middot; {ev.geofence_radius_m || 150}m
+                      </span>
+                    )}
                   </div>
                   {ev.signup_opening_display && (
                     <div className="col-span-2 flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB]">
@@ -605,6 +674,142 @@ export default function EventsManagePage() {
                 icon={MapPin}
                 required
               />
+
+              {/* Geo-Fenced Smart Attendance Config */}
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#172033]">
+                      <ShieldCheck className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} />
+                      <span>Geo-Fenced Smart Attendance (Anti-Proxy)</span>
+                    </div>
+                    <p className="text-[11px] text-[#64748B]">
+                      Verify volunteers are physically within range of this venue when scanning QR or entering the 6-digit code.
+                    </p>
+                  </div>
+                  <ModernCheckbox
+                    id="ev_geofence_enabled"
+                    name="geofence_enabled"
+                    variant="switch"
+                    ariaLabel="Enable Geo-Fenced Smart Attendance"
+                    checked={Boolean(form.geofence_enabled)}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        geofence_enabled: Boolean(e.target.checked)
+                      }))
+                    }
+                  />
+                </div>
+
+                {form.geofence_enabled && (
+                  <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleUseMyLocation}
+                        disabled={locatingVenue}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        {locatingVenue ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <LocateFixed className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        )}
+                        {locatingVenue ? 'Getting GPS...' : 'Use My Current Location'}
+                      </button>
+
+                      {venueGpsAccuracy !== null && (
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold tabular-nums">
+                          GPS accuracy &plusmn;{venueGpsAccuracy}m
+                        </span>
+                      )}
+
+                      {form.venue_lat !== '' &&
+                        form.venue_lng !== '' &&
+                        Number.isFinite(Number(form.venue_lat)) &&
+                        Number.isFinite(Number(form.venue_lng)) && (
+                          <a
+                            href={`https://www.google.com/maps?q=${encodeURIComponent(
+                              `${form.venue_lat},${form.venue_lng}`
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-3 min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#172033] text-xs font-semibold transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" /> Verify on Maps
+                          </a>
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FloatingInput
+                        id="ev_venue_lat"
+                        name="venue_lat"
+                        type="number"
+                        step="any"
+                        label="Venue Latitude"
+                        placeholder="e.g. 12.015500"
+                        value={form.venue_lat}
+                        onChange={(e) => setForm({ ...form, venue_lat: e.target.value })}
+                        required={Boolean(form.geofence_enabled)}
+                      />
+                      <FloatingInput
+                        id="ev_venue_lng"
+                        name="venue_lng"
+                        type="number"
+                        step="any"
+                        label="Venue Longitude"
+                        placeholder="e.g. 79.855500"
+                        value={form.venue_lng}
+                        onChange={(e) => setForm({ ...form, venue_lng: e.target.value })}
+                        required={Boolean(form.geofence_enabled)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <FieldLabel label="Allowed Check-In Radius (meters)" />
+                        <span className="text-[11px] font-mono text-[#64748B] tabular-nums">
+                          30m &ndash; 5000m
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {GEOFENCE_RADIUS_PRESETS.map((preset) => {
+                          const active = String(form.geofence_radius_m) === preset;
+                          return (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setForm({ ...form, geofence_radius_m: preset })}
+                              className={`px-3 min-h-[34px] rounded-full text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
+                                active
+                                  ? 'bg-[#991B1B] text-white border-[#991B1B]'
+                                  : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#991B1B]/40 hover:text-[#172033]'
+                              }`}
+                            >
+                              {preset}m
+                            </button>
+                          );
+                        })}
+                        <div className="w-28">
+                          <input
+                            id="ev_geofence_radius_m"
+                            name="geofence_radius_m"
+                            type="number"
+                            min={30}
+                            max={5000}
+                            value={form.geofence_radius_m}
+                            onChange={(e) => setForm({ ...form, geofence_radius_m: e.target.value })}
+                            aria-label="Custom radius in meters"
+                            className="w-full min-h-[34px] px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-mono font-semibold text-[#172033] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#991B1B]/20 focus:border-[#991B1B]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
                 <div>

@@ -9,6 +9,13 @@ const {
 } = require('../utils/eventScheduleHelper');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers, dispatchScheduledNotifications } = require('../services/pushService');
+const {
+  DEFAULT_GEOFENCE_RADIUS_M,
+  MAX_GEOFENCE_RADIUS_M,
+  MIN_GEOFENCE_RADIUS_M,
+  normalizeRadiusMeters,
+  parseCoordinates
+} = require('../utils/geofence');
 
 const VALID_EVENT_STATUSES = ['draft', 'scheduled', 'open', 'live', 'closed', 'cancelled'];
 const VALID_SIGNUP_STATUSES = ['pending', 'approved', 'rejected'];
@@ -30,7 +37,11 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
     schedule_mode,
     open_date,
     open_time,
-    signup_opening_at
+    signup_opening_at,
+    geofence_enabled,
+    venue_lat,
+    venue_lng,
+    geofence_radius_m
   } = body || {};
   const errors = [];
 
@@ -109,12 +120,44 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
     });
   }
 
+  const geofenceEnabled = Boolean(geofence_enabled === true || geofence_enabled === 'true');
+  const hasLatInput =
+    venue_lat !== undefined && venue_lat !== null && String(venue_lat).trim() !== '';
+  const hasLngInput =
+    venue_lng !== undefined && venue_lng !== null && String(venue_lng).trim() !== '';
+  const parsedCoords = parseCoordinates(venue_lat, venue_lng);
+  const parsedRadius = normalizeRadiusMeters(geofence_radius_m);
+
+  if (geofenceEnabled) {
+    if (!parsedCoords.valid) {
+      errors.push('Valid Venue Latitude and Longitude are required when Geo-Fenced Attendance is enabled.');
+    }
+    if (parsedRadius === null) {
+      errors.push(
+        `Geo-fence radius must be between ${MIN_GEOFENCE_RADIUS_M}m and ${MAX_GEOFENCE_RADIUS_M}m.`
+      );
+    }
+  } else {
+    if ((hasLatInput || hasLngInput) && !parsedCoords.valid) {
+      errors.push('Venue coordinates must be valid Latitude (-90..90) and Longitude (-180..180).');
+    }
+    if (parsedRadius === null) {
+      errors.push(
+        `Geo-fence radius must be between ${MIN_GEOFENCE_RADIUS_M}m and ${MAX_GEOFENCE_RADIUS_M}m.`
+      );
+    }
+  }
+
   return {
     errors,
     hours,
     effectiveUnit,
     effectiveStatus,
-    signupOpeningAt: parsedSignupOpeningAt
+    signupOpeningAt: parsedSignupOpeningAt,
+    geofenceEnabled,
+    venueLat: parsedCoords.valid ? parsedCoords.lat : null,
+    venueLng: parsedCoords.valid ? parsedCoords.lng : null,
+    geofenceRadiusM: parsedRadius || DEFAULT_GEOFENCE_RADIUS_M
   };
 }
 
@@ -156,11 +199,17 @@ exports.listManagerEvents = async (req, res) => {
 
 exports.createEvent = async (req, res) => {
   const isAdmin = req.user.role === 'admin';
-  const { errors, hours, effectiveUnit, effectiveStatus, signupOpeningAt } = validateEventPayload(
-    req.body,
-    isAdmin,
-    req.scopedUnit
-  );
+  const {
+    errors,
+    hours,
+    effectiveUnit,
+    effectiveStatus,
+    signupOpeningAt,
+    geofenceEnabled,
+    venueLat,
+    venueLng,
+    geofenceRadiusM
+  } = validateEventPayload(req.body, isAdmin, req.scopedUnit);
 
   if (errors.length > 0) {
     return res.status(400).json({ success: false, error: errors[0], errors });
@@ -178,6 +227,10 @@ exports.createEvent = async (req, res) => {
       unit_number: effectiveUnit,
       signup_opening_at: signupOpeningAt,
       status: effectiveStatus,
+      geofence_enabled: geofenceEnabled,
+      venue_lat: venueLat,
+      venue_lng: venueLng,
+      geofence_radius_m: geofenceRadiusM,
       created_by: req.user.id
     });
 
@@ -212,11 +265,17 @@ exports.updateEvent = async (req, res) => {
       return res.status(scopeCheck.status).json({ success: false, error: scopeCheck.error });
     }
 
-    const { errors, hours, effectiveUnit, effectiveStatus, signupOpeningAt } = validateEventPayload(
-      { ...existing, ...req.body },
-      isAdmin,
-      req.scopedUnit
-    );
+    const {
+      errors,
+      hours,
+      effectiveUnit,
+      effectiveStatus,
+      signupOpeningAt,
+      geofenceEnabled,
+      venueLat,
+      venueLng,
+      geofenceRadiusM
+    } = validateEventPayload({ ...existing, ...req.body }, isAdmin, req.scopedUnit);
     if (errors.length > 0) {
       return res.status(400).json({ success: false, error: errors[0], errors });
     }
@@ -231,7 +290,11 @@ exports.updateEvent = async (req, res) => {
       hours_credit: hours,
       unit_number: effectiveUnit,
       signup_opening_at: signupOpeningAt,
-      status: effectiveStatus
+      status: effectiveStatus,
+      geofence_enabled: geofenceEnabled,
+      venue_lat: venueLat,
+      venue_lng: venueLng,
+      geofence_radius_m: geofenceRadiusM
     });
 
     const updated = await EventModel.findById(existing.id, { skipSync: true });

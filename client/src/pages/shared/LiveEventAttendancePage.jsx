@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   Play,
   RefreshCw,
+  ShieldCheck,
   Square,
   UserCheck
 } from 'lucide-react';
@@ -172,7 +173,10 @@ export default function LiveEventAttendancePage() {
             label: `Status: ${event?.status || 'loading'}`,
             tone: isLive ? 'success' : 'neutral',
             dot: isLive
-          }
+          },
+          ...(event?.geofence_enabled
+            ? [{ label: `Geo-Fence: ${event.geofence_radius_m || 150}m`, tone: 'success' }]
+            : [])
         ]}
         title={`Live Attendance — ${event?.title || `Event #${id}`}`}
         subtitle={
@@ -225,9 +229,17 @@ export default function LiveEventAttendancePage() {
         </div>
 
         <div className="flex-1 text-center md:text-left space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium capitalize bg-[#EEF2FF] text-[#0F1F5C]">
-            {isLive && <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />}
-            Status: {event?.status || '...'}
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium capitalize bg-[#EEF2FF] text-[#0F1F5C]">
+              {isLive && <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />}
+              Status: {event?.status || '...'}
+            </div>
+            {event?.geofence_enabled && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800">
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Geo-Fenced &middot; {event.geofence_radius_m || 150}m radius
+              </div>
+            )}
           </div>
           <h2 className="text-lg font-semibold text-[#0F172A]">
             Rotating Attendance Code (60s window)
@@ -299,11 +311,19 @@ export default function LiveEventAttendancePage() {
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#64748B] tabular-nums">
-                    {r.checkin_time
-                      ? `${r.method?.toUpperCase()} · ${new Date(r.checkin_time).toLocaleString('en-IN')}`
-                      : 'Not checked in'}
-                  </span>
+                  <div className="text-[#64748B] tabular-nums space-y-0.5">
+                    <div>
+                      {r.checkin_time
+                        ? `${r.method?.toUpperCase()} · ${new Date(r.checkin_time).toLocaleString('en-IN')}`
+                        : 'Not checked in'}
+                    </div>
+                    {r.geofence_verified && r.checkin_distance_m !== null && r.checkin_distance_m !== undefined && (
+                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                        <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
+                        GPS Verified ({r.checkin_distance_m}m)
+                      </div>
+                    )}
+                  </div>
                   {!r.attendance_id ? (
                     <button
                       type="button"
@@ -379,8 +399,17 @@ export default function LiveEventAttendancePage() {
                     </td>
                     <td className="py-3 px-4 text-xs tabular-nums">
                       {r.checkin_time ? (
-                        <div>
-                          <span className="font-semibold text-emerald-700 uppercase">{r.method}</span>
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-emerald-700 uppercase">{r.method}</span>
+                            {r.geofence_verified &&
+                              r.checkin_distance_m !== null &&
+                              r.checkin_distance_m !== undefined && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
+                                  GPS {r.checkin_distance_m}m
+                                </span>
+                              )}
+                          </div>
                           <div className="text-[#64748B]">
                             {new Date(r.checkin_time).toLocaleString('en-IN')}
                           </div>

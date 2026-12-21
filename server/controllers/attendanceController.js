@@ -8,6 +8,7 @@ const { exportEventAttendanceToExcel } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
+const { evaluateGeofence } = require('../utils/geofence');
 
 function assertEventScope(event, req) {
   if (!event) return { ok: false, status: 404, error: 'Event not found.' };
@@ -41,7 +42,11 @@ exports.getLiveQrToken = async (req, res) => {
         venue: event.venue,
         hours_credit: event.hours_credit,
         unit_number: event.unit_number,
-        status: event.status
+        status: event.status,
+        geofence_enabled: Boolean(event.geofence_enabled),
+        venue_lat: event.venue_lat,
+        venue_lng: event.venue_lng,
+        geofence_radius_m: event.geofence_radius_m
       },
       code: token.code,
       qrDataUrl,
@@ -64,7 +69,8 @@ exports.listEventAttendance = async (req, res) => {
               u.name AS volunteer_name, u.email AS volunteer_email,
               r.registration_id AS reg_code, r.univ_reg_no,
               s.id AS signup_id, s.status AS signup_status,
-              a.id AS attendance_id, a.checkin_time, a.method, a.verified, a.verified_by
+              a.id AS attendance_id, a.checkin_time, a.method, a.verified, a.verified_by,
+              a.checkin_distance_m, a.geofence_verified
        FROM event_signups s
        JOIN volunteers v ON v.id = s.volunteer_id
        JOIN users u ON u.id = v.user_id
@@ -293,7 +299,9 @@ exports.exportEventAttendance = async (req, res) => {
 };
 
 exports.volunteerQrCheckin = async (req, res) => {
-  const { qrPayload, eventId, code } = req.body || {};
+  const { qrPayload, eventId, code, lat, lng, location } = req.body || {};
+  const userLat = lat !== undefined ? lat : location?.lat;
+  const userLng = lng !== undefined ? lng : location?.lng;
 
   let parsedEventId = eventId ? Number(eventId) : null;
   let parsedCode = code ? String(code).replace(/\s+/g, '').trim() : null;
@@ -359,6 +367,26 @@ exports.volunteerQrCheckin = async (req, res) => {
       });
     }
 
+    let geoCheck = null;
+    if (event.geofence_enabled) {
+      geoCheck = evaluateGeofence({
+        venueLat: event.venue_lat,
+        venueLng: event.venue_lng,
+        radiusMeters: event.geofence_radius_m,
+        userLat,
+        userLng
+      });
+      if (!geoCheck.ok) {
+        return res.status(geoCheck.status).json({
+          success: false,
+          code: geoCheck.code,
+          distanceMeters: geoCheck.distanceMeters ?? null,
+          radiusMeters: geoCheck.radiusMeters,
+          error: geoCheck.error
+        });
+      }
+    }
+
     client = await db.pool.connect();
     await client.query('BEGIN');
 
@@ -376,10 +404,17 @@ exports.volunteerQrCheckin = async (req, res) => {
 
     // Approved volunteers with a valid live QR/code are verified immediately; staff can still unverify later.
     const { rows: ins } = await client.query(
-      `INSERT INTO attendance (event_id, volunteer_id, method, verified)
-       VALUES ($1, $2, 'qr', TRUE)
+      `INSERT INTO attendance (event_id, volunteer_id, method, verified, checkin_lat, checkin_lng, checkin_distance_m, geofence_verified)
+       VALUES ($1, $2, 'qr', TRUE, $3, $4, $5, $6)
        RETURNING id`,
-      [event.id, volunteer.id]
+      [
+        event.id,
+        volunteer.id,
+        geoCheck ? geoCheck.userLat : null,
+        geoCheck ? geoCheck.userLng : null,
+        geoCheck ? geoCheck.distanceMeters : null,
+        Boolean(geoCheck)
+      ]
     );
 
     await client.query(
@@ -392,7 +427,9 @@ exports.volunteerQrCheckin = async (req, res) => {
     await logAudit(
       'QR_CHECKIN_AUTO_VERIFIED',
       req.user.username || req.user.email,
-      `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title}); auto-verified`
+      `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title})${
+        geoCheck ? ` [geo-verified ${geoCheck.distanceMeters}m/${geoCheck.radiusMeters}m]` : ''
+      }; auto-verified`
     );
 
     try {
@@ -414,7 +451,11 @@ exports.volunteerQrCheckin = async (req, res) => {
       attendanceId: ins[0].id,
       eventTitle: event.title,
       verified: true,
-      message: 'Checked in & attendance verified!'
+      geofenceVerified: Boolean(geoCheck),
+      distanceMeters: geoCheck ? geoCheck.distanceMeters : null,
+      message: geoCheck
+        ? `Checked in & attendance verified (${geoCheck.distanceMeters}m from venue)!`
+        : 'Checked in & attendance verified!'
     });
   } catch (err) {
     if (client) {
@@ -444,7 +485,8 @@ exports.listMyAttendance = async (req, res) => {
 
     const [records] = await db.query(
       `SELECT a.id, a.event_id, a.checkin_time, a.method, a.verified,
-              e.title, e.event_date, e.start_time, e.end_time, e.venue, e.hours_credit
+              a.checkin_distance_m, a.geofence_verified,
+              e.title, e.event_date, e.start_time, e.end_time, e.venue, e.hours_credit, e.geofence_enabled
        FROM attendance a
        JOIN events e ON e.id = a.event_id
        WHERE a.volunteer_id = ?

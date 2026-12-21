@@ -32,7 +32,16 @@ function sanitizeEvent(row, includeSecret = false) {
     open_date: openParts.date,
     open_time: openParts.time,
     signup_opening_display: openParts.display,
-    status_label: EVENT_STATUS_LABELS[row.status] || row.status
+    status_label: EVENT_STATUS_LABELS[row.status] || row.status,
+    geofence_enabled: Boolean(row.geofence_enabled),
+    venue_lat:
+      row.venue_lat !== null && row.venue_lat !== undefined ? Number(row.venue_lat) : null,
+    venue_lng:
+      row.venue_lng !== null && row.venue_lng !== undefined ? Number(row.venue_lng) : null,
+    geofence_radius_m:
+      row.geofence_radius_m !== null && row.geofence_radius_m !== undefined
+        ? Number(row.geofence_radius_m)
+        : 150
   };
   if (!includeSecret) {
     delete copy.qr_secret;
@@ -71,12 +80,16 @@ class EventModel {
     unit_number = null,
     signup_opening_at = null,
     status = 'draft',
+    geofence_enabled = false,
+    venue_lat = null,
+    venue_lng = null,
+    geofence_radius_m = 150,
     created_by
   }) {
     const qrSecret = crypto.randomBytes(32).toString('hex');
     const [result] = await db.query(
-      `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, signup_opening_at, qr_secret, status, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO events (title, description, event_date, start_time, end_time, venue, hours_credit, unit_number, signup_opening_at, qr_secret, status, geofence_enabled, venue_lat, venue_lng, geofence_radius_m, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         title.trim(),
         description ? description.trim() : null,
@@ -89,6 +102,10 @@ class EventModel {
         signup_opening_at || null,
         qrSecret,
         status,
+        Boolean(geofence_enabled),
+        venue_lat !== null && venue_lat !== undefined ? venue_lat : null,
+        venue_lng !== null && venue_lng !== undefined ? venue_lng : null,
+        geofence_radius_m || 150,
         created_by
       ]
     );
@@ -154,6 +171,7 @@ class EventModel {
       `UPDATE events
        SET title = ?, description = ?, event_date = ?, start_time = ?, end_time = ?,
            venue = ?, hours_credit = ?, unit_number = ?, signup_opening_at = ?, status = ?,
+           geofence_enabled = ?, venue_lat = ?, venue_lng = ?, geofence_radius_m = ?,
            open_notified_at = CASE WHEN ? THEN NULL ELSE open_notified_at END,
            live_notified_at = CASE WHEN ? THEN NULL ELSE live_notified_at END
        WHERE id = ?`,
@@ -168,6 +186,10 @@ class EventModel {
         data.unit_number || null,
         data.signup_opening_at || null,
         data.status,
+        Boolean(data.geofence_enabled),
+        data.venue_lat !== null && data.venue_lat !== undefined ? data.venue_lat : null,
+        data.venue_lng !== null && data.venue_lng !== undefined ? data.venue_lng : null,
+        data.geofence_radius_m || 150,
         resetOpen,
         resetLive,
         id
@@ -233,6 +255,7 @@ class EventModel {
     const [rows] = await db.query(
       `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
               e.venue, e.hours_credit, e.unit_number, e.signup_opening_at, e.status, e.created_at,
+              e.geofence_enabled, e.venue_lat, e.venue_lng, e.geofence_radius_m,
               s.id AS signup_id, s.status AS signup_status, s.created_at AS signup_created_at
        FROM events e
        LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?

@@ -8,6 +8,7 @@ import {
   MapPin,
   QrCode,
   Search,
+  ShieldCheck,
   XCircle
 } from 'lucide-react';
 import api from '../../api/client';
@@ -261,9 +262,17 @@ export default function VolunteerEventsPage() {
                         {ev.start_time} - {ev.end_time}
                       </span>
                     </div>
-                    <div className="col-span-2 flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
-                      <span>{ev.venue}</span>
+                    <div className="col-span-2 flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#64748B] shrink-0" strokeWidth={1.5} />
+                        <span>{ev.venue}</span>
+                      </div>
+                      {ev.geofence_enabled && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                          <ShieldCheck className="w-3 h-3" strokeWidth={1.8} />
+                          Geo-Fenced &middot; {ev.geofence_radius_m || 150}m
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
