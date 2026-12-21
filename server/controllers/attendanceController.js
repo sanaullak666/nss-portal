@@ -334,7 +334,7 @@ exports.volunteerQrCheckin = async (req, res) => {
       return res.status(403).json({ success: false, error: 'Active volunteer profile required.' });
     }
 
-    const event = await EventModel.findById(parsedEventId, { includeSecret: true });
+    const event = await EventModel.findById(parsedEventId, { includeSecret: true, skipSync: true });
     if (!event) {
       return res.status(404).json({ success: false, error: 'Event not found.' });
     }
@@ -424,16 +424,15 @@ exports.volunteerQrCheckin = async (req, res) => {
 
     await client.query('COMMIT');
 
-    await logAudit(
-      'QR_CHECKIN_AUTO_VERIFIED',
-      req.user.username || req.user.email,
-      `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title})${
-        geoCheck ? ` [geo-verified ${geoCheck.distanceMeters}m/${geoCheck.radiusMeters}m]` : ''
-      }; auto-verified`
-    );
-
-    try {
-      await notifyUsers({
+    await Promise.allSettled([
+      logAudit(
+        'QR_CHECKIN_AUTO_VERIFIED',
+        req.user.username || req.user.email,
+        `Volunteer #${volunteer.id} checked in via QR/code for event #${event.id} (${event.title})${
+          geoCheck ? ` [geo-verified ${geoCheck.distanceMeters}m/${geoCheck.radiusMeters}m]` : ''
+        }; auto-verified`
+      ),
+      notifyUsers({
         userIds: [req.user.id],
         category: 'attendance',
         title: 'Attendance Checked In & Verified',
@@ -441,10 +440,10 @@ exports.volunteerQrCheckin = async (req, res) => {
         url: '/volunteer/attendance-report',
         dedupKey: `qr-checkin-${event.id}-${volunteer.id}`,
         tag: `att-${event.id}`
-      });
-    } catch (pushErr) {
-      console.error('QR Check-in Push Error:', pushErr?.message || pushErr);
-    }
+      }).catch((pushErr) => {
+        console.error('QR Check-in Push Error:', pushErr?.message || pushErr);
+      })
+    ]);
 
     return res.status(201).json({
       success: true,

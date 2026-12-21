@@ -60,7 +60,7 @@ export default function VolunteerCheckinPage() {
 
   const captureVolunteerGps = useCallback(async ({ forceFresh = false } = {}) => {
     const cached = geoCoordsRef.current;
-    if (!forceFresh && cached && Date.now() - cached.capturedAt < 25000) {
+    if (!forceFresh && cached && Date.now() - cached.capturedAt < 45000) {
       return cached;
     }
 
@@ -76,8 +76,8 @@ export default function VolunteerCheckinPage() {
       const pos = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
           enableHighAccuracy: true,
-          timeout: 12000,
-          maximumAge: forceFresh ? 0 : 15000
+          timeout: 8000,
+          maximumAge: forceFresh ? 0 : 45000
         });
       });
       const next = {
@@ -224,7 +224,7 @@ export default function VolunteerCheckinPage() {
         const msg = res.data?.message || 'Checked in successfully!';
         setSuccess(msg);
         notify.success(msg);
-        await loadData();
+        loadData({ silent: true }).catch(() => {});
       } catch (err) {
         const msg = err.response?.data?.error || err.message || 'QR Check-in failed.';
         setError(msg);
@@ -241,6 +241,10 @@ export default function VolunteerCheckinPage() {
     setError('');
     setSuccess('');
     scanLockRef.current = false;
+
+    if (activeGeoEvent && (!geoCoordsRef.current || Date.now() - geoCoordsRef.current.capturedAt >= 45000)) {
+      captureVolunteerGps().catch(() => {});
+    }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setError(
@@ -346,7 +350,7 @@ export default function VolunteerCheckinPage() {
       setSuccess(msg);
       notify.success(msg);
       setCode('');
-      await loadData();
+      loadData({ silent: true }).catch(() => {});
     } catch (err) {
       const msg = err.response?.data?.error || err.message || 'Check-in failed.';
       setError(msg);
