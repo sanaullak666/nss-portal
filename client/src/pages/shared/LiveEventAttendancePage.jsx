@@ -242,14 +242,14 @@ export default function LiveEventAttendancePage() {
             )}
           </div>
           <h2 className="text-lg font-semibold text-[#0F172A]">
-            Rotating Attendance Code (60s window)
+            Event Attendance Code
           </h2>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
             <div className="px-6 py-3.5 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white text-3xl font-mono tabular-nums font-bold tracking-[0.25em] shadow-[0_10px_24px_-6px_rgba(153,27,27,0.4)]">
               {code || '------'}
             </div>
-            <div className="text-sm text-[#475569] tabular-nums">
-              Rotates in <strong className="font-semibold text-[#C81E2B]">{secondsLeft}s</strong>
+            <div className="text-xs sm:text-sm text-[#475569]">
+              Fixed code for this event&apos;s live check-in
             </div>
           </div>
           <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">

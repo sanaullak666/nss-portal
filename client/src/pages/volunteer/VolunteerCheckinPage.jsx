@@ -386,7 +386,7 @@ export default function VolunteerCheckinPage() {
           { label: `${attendanceHistory.length} Recorded Check-ins` }
         ]}
         title="QR Attendance Check-in"
-        subtitle="Scan your Unit Leader's rotating live QR code, upload a captured QR photo, or enter the 6-digit event code."
+        subtitle="Scan your Unit Leader's live QR code, upload a captured QR photo, or enter the 6-digit event code."
         actions={
           <button
             type="button"
@@ -564,7 +564,7 @@ export default function VolunteerCheckinPage() {
               inputMode="numeric"
               maxLength={6}
               label="6-Digit Event Code"
-              hint="Rotating code"
+              hint="Event code"
               placeholder="Enter 6-digit code"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
