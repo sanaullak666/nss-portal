@@ -32,6 +32,7 @@ export default function LiveEventAttendancePage() {
   const [loading, setLoading] = useState(true);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const lastWindowRef = useRef(Math.floor(Date.now() / 60000));
@@ -103,7 +104,29 @@ export default function LiveEventAttendancePage() {
 
     const timer = setInterval(syncClockAndRefresh, 1000);
 
-    return () => {
+    const handleRefreshCodeAndList = async () => {
+    setError('');
+    setNotice('');
+    setRegenerating(true);
+    try {
+      const [regenRes] = await Promise.all([
+        api.post(`/events/${id}/live-token/regenerate`),
+        loadAttendance({ silent: true })
+      ]);
+      setEvent(regenRes.data?.event || event);
+      setQrDataUrl(regenRes.data?.qrDataUrl || '');
+      setCode(regenRes.data?.code || '');
+      notify.success('New attendance code generated');
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Failed to generate new attendance code.';
+      setError(msg);
+      notify.error(msg);
+    } finally {
+      setRegenerating(false);
+    }
+  };
+
+  return () => {
       clearInterval(timer);
     };
   }, [isLive, loadToken, loadAttendance]);
@@ -161,6 +184,28 @@ export default function LiveEventAttendancePage() {
       const msg = err.response?.data?.error || 'Failed to update verification.';
       setError(msg);
       notify.error(msg);
+    }
+  };
+
+  const handleRefreshCodeAndList = async () => {
+    setError('');
+    setNotice('');
+    setRegenerating(true);
+    try {
+      const [regenRes] = await Promise.all([
+        api.post(`/events/${id}/live-token/regenerate`),
+        loadAttendance({ silent: true })
+      ]);
+      setEvent(regenRes.data?.event || event);
+      setQrDataUrl(regenRes.data?.qrDataUrl || '');
+      setCode(regenRes.data?.code || '');
+      notify.success('New attendance code generated');
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Failed to generate new attendance code.';
+      setError(msg);
+      notify.error(msg);
+    } finally {
+      setRegenerating(false);
     }
   };
 
@@ -255,13 +300,12 @@ export default function LiveEventAttendancePage() {
           <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
             <button
               type="button"
-              onClick={() => {
-                loadToken();
-                loadAttendance();
-              }}
-              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] lg:min-h-[36px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#172033] hover:bg-white cursor-pointer transition-colors duration-150"
+              onClick={handleRefreshCodeAndList}
+              disabled={regenerating}
+              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] lg:min-h-[36px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#172033] hover:bg-white disabled:opacity-60 cursor-pointer transition-colors duration-150"
             >
-              <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Code &amp; List
+              <RefreshCw className={`w-4 h-4 ${regenerating ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+              {regenerating ? 'Generating...' : 'Refresh Code & List'}
             </button>
           </div>
         </div>

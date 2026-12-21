@@ -24,6 +24,7 @@ router.post('/:id/signups/bulk', csrfProtection, eventsController.bulkUpdateSign
 
 // Live QR & Attendance Management
 router.get('/:id/live-token', attendanceController.getLiveQrToken);
+router.post('/:id/live-token/regenerate', csrfProtection, attendanceController.regenerateLiveQrToken);
 router.get('/:id/attendance', attendanceController.listEventAttendance);
 router.get('/:id/attendance/export', attendanceController.exportEventAttendance);
 router.post('/:id/attendance/manual', csrfProtection, attendanceController.markManualAttendance);

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const QRCode = require('qrcode');
 const db = require('../config/database');
 const EventModel = require('../models/eventModel');
@@ -55,6 +56,51 @@ exports.getLiveQrToken = async (req, res) => {
   } catch (err) {
     console.error('Get Live QR Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to generate live QR token.' });
+  }
+};
+
+exports.regenerateLiveQrToken = async (req, res) => {
+  try {
+    const event = await EventModel.findById(req.params.id, { skipSync: true });
+    const scope = assertEventScope(event, req);
+    if (!scope.ok) return res.status(scope.status).json({ success: false, error: scope.error });
+
+    const newSecret = crypto.randomBytes(32).toString('hex');
+    await db.query('UPDATE events SET qr_secret = ? WHERE id = ?', [newSecret, event.id]);
+
+    const token = generateLiveToken(newSecret, event.id);
+    const qrDataUrl = await QRCode.toDataURL(token.payload, { width: 280, margin: 2 });
+
+    await logAudit(
+      'REGENERATE_EVENT_QR',
+      req.user.username || req.user.email,
+      `Regenerated live attendance QR/code for event #${event.id} (${event.title})`
+    );
+
+    return res.json({
+      success: true,
+      event: {
+        id: event.id,
+        title: event.title,
+        event_date: event.event_date,
+        start_time: event.start_time,
+        end_time: event.end_time,
+        venue: event.venue,
+        hours_credit: event.hours_credit,
+        unit_number: event.unit_number,
+        status: event.status,
+        geofence_enabled: Boolean(event.geofence_enabled),
+        venue_lat: event.venue_lat,
+        venue_lng: event.venue_lng,
+        geofence_radius_m: event.geofence_radius_m
+      },
+      code: token.code,
+      qrDataUrl,
+      expiresInSeconds: token.expiresInSeconds
+    });
+  } catch (err) {
+    console.error('Regenerate Live QR Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to regenerate attendance code.' });
   }
 };
 
