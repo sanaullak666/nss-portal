@@ -1,7 +1,24 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+}
+
 @layer base {
   :root {
+    --background: #f4f6fa;
+    --foreground: #0f172a;
+    --primary: #991b1b;
+    --primary-foreground: #ffffff;
+    --muted: #f1f5f9;
+    --muted-foreground: #64748b;
+    --border: #e2e8f0;
     --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
     --z-content: 1;
     --z-elevated: 10;

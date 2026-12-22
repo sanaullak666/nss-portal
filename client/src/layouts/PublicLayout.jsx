@@ -1,17 +1,40 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Home, FileText, Search, ShieldCheck } from 'lucide-react';
 import { PwaHeaderInstallButton, PwaOfflineNotice } from '../components/pwa/PwaInstallControl';
+import { LiquidNavbar } from '@/components/ui/liquid-glass-navbar';
+
+const PUBLIC_NAV_ITEMS = [
+  {
+    to: '/',
+    label: 'Home',
+    icon: <Home className="w-4 h-4" strokeWidth={1.75} />,
+    fx: 'glow'
+  },
+  {
+    to: '/register',
+    label: 'Register',
+    icon: <FileText className="w-4 h-4" strokeWidth={1.75} />,
+    fx: 'pop'
+  },
+  {
+    to: '/track-registration',
+    label: 'Track Status',
+    icon: <Search className="w-4 h-4" strokeWidth={1.75} />,
+    fx: 'wave'
+  }
+];
 
 export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const pillNavClass = ({ isActive }) =>
-    `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ${
-      isActive
-        ? 'bg-[#172033] text-white shadow-[0_2px_8px_rgba(23,32,51,0.18)]'
-        : 'text-[#64748B] hover:text-[#172033] hover:bg-white/80'
-    }`;
+  const activeNavIndex = PUBLIC_NAV_ITEMS.findIndex((item) =>
+    item.to === '/'
+      ? location.pathname === '/'
+      : location.pathname.startsWith(item.to)
+  );
 
   const mobileNavClass = ({ isActive }) =>
     `inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
@@ -49,23 +72,18 @@ export default function PublicLayout() {
               </div>
             </Link>
 
-            <nav
-              aria-label="Public navigation"
-              className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]/90"
-            >
-              <NavLink to="/" end className={pillNavClass}>
-                <Home className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Home
-              </NavLink>
-              <NavLink to="/register" className={pillNavClass}>
-                <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Register
-              </NavLink>
-              <NavLink to="/track-registration" className={pillNavClass}>
-                <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Track Status
-              </NavLink>
-            </nav>
+            <div className="hidden md:flex items-center">
+              <LiquidNavbar
+                tone="light"
+                compact={false}
+                sound={false}
+                active={activeNavIndex}
+                items={PUBLIC_NAV_ITEMS}
+                onChange={(_, item) => {
+                  if (item?.to) navigate(item.to);
+                }}
+              />
+            </div>
 
             <div className="hidden md:flex items-center gap-2 shrink-0">
               <PwaHeaderInstallButton />
