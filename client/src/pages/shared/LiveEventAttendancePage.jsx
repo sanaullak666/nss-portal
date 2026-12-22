@@ -18,6 +18,7 @@ import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import ScrambleText from '@/components/ui/scramble-text';
 
 export default function LiveEventAttendancePage() {
   const { id } = useParams();
@@ -291,7 +292,7 @@ export default function LiveEventAttendancePage() {
           </h2>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
             <div className="px-6 py-3.5 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white text-3xl font-mono tabular-nums font-bold tracking-[0.25em] shadow-[0_10px_24px_-6px_rgba(153,27,27,0.4)]">
-              {code || '------'}
+              {code ? <ScrambleText key={code} text={code} speed={28} scrambleOnHover={false} /> : '------'}
             </div>
             <div className="text-xs sm:text-sm text-[#475569]">
               Fixed code for this event&apos;s live check-in

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, Droplets, ShieldCheck, XCircle } from 'lucide-react';
 import api from '../api/client';
 import LoadingIndicator from '../components/ui/LoadingIndicator';
+import ScrambleText from '@/components/ui/scramble-text';
 
 export default function VerifyVolunteerPage() {
   const { regCode } = useParams();
@@ -64,7 +65,7 @@ export default function VerifyVolunteerPage() {
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
                     <span className="text-xs text-[#64748B] block">Registration ID</span>
-                    <span className="font-mono font-bold text-[#991B1B]">{volunteer.reg_code}</span>
+                    <ScrambleText text={volunteer.reg_code} speed={25} className="font-bold text-[#991B1B]" />
                   </div>
                   <div>
                     <span className="text-xs text-[#64748B] block">NSS Unit</span>

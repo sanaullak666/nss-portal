@@ -4,6 +4,7 @@ import { Award, CheckCircle2, Home, XCircle } from 'lucide-react';
 import api from '../api/client';
 import LoadingIndicator from '../components/ui/LoadingIndicator';
 import StatusBadge from '../components/ui/StatusBadge';
+import ScrambleText from '@/components/ui/scramble-text';
 
 export default function VerifyCertificatePage() {
   const { code } = useParams();
@@ -48,7 +49,7 @@ export default function VerifyCertificatePage() {
             </div>
             <h1 className="text-2xl font-bold text-[#0F172A]">Verified NSS Certificate</h1>
             <StatusBadge tone="brand" className="font-mono tabular-nums px-3 py-1">
-              {certificate.verification_code}
+              <ScrambleText text={certificate.verification_code} speed={25} />
             </StatusBadge>
 
             <div className="text-left bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2.5 text-sm">
