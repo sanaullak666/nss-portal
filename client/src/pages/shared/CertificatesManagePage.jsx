@@ -13,6 +13,7 @@ import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import FacetDataTable from '@/components/ui/facet-data-table';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
@@ -353,55 +354,82 @@ export default function CertificatesManagePage() {
           )}
         </div>
 
-        {/* Desktop Table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                <th className="py-3 px-4">Code</th>
-                <th className="py-3 px-4">Volunteer</th>
-                <th className="py-3 px-4">Type / Event</th>
-                <th className="py-3 px-4">Issued On</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="p-0">
-                    <TableSkeleton rows={5} columns={5} desktopOnly />
-                  </td>
-                </tr>
-              ) : data.certificates.length === 0 ? (
-                <tr>
-                  <td colSpan={5}>
-                    <EmptyState
-                      icon={Award}
-                      title="No Certificates Issued Yet"
-                      description="Use the bulk event or completion issuance cards above to generate official certificates."
-                    />
-                  </td>
-                </tr>
-              ) : (
-                data.certificates.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[#0F1F5C] tabular-nums">
+        {/* Desktop Facet Data Table */}
+        <div className="hidden md:block p-4">
+          {loading ? (
+            <TableSkeleton rows={5} columns={5} desktopOnly />
+          ) : data.certificates.length === 0 ? (
+            <EmptyState
+              icon={Award}
+              title="No Certificates Issued Yet"
+              description="Use the bulk event or completion issuance cards above to generate official certificates."
+            />
+          ) : (
+            <FacetDataTable
+              caption="Issued Certificates"
+              data={data.certificates}
+              pageSize={8}
+              className="border-0 shadow-none p-0"
+              searchKeys={['verification_code', 'volunteer_name', 'reg_code', 'unit_number', 'event_title', 'type']}
+              columns={[
+                {
+                  key: 'verification_code',
+                  header: 'Code',
+                  sortable: true,
+                  cell: (c) => (
+                    <span className="font-mono text-xs font-semibold text-[#0F1F5C] tabular-nums">
                       {c.verification_code}
-                    </td>
-                    <td className="py-3 px-4">
+                    </span>
+                  )
+                },
+                {
+                  key: 'volunteer_name',
+                  header: 'Volunteer',
+                  sortable: true,
+                  cell: (c) => (
+                    <div>
                       <div className="font-semibold text-[#0F172A]">{c.volunteer_name}</div>
-                      <div className="text-xs text-[#64748B] font-mono">
-                        {c.unit_number} &middot; {c.reg_code}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#475569]">
+                      <div className="text-xs text-[#64748B] font-mono">{c.reg_code}</div>
+                    </div>
+                  )
+                },
+                {
+                  key: 'unit_number',
+                  header: 'Unit',
+                  facet: true,
+                  cell: (c) => (
+                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
+                      {c.unit_number}
+                    </span>
+                  )
+                },
+                {
+                  key: 'type',
+                  header: 'Type / Event',
+                  facet: true,
+                  cell: (c) => (
+                    <div className="text-xs text-[#475569]">
                       <span className="capitalize font-semibold text-emerald-700">{c.type}</span>
                       {c.event_title ? ` — ${c.event_title}` : ''}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#64748B] tabular-nums">
+                    </div>
+                  )
+                },
+                {
+                  key: 'issued_on',
+                  header: 'Issued On',
+                  sortable: true,
+                  cell: (c) => (
+                    <span className="text-xs text-[#64748B] tabular-nums">
                       {String(c.issued_on).slice(0, 10)}
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                    </span>
+                  )
+                },
+                {
+                  key: 'id',
+                  header: 'Actions',
+                  align: 'right',
+                  cell: (c) => (
+                    <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
                       <a
                         href={`/api/certificates/${c.id}/download`}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#C81E2B] hover:bg-[#991B1B] text-white text-xs font-semibold transition-colors duration-150"
@@ -415,12 +443,12 @@ export default function CertificatesManagePage() {
                       >
                         <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
                       </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </div>
+                  )
+                }
+              ]}
+            />
+          )}
         </div>
       </div>
 

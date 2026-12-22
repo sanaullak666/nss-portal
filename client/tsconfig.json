@@ -21,6 +21,8 @@
     "src/components/ui/liquid-glass-navbar.tsx",
     "src/components/ui/morph-search.tsx",
     "src/components/ui/stacked-layer-dialog.tsx",
+    "src/components/ui/facet-data-table.tsx",
+    "src/components/ui/sliding-tab-table.tsx",
     "src/lib/utils.ts"
   ]
 }
