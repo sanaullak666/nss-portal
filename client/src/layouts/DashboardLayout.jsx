@@ -38,6 +38,7 @@ import {
 } from '../components/pwa/NotificationControls';
 import { CalendarHeaderButton } from '../components/pwa/CalendarButton';
 import { LiquidNavbar } from '@/components/ui/liquid-glass-navbar';
+import { MorphSearch } from '@/components/ui/morph-search';
 
 function getNavGroups(role) {
   if (role === 'admin') {
@@ -931,7 +932,7 @@ export default function DashboardLayout() {
         {/* Main Content Canvas with Route Section Transition */}
         <main className="flex-1 min-w-0 px-4 pt-4 sm:px-6 sm:pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:py-5 lg:pr-7 lg:pl-4 lg:pb-10 space-y-5">
           {/* Desktop Slim Context & Utility Strip */}
-          <div className="hidden lg:flex items-center justify-between gap-4 bg-white/85 backdrop-blur-md rounded-2xl border border-[#E2E8F0] px-4 py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="hidden lg:flex relative z-[var(--z-sticky)] items-center justify-between gap-4 bg-white/85 backdrop-blur-md rounded-2xl border border-[#E2E8F0] px-4 py-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="px-3 py-1 rounded-full bg-[#F1F5F9] text-[#172033] text-xs font-bold shrink-0">
                 {roleLabel}
@@ -941,6 +942,28 @@ export default function DashboardLayout() {
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
+              <MorphSearch
+                size="sm"
+                align="right"
+                showPickedHint={false}
+                clearOnSelect
+                openWidthClassName="w-64"
+                className="w-auto max-w-none"
+                placeholder="Jump to section…"
+                suggestions={navItems.map((i) => i.label)}
+                onSearch={(query) => {
+                  const q = String(query || '').trim().toLowerCase();
+                  if (!q) return;
+                  const match =
+                    navItems.find((i) => i.label.toLowerCase() === q) ||
+                    navItems.find(
+                      (i) =>
+                        i.label.toLowerCase().includes(q) ||
+                        i.shortLabel.toLowerCase().includes(q)
+                    );
+                  if (match?.to) navigate(match.to);
+                }}
+              />
               <CalendarHeaderButton />
               <NotificationBell variant="light" />
               <PwaHeaderInstallButton />

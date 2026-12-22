@@ -17,5 +17,9 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/components/ui/liquid-glass-navbar.tsx", "src/lib/utils.ts"]
+  "include": [
+    "src/components/ui/liquid-glass-navbar.tsx",
+    "src/components/ui/morph-search.tsx",
+    "src/lib/utils.ts"
+  ]
 }
