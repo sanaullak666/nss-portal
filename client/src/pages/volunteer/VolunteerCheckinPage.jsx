@@ -21,6 +21,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import FloatingInput from '../../components/ui/FloatingInput';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
+import SlidingTabTable from '@/components/ui/sliding-tab-table';
 
 function computeDistanceMeters(lat1, lng1, lat2, lng2) {
   const nums = [lat1, lng1, lat2, lng2].map(Number);
@@ -585,106 +586,102 @@ export default function VolunteerCheckinPage() {
         </div>
       </div>
 
-      {/* Attendance History */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
-          My Attendance History
+      {/* Attendance History Sliding Tab Table */}
+      {attendanceHistory.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
+            My Attendance History
+          </div>
+          <EmptyState
+            icon={QrCode}
+            title="No Attendance Records Yet"
+            description="Scan an event QR code or enter the check-in code above to record your attendance."
+          />
         </div>
-        {/* Mobile Cards */}
-        <div className="md:hidden divide-y divide-[#E2E8F0]">
-          {attendanceHistory.length === 0 ? (
-            <EmptyState
-              icon={QrCode}
-              title="No Attendance Records Yet"
-              description="Scan an event QR code or enter the rotating check-in code above to log hours."
-            />
-          ) : (
-            attendanceHistory.map((a) => (
-              <div key={a.id} className="p-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-semibold text-[#0F172A] text-sm truncate">{a.title}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums">
+      ) : (
+        <SlidingTabTable
+          title={`My Attendance History (${attendanceHistory.length})`}
+          description="Your checked-in events and coordinator verification status."
+          tabs={[
+            { value: 'all', label: 'All' },
+            { value: 'verified', label: 'Verified' },
+            { value: 'unverified', label: 'Unverified' }
+          ]}
+          rows={attendanceHistory.map((a) => ({
+            ...a,
+            status: a.verified ? 'verified' : 'unverified'
+          }))}
+          emptyMessage="No attendance records match this status."
+          renderMobileCard={(a) => (
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-semibold text-[#0F172A] text-sm truncate">{a.title}</div>
+                <div className="text-xs text-[#64748B] tabular-nums">
+                  {String(a.event_date).slice(0, 10)} &middot; {a.venue}
+                </div>
+                {a.geofence_verified &&
+                  a.checkin_distance_m !== null &&
+                  a.checkin_distance_m !== undefined && (
+                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                      <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
+                      GPS Verified ({a.checkin_distance_m}m)
+                    </div>
+                  )}
+              </div>
+              {a.verified ? (
+                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                  Verified
+                </span>
+              ) : (
+                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                  Unverified
+                </span>
+              )}
+            </div>
+          )}
+          columns={[
+            {
+              key: 'title',
+              header: 'Event',
+              cell: (a) => <span className="font-semibold text-[#0F172A]">{a.title}</span>
+            },
+            {
+              key: 'venue',
+              header: 'Date & Venue',
+              cell: (a) => (
+                <div className="text-xs text-[#475569] tabular-nums">
+                  <div>
                     {String(a.event_date).slice(0, 10)} &middot; {a.venue}
                   </div>
                   {a.geofence_verified &&
                     a.checkin_distance_m !== null &&
                     a.checkin_distance_m !== undefined && (
-                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
                         <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
-                        GPS Verified ({a.checkin_distance_m}m)
-                      </div>
+                        GPS {a.checkin_distance_m}m
+                      </span>
                     )}
                 </div>
-                {a.verified ? (
-                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+              )
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              align: 'right',
+              cell: (a) =>
+                a.verified ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                     Verified
                   </span>
                 ) : (
-                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
                     Unverified
                   </span>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Desktop Table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                <th className="py-3 px-4">Event</th>
-                <th className="py-3 px-4">Date &amp; Venue</th>
-                <th className="py-3 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {attendanceHistory.length === 0 ? (
-                <tr>
-                  <td colSpan={3}>
-                    <EmptyState
-                      icon={QrCode}
-                      title="No Attendance Records Yet"
-                      description="Scan an event QR code or enter the rotating check-in code above to record your attendance."
-                    />
-                  </td>
-                </tr>
-              ) : (
-                attendanceHistory.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-3 px-4 font-semibold text-[#0F172A]">{a.title}</td>
-                    <td className="py-3 px-4 text-xs text-[#475569] tabular-nums">
-                      <div>
-                        {String(a.event_date).slice(0, 10)} &middot; {a.venue}
-                      </div>
-                      {a.geofence_verified &&
-                        a.checkin_distance_m !== null &&
-                        a.checkin_distance_m !== undefined && (
-                          <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
-                            <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
-                            GPS {a.checkin_distance_m}m
-                          </span>
-                        )}
-                    </td>
-                    <td className="py-3 px-4">
-                      {a.verified ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                          Verified
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                          Unverified
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                )
+            }
+          ]}
+        />
+      )}
     </div>
   );
 }

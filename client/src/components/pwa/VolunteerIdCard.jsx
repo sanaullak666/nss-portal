@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Download, Droplets, QrCode, RotateCw, ShieldCheck } from 'lucide-react';
+import ScrambleText from '@/components/ui/scramble-text';
 
 export default function VolunteerIdCard({ profile }) {
   const [flipped, setFlipped] = useState(false);
@@ -49,7 +50,7 @@ export default function VolunteerIdCard({ profile }) {
                   {profile.name}
                 </h2>
                 <div className="text-xs font-mono font-bold text-[#991B1B] mt-0.5">
-                  {profile.reg_code}
+                  <ScrambleText text={profile.reg_code} speed={25} />
                 </div>
                 <div className="text-xs text-[#64748B] mt-0.5 truncate">
                   {profile.department}

@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2, Download, ExternalLink, Search, ArrowLeft } from 'lucide-react';
 import api from '../api/client';
 import ProfileSkeleton from '../components/ui/ProfileSkeleton';
+import ScrambleText from '@/components/ui/scramble-text';
 
 export default function SuccessPage() {
   const { registrationId } = useParams();
@@ -83,7 +84,7 @@ export default function SuccessPage() {
             Official Registration ID
           </div>
           <div className="text-2xl sm:text-3xl font-mono font-semibold tabular-nums text-[#C81E2B] mt-1">
-            {registration.registration_id}
+            <ScrambleText text={registration.registration_id} speed={25} />
           </div>
           <div className="mt-3 text-sm text-[#475569]">
             Assigned Unit:{' '}

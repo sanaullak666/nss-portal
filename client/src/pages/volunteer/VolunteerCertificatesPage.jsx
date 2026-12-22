@@ -8,6 +8,8 @@ import AlertBanner from '../../components/ui/AlertBanner';
 import PageHero from '../../components/ui/PageHero';
 import EmptyState from '../../components/ui/EmptyState';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import ScrambleText from '@/components/ui/scramble-text';
+import SlidingTabTable from '@/components/ui/sliding-tab-table';
 
 export default function VolunteerCertificatesPage() {
   const [data, setData] = useState({
@@ -175,61 +177,134 @@ export default function VolunteerCertificatesPage() {
       )}
 
       {/* Issued Certificates */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
-          Issued Certificates ({data.certificates?.length || 0})
+      {loading ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
+            Issued Certificates
+          </div>
+          <TableSkeleton rows={3} columns={3} />
         </div>
-        <div className="divide-y divide-[#E2E8F0]">
-          {loading ? (
-            <TableSkeleton rows={3} columns={3} />
-          ) : data.certificates?.length === 0 ? (
-            <EmptyState
-              icon={Award}
-              title="No Certificates Issued Yet"
-              description="Attend verified NSS events to unlock participation and completion certificates."
-            />
-          ) : (
-            data.certificates.map((cert) => (
-              <div
-                key={cert.id}
-                className="p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize">
-                      {cert.type}
-                    </span>
-                    <span className="font-semibold text-[#0F172A] text-sm">
-                      {cert.type === 'completion'
-                        ? 'NSS Completion Certificate'
-                        : cert.event_title}
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#64748B] mt-1 tabular-nums">
-                    Code: <code className="font-mono font-semibold text-[#0F1F5C]">{cert.verification_code}</code>{' '}
-                    &middot; Issued: {String(cert.issued_on).slice(0, 10)}
-                  </div>
-                </div>
-
+      ) : data.certificates?.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
+            Issued Certificates (0)
+          </div>
+          <EmptyState
+            icon={Award}
+            title="No Certificates Issued Yet"
+            description="Attend verified NSS events to unlock participation and completion certificates."
+          />
+        </div>
+      ) : (
+        <SlidingTabTable
+          title={`Issued Certificates (${data.certificates?.length || 0})`}
+          description="Filter and download your verified NSS participation and completion certificates."
+          tabs={[
+            { value: 'all', label: 'All' },
+            { value: 'event', label: 'Event' },
+            { value: 'completion', label: 'Completion' }
+          ]}
+          rows={data.certificates}
+          getStatus={(cert) => String(cert.type || 'event')}
+          emptyMessage="No certificates of this type yet."
+          renderMobileCard={(cert) => (
+            <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
                 <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize">
+                    {cert.type}
+                  </span>
+                  <span className="font-semibold text-[#0F172A] text-sm">
+                    {cert.type === 'completion' ? 'NSS Completion Certificate' : cert.event_title}
+                  </span>
+                </div>
+                <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+                  Code:{' '}
+                  <ScrambleText
+                    text={cert.verification_code}
+                    speed={25}
+                    className="font-semibold text-[#0F1F5C]"
+                  />{' '}
+                  &middot; Issued: {String(cert.issued_on).slice(0, 10)}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Link
+                  to={`/verify/${cert.verification_code}`}
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-3.5 min-h-[40px] rounded-full border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors"
+                >
+                  Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </Link>
+                <a
+                  href={`/api/certificates/${cert.id}/download`}
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Download PDF
+                </a>
+              </div>
+            </div>
+          )}
+          columns={[
+            {
+              key: 'title',
+              header: 'Certificate',
+              cell: (cert) => (
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize">
+                    {cert.type}
+                  </span>
+                  <span className="font-semibold text-[#0F172A]">
+                    {cert.type === 'completion' ? 'NSS Completion Certificate' : cert.event_title}
+                  </span>
+                </div>
+              )
+            },
+            {
+              key: 'code',
+              header: 'Verification Code',
+              cell: (cert) => (
+                <ScrambleText
+                  text={cert.verification_code}
+                  speed={25}
+                  className="text-xs font-semibold text-[#0F1F5C]"
+                />
+              )
+            },
+            {
+              key: 'issued',
+              header: 'Issued On',
+              hideOnMobile: true,
+              cell: (cert) => (
+                <span className="text-xs text-[#64748B] tabular-nums">
+                  {String(cert.issued_on).slice(0, 10)}
+                </span>
+              )
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              align: 'right',
+              cell: (cert) => (
+                <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
                   <Link
                     to={`/verify/${cert.verification_code}`}
-                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors duration-150"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors"
                   >
                     Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </Link>
                   <a
                     href={`/api/certificates/${cert.id}/download`}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors duration-150"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
                   >
-                    <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Download PDF
+                    <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
                   </a>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+              )
+            }
+          ]}
+        />
+      )}
     </div>
   );
 }

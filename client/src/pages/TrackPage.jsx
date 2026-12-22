@@ -13,6 +13,7 @@ import {
 import api from '../api/client';
 import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
+import ScrambleText from '@/components/ui/scramble-text';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
 import FieldLabel from '../components/ui/FieldLabel';
 import FloatingInput from '../components/ui/FloatingInput';
@@ -153,7 +154,7 @@ export default function TrackPage() {
               <div>
                 <div className="text-xs font-semibold text-[#64748B]">Application Found</div>
                 <div className="text-lg font-mono font-semibold tabular-nums text-[#0F1F5C]">
-                  {summary.registration_id}
+                  <ScrambleText text={summary.registration_id} speed={25} />
                 </div>
                 <div className="text-xs text-[#475569] mt-0.5">
                   Assigned Unit: <span className="font-mono font-semibold text-[#0F1F5C]">{summary.unit_number}</span>

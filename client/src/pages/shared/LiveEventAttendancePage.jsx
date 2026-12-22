@@ -19,6 +19,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import ScrambleText from '@/components/ui/scramble-text';
+import SlidingTabTable from '@/components/ui/sliding-tab-table';
 
 export default function LiveEventAttendancePage() {
   const { id } = useParams();
@@ -312,206 +313,203 @@ export default function LiveEventAttendancePage() {
         </div>
       </div>
 
-      {/* Approved Signups & Attendance Table */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h3 className="font-semibold text-[#0F172A] text-sm flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Approved Volunteers (
-            <span className="tabular-nums">{rows.length}</span>)
-          </h3>
+      {/* Approved Signups & Attendance Sliding Tab Table */}
+      {loading ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+            <h3 className="font-semibold text-[#0F172A] text-sm flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Approved Volunteers
+            </h3>
+          </div>
+          <TableSkeleton rows={5} columns={5} />
         </div>
-        {/* Mobile Attendance Cards */}
-        <div className="md:hidden divide-y divide-[#E2E8F0]">
-          {loading ? (
-            <TableSkeleton rows={4} mobileOnly />
-          ) : rows.length === 0 ? (
-            <EmptyState
-              icon={UserCheck}
-              title="No Approved Volunteers Yet"
-              description="Volunteers must sign up and be approved for this event before checking in."
-            />
-          ) : (
-            rows.map((r) => (
-              <div key={r.volunteer_id} className="p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[#0F172A] text-sm">{r.volunteer_name}</div>
-                    <div className="text-xs text-[#64748B] font-mono">
-                      {r.reg_code} &middot; {r.unit_number}
-                    </div>
-                    <div className="text-xs text-[#475569]">{r.department}</div>
+      ) : rows.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+          <EmptyState
+            icon={UserCheck}
+            title="No Approved Volunteers Yet"
+            description="Volunteers must sign up and be approved for this event before checking in."
+          />
+        </div>
+      ) : (
+        <SlidingTabTable
+          title={`Approved Volunteers (${rows.length})`}
+          description="Filter check-in status live and manually verify or update attendance."
+          tabs={[
+            { value: 'all', label: 'All' },
+            { value: 'verified', label: 'Verified' },
+            { value: 'unverified', label: 'Unverified' },
+            { value: 'absent', label: 'Absent' }
+          ]}
+          rows={rows.map((r) => ({
+            ...r,
+            id: r.volunteer_id,
+            status: r.verified ? 'verified' : r.attendance_id ? 'unverified' : 'absent'
+          }))}
+          emptyMessage="No volunteers in this status."
+          renderMobileCard={(r) => (
+            <div className="p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-[#0F172A] text-sm">{r.volunteer_name}</div>
+                  <div className="text-xs text-[#64748B] font-mono">
+                    {r.reg_code} &middot; {r.unit_number}
                   </div>
-                  {r.verified ? (
-                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
-                      Verified (Present)
-                    </span>
-                  ) : r.attendance_id ? (
-                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                      Unverified
-                    </span>
-                  ) : (
-                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
-                      Absent
-                    </span>
-                  )}
+                  <div className="text-xs text-[#475569]">{r.department}</div>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="text-[#64748B] tabular-nums space-y-0.5">
-                    <div>
-                      {r.checkin_time
-                        ? `${r.method?.toUpperCase()} · ${new Date(r.checkin_time).toLocaleString('en-IN')}`
-                        : 'Not checked in'}
-                    </div>
-                    {r.geofence_verified && r.checkin_distance_m !== null && r.checkin_distance_m !== undefined && (
-                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                        <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
-                        GPS Verified ({r.checkin_distance_m}m)
-                      </div>
-                    )}
-                  </div>
-                  {!r.attendance_id ? (
-                    <button
-                      type="button"
-                      onClick={() => handleManualMark(r.volunteer_id)}
-                      className="px-3.5 min-h-[44px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Mark &amp; Verify
-                    </button>
-                  ) : r.verified ? (
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyToggle(r.attendance_id, false)}
-                      className="px-3.5 min-h-[44px] rounded-xl bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold cursor-pointer"
-                    >
-                      Unverify
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyToggle(r.attendance_id, true)}
-                      className="px-3.5 min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Verify Hours
-                    </button>
-                  )}
-                </div>
+                {r.verified ? (
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
+                    Verified (Present)
+                  </span>
+                ) : r.attendance_id ? (
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                    Unverified
+                  </span>
+                ) : (
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
+                    Absent
+                  </span>
+                )}
               </div>
-            ))
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="text-[#64748B] tabular-nums space-y-0.5">
+                  <div>
+                    {r.checkin_time
+                      ? `${r.method?.toUpperCase()} · ${new Date(r.checkin_time).toLocaleString('en-IN')}`
+                      : 'Not checked in'}
+                  </div>
+                  {r.geofence_verified && r.checkin_distance_m !== null && r.checkin_distance_m !== undefined && (
+                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                      <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
+                      GPS Verified ({r.checkin_distance_m}m)
+                    </div>
+                  )}
+                </div>
+                {!r.attendance_id ? (
+                  <button
+                    type="button"
+                    onClick={() => handleManualMark(r.volunteer_id)}
+                    className="px-3.5 min-h-[44px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Mark &amp; Verify
+                  </button>
+                ) : r.verified ? (
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyToggle(r.attendance_id, false)}
+                    className="px-3.5 min-h-[44px] rounded-xl bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold cursor-pointer"
+                  >
+                    Unverify
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyToggle(r.attendance_id, true)}
+                    className="px-3.5 min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Verify Hours
+                  </button>
+                )}
+              </div>
+            </div>
           )}
-        </div>
-
-        {/* Desktop Table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                <th className="py-3 px-4">Volunteer</th>
-                <th className="py-3 px-4">Unit / Department</th>
-                <th className="py-3 px-4">Check-in</th>
-                <th className="py-3 px-4">Verification</th>
-                <th className="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="p-0">
-                    <TableSkeleton rows={5} columns={5} desktopOnly />
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={5}>
-                    <EmptyState
-                      icon={UserCheck}
-                      title="No Approved Volunteers Yet"
-                      description="Volunteers must sign up and be approved for this event before checking in."
-                    />
-                  </td>
-                </tr>
-              ) : (
-                rows.map((r) => (
-                  <tr key={r.volunteer_id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-[#0F172A]">{r.volunteer_name}</div>
-                      <div className="text-xs text-[#64748B] tabular-nums">
-                        <span className="font-mono">{r.reg_code}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#475569]">
-                      <span className="font-mono font-semibold text-[#0F1F5C]">{r.unit_number}</span>{' '}
-                      &middot; {r.department}
-                    </td>
-                    <td className="py-3 px-4 text-xs tabular-nums">
-                      {r.checkin_time ? (
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-emerald-700 uppercase">{r.method}</span>
-                            {r.geofence_verified &&
-                              r.checkin_distance_m !== null &&
-                              r.checkin_distance_m !== undefined && (
-                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
-                                  GPS {r.checkin_distance_m}m
-                                </span>
-                              )}
-                          </div>
-                          <div className="text-[#64748B]">
-                            {new Date(r.checkin_time).toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-[#64748B]">Not checked in</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      {r.verified ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
-                          Verified (Present)
-                        </span>
-                      ) : r.attendance_id ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                          Unverified
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
-                          Absent
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      {!r.attendance_id ? (
-                        <button
-                          type="button"
-                          onClick={() => handleManualMark(r.volunteer_id)}
-                          className="px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-medium cursor-pointer transition-colors duration-150"
-                        >
-                          Mark &amp; Verify
-                        </button>
-                      ) : r.verified ? (
-                        <button
-                          type="button"
-                          onClick={() => handleVerifyToggle(r.attendance_id, false)}
-                          className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-medium cursor-pointer transition-colors duration-150"
-                        >
-                          Unverify
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleVerifyToggle(r.attendance_id, true)}
-                          className="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
-                        >
-                          Verify Hours
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          columns={[
+            {
+              key: 'volunteer',
+              header: 'Volunteer',
+              cell: (r) => (
+                <div>
+                  <div className="font-semibold text-[#0F172A]">{r.volunteer_name}</div>
+                  <div className="text-xs text-[#64748B] tabular-nums font-mono">{r.reg_code}</div>
+                </div>
+              )
+            },
+            {
+              key: 'unit',
+              header: 'Unit / Department',
+              cell: (r) => (
+                <div className="text-xs text-[#475569]">
+                  <span className="font-mono font-semibold text-[#0F1F5C]">{r.unit_number}</span>{' '}
+                  &middot; {r.department}
+                </div>
+              )
+            },
+            {
+              key: 'checkin',
+              header: 'Check-in',
+              cell: (r) =>
+                r.checkin_time ? (
+                  <div className="text-xs tabular-nums space-y-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-emerald-700 uppercase">{r.method}</span>
+                      {r.geofence_verified &&
+                        r.checkin_distance_m !== null &&
+                        r.checkin_distance_m !== undefined && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
+                            GPS {r.checkin_distance_m}m
+                          </span>
+                        )}
+                    </div>
+                    <div className="text-[#64748B]">
+                      {new Date(r.checkin_time).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-xs text-[#64748B]">Not checked in</span>
+                )
+            },
+            {
+              key: 'verification',
+              header: 'Verification',
+              cell: (r) =>
+                r.verified ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
+                    Verified (Present)
+                  </span>
+                ) : r.attendance_id ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                    Unverified
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
+                    Absent
+                  </span>
+                )
+            },
+            {
+              key: 'action',
+              header: 'Action',
+              align: 'right',
+              cell: (r) =>
+                !r.attendance_id ? (
+                  <button
+                    type="button"
+                    onClick={() => handleManualMark(r.volunteer_id)}
+                    className="px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+                  >
+                    Mark &amp; Verify
+                  </button>
+                ) : r.verified ? (
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyToggle(r.attendance_id, false)}
+                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-medium cursor-pointer transition-colors duration-150"
+                  >
+                    Unverify
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyToggle(r.attendance_id, true)}
+                    className="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+                  >
+                    Verify Hours
+                  </button>
+                )
+            }
+          ]}
+        />
+      )}
 
       <ConfirmationModal
         open={confirmEndOpen}

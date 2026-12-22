@@ -23,6 +23,7 @@ import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import FacetDataTable from '@/components/ui/facet-data-table';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -440,65 +441,80 @@ export default function CoordinatorsPage() {
           )}
         </div>
 
-        {/* Desktop Table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
-                <th className="py-3 px-4">Unit Leader</th>
-                <th className="py-3 px-4">Unit</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Last Login</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="p-0">
-                    <TableSkeleton rows={4} columns={5} desktopOnly />
-                  </td>
-                </tr>
-              ) : coordinators.length === 0 ? (
-                <tr>
-                  <td colSpan={5}>
-                    <EmptyState
-                      icon={UserPlus}
-                      title="No Unit Leaders Created Yet"
-                      description="Use the form above to add Programme Officer accounts for NSS units."
-                    />
-                  </td>
-                </tr>
-              ) : (
-                coordinators.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-3 px-4">
+        {/* Desktop Facet Data Table */}
+        <div className="hidden md:block p-4">
+          {loading ? (
+            <TableSkeleton rows={4} columns={5} desktopOnly />
+          ) : coordinators.length === 0 ? (
+            <EmptyState
+              icon={UserPlus}
+              title="No Unit Leaders Created Yet"
+              description="Use the form above to add Programme Officer accounts for NSS units."
+            />
+          ) : (
+            <FacetDataTable
+              caption="Unit Leaders"
+              data={coordinators}
+              pageSize={8}
+              className="border-0 shadow-none p-0"
+              searchKeys={['name', 'email', 'username', 'unit_number', 'status']}
+              columns={[
+                {
+                  key: 'name',
+                  header: 'Unit Leader',
+                  sortable: true,
+                  cell: (c) => (
+                    <div>
                       <div className="font-semibold text-[#0F172A]">{c.name}</div>
                       <div className="text-xs text-[#64748B]">
                         {c.email}
                         {c.username ? ` · @${c.username}` : ''}
                       </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium text-xs">
-                        {c.unit_number}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                          c.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : 'bg-red-50 text-red-700 border-red-200'
-                        }`}
-                      >
-                        {c.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#64748B] tabular-nums">
+                    </div>
+                  )
+                },
+                {
+                  key: 'unit_number',
+                  header: 'Unit',
+                  facet: true,
+                  cell: (c) => (
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium text-xs">
+                      {c.unit_number}
+                    </span>
+                  )
+                },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  facet: true,
+                  cell: (c) => (
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${
+                        c.status === 'active'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-red-50 text-red-700 border-red-200'
+                      }`}
+                    >
+                      {c.status}
+                    </span>
+                  )
+                },
+                {
+                  key: 'last_login',
+                  header: 'Last Login',
+                  sortable: true,
+                  cell: (c) => (
+                    <span className="text-xs text-[#64748B] tabular-nums">
                       {c.last_login ? new Date(c.last_login).toLocaleString('en-IN') : 'Never'}
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                    </span>
+                  )
+                },
+                {
+                  key: 'id',
+                  header: 'Actions',
+                  align: 'right',
+                  cell: (c) => (
+                    <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleResetPassword(c)}
@@ -534,12 +550,12 @@ export default function CoordinatorsPage() {
                       >
                         <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                       </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </div>
+                  )
+                }
+              ]}
+            />
+          )}
         </div>
       </div>
 
