@@ -20,6 +20,7 @@
   "include": [
     "src/components/ui/liquid-glass-navbar.tsx",
     "src/components/ui/morph-search.tsx",
+    "src/components/ui/stacked-layer-dialog.tsx",
     "src/lib/utils.ts"
   ]
 }
