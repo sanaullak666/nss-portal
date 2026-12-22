@@ -37,6 +37,7 @@ import {
   PushEnablePromptModal
 } from '../components/pwa/NotificationControls';
 import { CalendarHeaderButton } from '../components/pwa/CalendarButton';
+import { LiquidNavbar } from '@/components/ui/liquid-glass-navbar';
 
 function getNavGroups(role) {
   if (role === 'admin') {
@@ -970,48 +971,45 @@ export default function DashboardLayout() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="App bottom navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-[var(--z-sticky)] bg-white/90 backdrop-blur-xl border-t border-[#E2E8F0] pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-5 h-16">
-          {mobileBottomItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-all duration-150 active:scale-95 ${
-                    isActive ? 'text-[#991B1B]' : 'text-[#64748B] hover:text-[#172033]'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                        isActive ? '-translate-y-0.5 scale-110' : ''
-                      }`}
-                      strokeWidth={isActive ? 2.1 : 1.75}
-                    />
-                    <span className="truncate max-w-full">{item.shortLabel}</span>
-                  </>
-                )}
-              </NavLink>
+      {/* Mobile Floating Liquid Glass Navigation Bar */}
+      <div className="lg:hidden fixed bottom-3 inset-x-0 z-[var(--z-sticky)] flex justify-center px-3 pb-[env(safe-area-inset-bottom)] pointer-events-none">
+        <LiquidNavbar
+          className="pointer-events-auto shadow-lg"
+          tone="light"
+          compact={true}
+          sound={false}
+          active={(() => {
+            const idx = mobileBottomItems.findIndex(
+              (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
             );
-          })}
-          <button
-            type="button"
-            onClick={openMobileDrawer}
-            className="flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-[#64748B] hover:text-[#172033] active:scale-95 cursor-pointer transition-all"
-          >
-            <Menu className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            <span>More</span>
-          </button>
-        </div>
-      </nav>
+            return idx;
+          })()}
+          items={[
+            ...mobileBottomItems.map((item) => {
+              const Icon = item.icon;
+              return {
+                to: item.to,
+                label: item.shortLabel,
+                icon: <Icon className="w-4 h-4" strokeWidth={1.75} />,
+                fx: 'pop'
+              };
+            }),
+            {
+              label: 'More',
+              icon: <Menu className="w-4 h-4" strokeWidth={1.75} />,
+              fx: 'pop',
+              isMore: true
+            }
+          ]}
+          onChange={(_, item) => {
+            if (item?.isMore) {
+              openMobileDrawer();
+            } else if (item?.to) {
+              navigate(item.to);
+            }
+          }}
+        />
+      </div>
     </div>
   );
 }
