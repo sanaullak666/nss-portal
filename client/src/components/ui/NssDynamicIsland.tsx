@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CalendarDays, ChevronDown, QrCode, ShieldCheck, WifiOff, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,8 @@ export interface NssDynamicIslandProps {
   onNavigate?: (path: string) => void;
 }
 
+const AUTO_CLOSE_MS = 5000;
+
 function NssIslandInner({
   role = "volunteer",
   roleLabel = "Volunteer",
@@ -44,15 +46,41 @@ function NssIslandInner({
 }: NssDynamicIslandProps) {
   const { state, setSize } = useDynamicIslandSize();
   const expanded = state.size === "medium";
+  const [paused, setPaused] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
+  const collapse = useCallback(() => {
+    setPaused(false);
+    setSize("compactLong");
+  }, [setSize]);
+
+  // Close on Escape key or click outside
   useEffect(() => {
     if (!expanded) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSize("compactLong");
+      if (e.key === "Escape") collapse();
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        collapse();
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [expanded, setSize]);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [expanded, collapse]);
+
+  // Auto-close after a few seconds when expanded (pauses while hovered/focused)
+  useEffect(() => {
+    if (!expanded || paused) return;
+    const timer = window.setTimeout(() => {
+      collapse();
+    }, AUTO_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [expanded, paused, collapse]);
 
   const primaryAction =
     role === "volunteer"
@@ -69,7 +97,19 @@ function NssIslandInner({
         : { label: "OD Review", path: "/admin/od" };
 
   return (
-    <DynamicIsland id="nss-dynamic-island">
+    <div
+      ref={rootRef}
+      onMouseEnter={() => expanded && setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => expanded && setPaused(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          setPaused(false);
+        }
+      }}
+      className="flex justify-center"
+    >
+      <DynamicIsland id="nss-dynamic-island">
       {!expanded ? (
         <DynamicContainer className="flex h-full w-full items-center justify-between px-4">
           <button
@@ -118,9 +158,9 @@ function NssIslandInner({
             </div>
             <button
               type="button"
-              onClick={() => setSize("compactLong")}
+              onClick={collapse}
               aria-label="Collapse Live Status Island"
-              className="grid h-7 w-7 place-items-center rounded-full bg-white/10 hover:bg-white/20 text-white/80 cursor-pointer transition-colors"
+              className="relative z-10 grid h-7 w-7 place-items-center rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -158,7 +198,7 @@ function NssIslandInner({
                 size="sm"
                 onClick={() => {
                   onOpenNotification?.(latestNotification);
-                  setSize("compactLong");
+                  collapse();
                 }}
                 className="flex-1 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs h-8 cursor-pointer"
               >
@@ -170,7 +210,7 @@ function NssIslandInner({
                 size="sm"
                 onClick={() => {
                   onNavigate?.(primaryAction.path);
-                  setSize("compactLong");
+                  collapse();
                 }}
                 className="flex-1 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs h-8 cursor-pointer"
               >
@@ -184,7 +224,7 @@ function NssIslandInner({
               variant="secondary"
               onClick={() => {
                 onNavigate?.(secondaryAction.path);
-                setSize("compactLong");
+                collapse();
               }}
               className="rounded-full bg-white/15 hover:bg-white/25 text-white text-xs h-8 border-0 cursor-pointer"
             >
@@ -193,7 +233,8 @@ function NssIslandInner({
           </DynamicDiv>
         </DynamicContainer>
       )}
-    </DynamicIsland>
+      </DynamicIsland>
+    </div>
   );
 }
 
