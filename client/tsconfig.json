@@ -24,6 +24,10 @@
     "src/components/ui/facet-data-table.tsx",
     "src/components/ui/sliding-tab-table.tsx",
     "src/components/ui/scramble-text.tsx",
+    "src/components/ui/button.tsx",
+    "src/components/ui/badge.tsx",
+    "src/components/ui/dynamic-island.tsx",
+    "src/components/ui/NssDynamicIsland.tsx",
     "src/lib/utils.ts"
   ]
 }

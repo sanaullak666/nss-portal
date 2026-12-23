@@ -9,6 +9,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-accent: var(--accent);
@@ -30,6 +32,8 @@
     --popover-foreground: #0f172a;
     --primary: #991b1b;
     --primary-foreground: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #172033;
     --destructive: #dc2626;
     --destructive-foreground: #ffffff;
     --accent: #f1f5f9;

@@ -39,6 +39,7 @@ import {
 import { CalendarHeaderButton } from '../components/pwa/CalendarButton';
 import { LiquidNavbar } from '@/components/ui/liquid-glass-navbar';
 import { MorphSearch } from '@/components/ui/morph-search';
+import NssDynamicIsland from '@/components/ui/NssDynamicIsland';
 
 function getNavGroups(role) {
   if (role === 'admin') {
@@ -309,7 +310,7 @@ export default function DashboardLayout() {
     markAsRead,
     markAllAsRead
   } = useNotifications() || {};
-  const { isStandalone } = usePwa();
+  const { isStandalone, isOnline = true } = usePwa() || {};
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -985,6 +986,19 @@ export default function DashboardLayout() {
             </div>
           </div>
 
+          <NssDynamicIsland
+            role={user?.role}
+            roleLabel={roleLabel}
+            unitNumber={user?.unit_number}
+            unreadCount={unreadCount}
+            isOnline={isOnline}
+            latestNotification={notifications.find((n) => !n.is_read) || notifications[0] || null}
+            onOpenNotification={(n) => {
+              if (!n.is_read && markAsRead) markAsRead(n.id);
+              if (n.url) navigate(n.url);
+            }}
+            onNavigate={(path) => navigate(path)}
+          />
           <PwaInstallBanner />
           <PushEnableBanner />
           <PushEnablePromptModal />
