@@ -196,14 +196,19 @@ app.get('/api/ping', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT 1 AS alive');
     const { dispatchScheduledNotifications } = require('./services/pushService');
-    const scheduled = await dispatchScheduledNotifications().catch((err) => {
-      console.error('Ping Scheduled Dispatch Error:', err?.message || err);
-      return null;
-    });
+    const { pingRedis } = require('./config/redis');
+    const [scheduled, redis] = await Promise.all([
+      dispatchScheduledNotifications().catch((err) => {
+        console.error('Ping Scheduled Dispatch Error:', err?.message || err);
+        return null;
+      }),
+      pingRedis().catch(() => ({ enabled: false, ok: false, latencyMs: null }))
+    ]);
     return res.status(200).json({
       status: 'ok',
       message: 'Supabase database is active',
       result: rows,
+      redis,
       scheduled,
       timestamp: new Date().toISOString()
     });

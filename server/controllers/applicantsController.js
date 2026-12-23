@@ -22,6 +22,7 @@ const { logAudit } = require('../utils/auditLogger');
 const { sendSelectionApprovalEmail, sendRejectionEmail } = require('../utils/emailService');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
+const { cacheBumpVersion, cacheDel, invalidateUserCache } = require('../config/redis');
 
 function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
@@ -81,6 +82,10 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
       await client.query("UPDATE volunteers SET status = 'inactive' WHERE id = $1", [existingVol.id]);
       await client.query("UPDATE users SET status = 'inactive' WHERE id = $1", [existingVol.user_id]);
       await client.query('COMMIT');
+      await Promise.allSettled([
+        invalidateUserCache(existingVol.user_id),
+        cacheBumpVersion('dash')
+      ]);
 
       try {
         await logAudit(
@@ -168,6 +173,10 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
       [status, reg.id]
     );
     await client.query('COMMIT');
+    await Promise.allSettled([
+      existingVol?.user_id ? invalidateUserCache(existingVol.user_id) : Promise.resolve(),
+      cacheBumpVersion('dash')
+    ]);
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -618,6 +627,7 @@ exports.updateApplicant = async (req, res) => {
         'UPDATE users SET name = ?, email = ?, unit_number = ? WHERE id = ?',
         [updatedData.applicant_name, updatedData.email, updatedData.unit_number, registration.volunteer_user_id]
       );
+      await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
 
     await logAudit(
@@ -646,7 +656,9 @@ exports.deleteApplicant = async (req, res) => {
       await db.query("DELETE FROM users WHERE id = ? AND role = 'volunteer'", [
         registration.volunteer_user_id
       ]);
+      await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
+    await cacheBumpVersion('dash').catch(() => {});
     await logAudit(
       'DELETE_REGISTRATION',
       req.user.username || req.user.email,
@@ -762,6 +774,7 @@ exports.resendCredentials = async (req, res) => {
       [passwordHash, 'active', volunteer.user_id]
     );
     await db.query("UPDATE volunteers SET status = 'active' WHERE id = ?", [volunteer.id]);
+    await invalidateUserCache(volunteer.user_id).catch(() => {});
 
     const loginUrl = `${req.protocol}://${req.get('host')}/login`;
     let emailSent = false;
@@ -898,6 +911,8 @@ exports.updateAcceptingRegistrations = async (req, res) => {
       acceptingRegistrations === '1' ||
       acceptingRegistrations === 'open';
     await SettingsModel.setAcceptingRegistrations(boolVal);
+    await cacheDel('nss:public:accepting_regs').catch(() => {});
+    await cacheBumpVersion('dash').catch(() => {});
     await logAudit(
       'PORTAL_STATUS_CHANGE',
       req.user.username || req.user.email,

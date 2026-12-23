@@ -4,6 +4,7 @@ const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
 const { UNITS } = require('../config/constants');
 const { logAudit } = require('../utils/auditLogger');
+const { cacheBumpVersion, cacheGetOrSet, cacheVersion } = require('../config/redis');
 
 function formatDateYMD(val) {
   if (!val) return '';
@@ -18,62 +19,71 @@ function formatDateYMD(val) {
 
 exports.getCalendarData = async (req, res) => {
   try {
-    await EventModel.syncScheduledStatuses().catch(() => {});
-
     const role = req.user.role;
     const unit = req.user.unit_number || null;
+    const ver = await cacheVersion('cal');
+    const cacheKey = `nss:cal:v${ver}:${role}:${unit || 'all'}`;
 
-    const eventWhere = [];
-    const eventParams = [];
-    if (role === 'volunteer') {
-      eventWhere.push("e.status IN ('scheduled', 'open', 'live', 'closed')");
-      if (unit) {
-        eventWhere.push('(e.unit_number IS NULL OR e.unit_number = ?)');
-        eventParams.push(unit);
+    const payload = await cacheGetOrSet(cacheKey, 120, async () => {
+      await EventModel.syncScheduledStatuses().catch(() => {});
+
+      const eventWhere = [];
+      const eventParams = [];
+      if (role === 'volunteer') {
+        eventWhere.push("e.status IN ('scheduled', 'open', 'live', 'closed')");
+        if (unit) {
+          eventWhere.push('(e.unit_number IS NULL OR e.unit_number = ?)');
+          eventParams.push(unit);
+        }
+      } else if (role === 'coordinator') {
+        eventWhere.push("e.status <> 'cancelled'");
+        if (unit) {
+          eventWhere.push('(e.unit_number IS NULL OR e.unit_number = ?)');
+          eventParams.push(unit);
+        }
+      } else {
+        eventWhere.push("e.status <> 'cancelled'");
       }
-    } else if (role === 'coordinator') {
-      eventWhere.push("e.status <> 'cancelled'");
-      if (unit) {
-        eventWhere.push('(e.unit_number IS NULL OR e.unit_number = ?)');
-        eventParams.push(unit);
-      }
-    } else {
-      eventWhere.push("e.status <> 'cancelled'");
-    }
 
-    const [eventRows] = await db.query(
-      `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
-              e.venue, e.unit_number, e.status
-       FROM events e
-       WHERE ${eventWhere.join(' AND ')}
-       ORDER BY e.event_date ASC, e.start_time ASC`,
-      eventParams
-    );
+      const [eventRows] = await db.query(
+        `SELECT e.id, e.title, e.description, e.event_date, e.start_time, e.end_time,
+                e.venue, e.unit_number, e.status
+         FROM events e
+         WHERE ${eventWhere.join(' AND ')}
+         ORDER BY e.event_date ASC, e.start_time ASC`,
+        eventParams
+      );
 
-    const holidayWhere =
-      role === 'admin' || !unit ? '' : 'WHERE (h.unit_number IS NULL OR h.unit_number = ?)';
-    const holidayParams = role === 'admin' || !unit ? [] : [unit];
+      const holidayWhere =
+        role === 'admin' || !unit ? '' : 'WHERE (h.unit_number IS NULL OR h.unit_number = ?)';
+      const holidayParams = role === 'admin' || !unit ? [] : [unit];
 
-    const [holidayRows] = await db.query(
-      `SELECT h.id, h.title, h.holiday_date, h.category, h.unit_number, h.description, h.created_at
-       FROM nss_holidays h
-       ${holidayWhere}
-       ORDER BY h.holiday_date ASC, h.id ASC`,
-      holidayParams
-    );
+      const [holidayRows] = await db.query(
+        `SELECT h.id, h.title, h.holiday_date, h.category, h.unit_number, h.description, h.created_at
+         FROM nss_holidays h
+         ${holidayWhere}
+         ORDER BY h.holiday_date ASC, h.id ASC`,
+        holidayParams
+      );
+
+      return {
+        events: eventRows.map((e) => ({
+          ...e,
+          event_date: formatDateYMD(e.event_date),
+          start_time: e.start_time ? String(e.start_time).slice(0, 5) : '',
+          end_time: e.end_time ? String(e.end_time).slice(0, 5) : ''
+        })),
+        holidays: holidayRows.map((h) => ({
+          ...h,
+          holiday_date: formatDateYMD(h.holiday_date)
+        }))
+      };
+    });
 
     return res.json({
       success: true,
-      events: eventRows.map((e) => ({
-        ...e,
-        event_date: formatDateYMD(e.event_date),
-        start_time: e.start_time ? String(e.start_time).slice(0, 5) : '',
-        end_time: e.end_time ? String(e.end_time).slice(0, 5) : ''
-      })),
-      holidays: holidayRows.map((h) => ({
-        ...h,
-        holiday_date: formatDateYMD(h.holiday_date)
-      }))
+      events: payload.events,
+      holidays: payload.holidays
     });
   } catch (err) {
     console.error('Get Calendar Data Error:', err);
@@ -135,6 +145,7 @@ exports.createHoliday = async (req, res) => {
       description: String(description || '').trim() || null
     };
 
+    await cacheBumpVersion('cal').catch(() => {});
     await logAudit('CREATE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Added calendar ${cleanCat}: ${holiday.title} (${holiday.holiday_date})`);
 
     return res.status(201).json({ success: true, holiday });
@@ -236,6 +247,7 @@ exports.createBulkHolidays = async (req, res) => {
       });
     }
 
+    await cacheBumpVersion('cal').catch(() => {});
     await logAudit(
       'BULK_CREATE_CALENDAR_HOLIDAYS',
       req.user.username || req.user.email,
@@ -307,6 +319,7 @@ exports.updateHoliday = async (req, res) => {
       unit_number: cleanUnit,
       description: String(description || '').trim() || null
     };
+    await cacheBumpVersion('cal').catch(() => {});
     await logAudit('UPDATE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Updated calendar ${cleanCat}: ${holiday.title} (${holiday.holiday_date})`);
     await notifyCalendarChange(holiday, 'Updated');
     return res.json({ success: true, holiday });
@@ -326,6 +339,7 @@ exports.deleteHoliday = async (req, res) => {
     if (!result.affectedRows) {
       return res.status(404).json({ success: false, error: 'Calendar entry not found.' });
     }
+    await cacheBumpVersion('cal').catch(() => {});
     await logAudit('DELETE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Deleted calendar entry #${id}`);
     return res.json({ success: true });
   } catch (err) {

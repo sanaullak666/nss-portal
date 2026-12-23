@@ -4,6 +4,7 @@ const UserModel = require('../models/userModel');
 const { UNITS } = require('../config/constants');
 const { logAudit } = require('../utils/auditLogger');
 const { sendCoordinatorCredentialsEmail } = require('../utils/emailService');
+const { invalidateUserCache } = require('../config/redis');
 
 function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
@@ -194,6 +195,7 @@ exports.updateCoordinator = async (req, res) => {
     });
 
     const updated = await UserModel.findById(target.id);
+    await invalidateUserCache(target.id).catch(() => {});
     try {
       await logAudit(
         'UPDATE_COORDINATOR',
@@ -225,6 +227,7 @@ exports.deleteCoordinator = async (req, res) => {
     }
 
     await UserModel.deleteCoordinator(target.id);
+    await invalidateUserCache(target.id).catch(() => {});
     try {
       await logAudit(
         'DELETE_COORDINATOR',
@@ -255,6 +258,7 @@ exports.updateCoordinatorStatus = async (req, res) => {
     }
 
     await UserModel.updateStatus(id, status);
+    await invalidateUserCache(id).catch(() => {});
     try {
       await logAudit(
         'COORDINATOR_STATUS_UPDATE',
@@ -282,6 +286,7 @@ exports.resetCoordinatorPassword = async (req, res) => {
     const tempPassword = generateTemporaryPassword();
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     await UserModel.setTempPassword(target.id, passwordHash);
+    await invalidateUserCache(target.id).catch(() => {});
 
     const loginUrl = `${req.protocol}://${req.get('host')}/login`;
     let emailSent = false;

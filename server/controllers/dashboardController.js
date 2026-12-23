@@ -11,8 +11,16 @@ const {
 } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
 const { dispatchScheduledNotifications } = require('../services/pushService');
+const { cacheGetOrSet, cacheVersion, tryAcquireLock } = require('../config/redis');
 
 async function buildAnalyticsPayload(scopedUnit = null) {
+  const dashVer = await cacheVersion('dash');
+  return cacheGetOrSet(`nss:dash:v${dashVer}:analytics:${scopedUnit || 'all'}`, 25, async () =>
+    computeAnalyticsPayload(scopedUnit)
+  );
+}
+
+async function computeAnalyticsPayload(scopedUnit = null) {
   const regWhere = scopedUnit ? 'WHERE unit_number = ?' : '';
   const regParams = scopedUnit ? [scopedUnit] : [];
 
@@ -162,9 +170,12 @@ exports.getAttendanceReport = async (req, res) => {
 
 exports.getAdminDashboard = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch((err) =>
-      console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
-    );
+    const shouldDispatch = await tryAcquireLock('nss:lock:notif_dispatch', 30).catch(() => false);
+    if (shouldDispatch) {
+      await dispatchScheduledNotifications().catch((err) =>
+        console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
+      );
+    }
     const [analytics, recentAuditLogs, acceptingRegistrations, rawRequiredHours, odSummary, attendanceReport] =
       await Promise.all([
         buildAnalyticsPayload(null),
@@ -193,9 +204,12 @@ exports.getAdminDashboard = async (req, res) => {
 
 exports.getCoordinatorDashboard = async (req, res) => {
   try {
-    await dispatchScheduledNotifications().catch((err) =>
-      console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
-    );
+    const shouldDispatch = await tryAcquireLock('nss:lock:notif_dispatch', 30).catch(() => false);
+    if (shouldDispatch) {
+      await dispatchScheduledNotifications().catch((err) =>
+        console.error('Dashboard Scheduled Dispatch Error:', err?.message || err)
+      );
+    }
     const [analytics, acceptingRegistrations, rawRequiredHours, attendanceReport] = await Promise.all([
       buildAnalyticsPayload(req.scopedUnit),
       SettingsModel.isAcceptingRegistrations(),

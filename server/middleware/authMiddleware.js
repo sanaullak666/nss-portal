@@ -3,6 +3,7 @@
  */
 
 const UserModel = require('../models/userModel');
+const { cacheGetOrSet, invalidateUserCache } = require('../config/redis');
 
 const IDLE_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 Hours Inactivity Timeout
 
@@ -55,8 +56,22 @@ exports.requireAuth = async (req, res, next) => {
 
   try {
     if (sessionUser.id) {
-      const freshUser = await UserModel.findById(sessionUser.id);
-      if (!freshUser || freshUser.status !== 'active') {
+      const freshUser = await cacheGetOrSet(`nss:user:${sessionUser.id}`, 30, async () => {
+        const dbUser = await UserModel.findById(sessionUser.id);
+        if (!dbUser) return { _missing: true };
+        return {
+          id: dbUser.id,
+          name: dbUser.name,
+          email: dbUser.email,
+          username: dbUser.username,
+          role: dbUser.role,
+          unit_number: dbUser.unit_number || null,
+          status: dbUser.status,
+          must_change_password: !!dbUser.must_change_password
+        };
+      });
+      if (!freshUser || freshUser._missing || freshUser.status !== 'active') {
+        await invalidateUserCache(sessionUser.id).catch(() => {});
         delete req.session.user;
         delete req.session.admin;
         delete req.session.pendingAuth;

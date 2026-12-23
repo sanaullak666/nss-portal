@@ -9,6 +9,7 @@ const {
 } = require('./registrationController');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
+const { cacheGetOrSet } = require('../config/redis');
 
 function formatDateLocalYYYYMMDD(dateVal) {
   if (!dateVal) return '';
@@ -28,7 +29,9 @@ exports.getCsrfToken = (req, res) => {
 
 exports.getConstants = async (req, res) => {
   try {
-    const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations();
+    const acceptingRegistrations = await cacheGetOrSet('nss:public:accepting_regs', 60, () =>
+      SettingsModel.isAcceptingRegistrations()
+    );
     return res.json({
       success: true,
       constants,

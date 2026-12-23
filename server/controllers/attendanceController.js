@@ -10,6 +10,13 @@ const { logAudit } = require('../utils/auditLogger');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
 const { evaluateGeofence } = require('../utils/geofence');
+const {
+  cacheBumpVersion,
+  cacheDel,
+  cacheGetJson,
+  cacheGetOrSet,
+  cacheSetJson
+} = require('../config/redis');
 
 function assertEventScope(event, req) {
   if (!event) return { ok: false, status: 404, error: 'Event not found.' };
@@ -25,6 +32,13 @@ function assertEventScope(event, req) {
 
 exports.getLiveQrToken = async (req, res) => {
   try {
+    const cachedQr = await cacheGetJson(`nss:qr:${req.params.id}`);
+    if (cachedQr && cachedQr.event) {
+      const scope = assertEventScope(cachedQr.event, req);
+      if (!scope.ok) return res.status(scope.status).json({ success: false, error: scope.error });
+      return res.json({ success: true, ...cachedQr });
+    }
+
     const event = await EventModel.findById(req.params.id, { includeSecret: true });
     const scope = assertEventScope(event, req);
     if (!scope.ok) return res.status(scope.status).json({ success: false, error: scope.error });
@@ -32,8 +46,7 @@ exports.getLiveQrToken = async (req, res) => {
     const token = generateLiveToken(event.qr_secret, event.id);
     const qrDataUrl = await QRCode.toDataURL(token.payload, { width: 280, margin: 2 });
 
-    return res.json({
-      success: true,
+    const payload = {
       event: {
         id: event.id,
         title: event.title,
@@ -52,6 +65,12 @@ exports.getLiveQrToken = async (req, res) => {
       code: token.code,
       qrDataUrl,
       expiresInSeconds: token.expiresInSeconds
+    };
+    await cacheSetJson(`nss:qr:${event.id}`, payload, 60).catch(() => {});
+
+    return res.json({
+      success: true,
+      ...payload
     });
   } catch (err) {
     console.error('Get Live QR Error:', err);
@@ -71,14 +90,7 @@ exports.regenerateLiveQrToken = async (req, res) => {
     const token = generateLiveToken(newSecret, event.id);
     const qrDataUrl = await QRCode.toDataURL(token.payload, { width: 280, margin: 2 });
 
-    await logAudit(
-      'REGENERATE_EVENT_QR',
-      req.user.username || req.user.email,
-      `Regenerated live attendance QR/code for event #${event.id} (${event.title})`
-    );
-
-    return res.json({
-      success: true,
+    const payload = {
       event: {
         id: event.id,
         title: event.title,
@@ -97,6 +109,18 @@ exports.regenerateLiveQrToken = async (req, res) => {
       code: token.code,
       qrDataUrl,
       expiresInSeconds: token.expiresInSeconds
+    };
+    await cacheSetJson(`nss:qr:${event.id}`, payload, 60).catch(() => {});
+
+    await logAudit(
+      'REGENERATE_EVENT_QR',
+      req.user.username || req.user.email,
+      `Regenerated live attendance QR/code for event #${event.id} (${event.title})`
+    );
+
+    return res.json({
+      success: true,
+      ...payload
     });
   } catch (err) {
     console.error('Regenerate Live QR Error:', err);
@@ -200,6 +224,10 @@ exports.markManualAttendance = async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await Promise.allSettled([
+      cacheBumpVersion('events'),
+      cacheBumpVersion('dash')
+    ]);
     await logAudit(
       'MANUAL_ATTENDANCE',
       req.user.username || req.user.email,
@@ -283,6 +311,10 @@ exports.verifyAttendance = async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await Promise.allSettled([
+      cacheBumpVersion('events'),
+      cacheBumpVersion('dash')
+    ]);
     await logAudit(
       'VERIFY_ATTENDANCE',
       req.user.username || req.user.email,
@@ -375,7 +407,9 @@ exports.volunteerQrCheckin = async (req, res) => {
 
   let client;
   try {
-    const volunteer = await VolunteerModel.findByUserId(req.user.id);
+    const volunteer = await cacheGetOrSet(`nss:vol:by_user:${req.user.id}`, 60, () =>
+      VolunteerModel.findByUserId(req.user.id)
+    );
     if (!volunteer || volunteer.status !== 'active') {
       return res.status(403).json({ success: false, error: 'Active volunteer profile required.' });
     }
@@ -471,6 +505,9 @@ exports.volunteerQrCheckin = async (req, res) => {
     await client.query('COMMIT');
 
     await Promise.allSettled([
+      cacheBumpVersion('events'),
+      cacheBumpVersion('dash'),
+      cacheDel(`nss:vol:by_user:${req.user.id}`),
       logAudit(
         'QR_CHECKIN_AUTO_VERIFIED',
         req.user.username || req.user.email,
