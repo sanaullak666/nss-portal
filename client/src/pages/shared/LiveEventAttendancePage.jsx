@@ -264,8 +264,8 @@ export default function LiveEventAttendancePage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       {/* Live QR & 6-Digit Code Card */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 flex flex-col md:flex-row items-center gap-6">
-        <div className="shrink-0 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 flex flex-col md:flex-row items-center gap-6">
+        <div className="shrink-0 bg-[#F5F6F5] border border-[#E3E7E4] rounded-2xl p-3">
           {qrDataUrl ? (
             <img src={qrDataUrl} alt="Live Check-in QR Code" className="w-48 h-48 object-contain" />
           ) : (
@@ -315,16 +315,16 @@ export default function LiveEventAttendancePage() {
 
       {/* Approved Signups & Attendance Sliding Tab Table */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h3 className="font-semibold text-[#0F172A] text-sm flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} /> Approved Volunteers
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] flex items-center justify-between">
+            <h3 className="font-semibold tracking-[-0.02em] text-[#0F172A] text-sm flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#646D67]" strokeWidth={1.5} /> Approved Volunteers
             </h3>
           </div>
           <TableSkeleton rows={5} columns={5} />
         </div>
       ) : rows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
           <EmptyState
             icon={UserCheck}
             title="No Approved Volunteers Yet"

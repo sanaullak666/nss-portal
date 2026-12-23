@@ -256,15 +256,15 @@ export default function VolunteerDashboardPage() {
         </div>
 
         {/* Right Tall Chart / Academic Breakdown Card */}
-        <div className="xl:col-span-4 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+        <div className="xl:col-span-4 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-bold text-[#172033]">
+              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">
                 {chartTab === 'trend' ? 'Attendance Trend' : 'By Academic Year'}
               </h2>
-              <p className="text-[11px] text-[#64748B]">Chronological outcome</p>
+              <p className="text-[11px] text-[#646D67]">Chronological outcome</p>
             </div>
-            <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+            <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
                 { key: 'trend', label: 'Trend' },
                 { key: 'yearly', label: 'Yearly' }
@@ -274,7 +274,7 @@ export default function VolunteerDashboardPage() {
                   type="button"
                   onClick={() => setChartTab(t.key)}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
-                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
                   {t.label}
@@ -379,23 +379,25 @@ export default function VolunteerDashboardPage() {
             <Link
               key={item.to}
               to={item.to}
-              className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#991B1B]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition-all min-h-[50px]"
+              className="flex items-center gap-2.5 p-3 rounded-[20px] border border-[#E3E7E4] bg-[#FDFDFC] shadow-[0_1px_2px_rgba(19,26,21,0.03),0_4px_12px_-6px_rgba(19,26,21,0.08)] hover:border-[#991B1B]/35 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-12px_rgba(19,26,21,0.16)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] min-h-[52px]"
             >
-              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.tone}`}>
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${item.tone}`}>
                 <Icon className="w-4 h-4" strokeWidth={1.75} />
               </span>
-              <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+              <span className="text-xs font-semibold tracking-[-0.01em] text-[#172033] leading-tight">{item.label}</span>
             </Link>
           );
         })}
       </div>
 
       {/* Filter Attendance History Card */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 space-y-3">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Percent className="w-4 h-4 text-[#991B1B]" />
-            <h2 className="text-sm font-bold text-[#172033]">Filter Attendance by Academic Year &amp; Dates</h2>
+            <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
+              <Percent className="w-3.5 h-3.5" />
+            </span>
+            <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Filter Attendance by Academic Year &amp; Dates</h2>
           </div>
           {hasAttFilters && (
             <button
@@ -444,23 +446,23 @@ export default function VolunteerDashboardPage() {
 
       {/* Recommended Events */}
       {recommendations.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#172033] flex items-center gap-2">
+            <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2">
               <Compass className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> Recommended Events
             </h2>
             <Link
               to="/volunteer/events"
-              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+              className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               Browse all events
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {recommendations.slice(0, 3).map((ev) => (
-              <div key={ev.id} className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4">
+              <div key={ev.id} className="bg-[#F5F6F5] rounded-2xl border border-[#E3E7E4]/80 p-4 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white">
                 <div className="font-semibold text-[#172033] text-sm">{ev.title}</div>
-                <div className="text-xs text-[#64748B] tabular-nums mt-0.5">
+                <div className="text-xs text-[#646D67] tabular-nums mt-0.5">
                   {ev.event_date} &middot; {ev.venue}
                 </div>
                 <div className="text-xs text-[#475569] mt-2">{ev.reasons?.join(' · ')}</div>
@@ -472,20 +474,20 @@ export default function VolunteerDashboardPage() {
 
       {/* Middle Bento Row: OD Applications + Announcements */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-[#172033] text-sm flex items-center gap-2">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-sm flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> On-Duty (OD) Applications
             </h2>
             <Link
               to="/volunteer/od"
-              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+              className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               OD Portal ({submittedOdApps.length}) &rarr;
             </Link>
           </div>
 
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#ECEEEB]">
             {openOdWindows.length === 0 ? (
               <EmptyState
                 icon={FileCheck2}
@@ -500,11 +502,11 @@ export default function VolunteerDashboardPage() {
               openOdWindows.map((item) => (
                 <div
                   key={item.window_id}
-                  className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+                  className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F5F6F5]/75 transition-colors"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="font-semibold text-sm text-[#172033]">{item.event_title}</div>
-                    <div className="text-xs text-[#64748B] tabular-nums">
+                    <div className="text-xs text-[#646D67] tabular-nums">
                       Event Date: {item.event_date} &middot; Deadline:{' '}
                       <span className="font-medium text-[#991B1B]">{item.closing_display}</span>
                     </div>
@@ -539,11 +541,11 @@ export default function VolunteerDashboardPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] font-bold text-[#172033] text-sm flex items-center gap-2">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#172033] text-sm flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> Announcements
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#ECEEEB]">
             {(data?.announcements || []).length === 0 ? (
               <EmptyState
                 icon={Megaphone}
@@ -552,15 +554,15 @@ export default function VolunteerDashboardPage() {
               />
             ) : (
               data.announcements.map((a) => (
-                <div key={a.id} className="px-5 py-3.5 space-y-1">
+                <div key={a.id} className="px-5 py-3.5 space-y-1 hover:bg-[#F5F6F5]/60 transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-semibold text-[#172033] text-sm">{a.title}</div>
-                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
+                    <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
                       {a.unit_number || 'All Units'}
                     </span>
                   </div>
                   <p className="text-xs text-[#475569] whitespace-pre-line">{a.body}</p>
-                  <div className="text-[11px] text-[#64748B] tabular-nums">
+                  <div className="text-[11px] text-[#646D67] tabular-nums">
                     {new Date(a.created_at).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -572,19 +574,19 @@ export default function VolunteerDashboardPage() {
 
       {/* Bottom Bento Row: Upcoming Events + Searchable Attendance History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h2 className="font-bold text-[#172033] text-sm flex items-center gap-2">
-              <CalendarDays className="w-4 h-4 text-[#64748B]" strokeWidth={1.75} /> Upcoming Events
+        <div className="lg:col-span-5 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] flex items-center justify-between">
+            <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-sm flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-[#646D67]" strokeWidth={1.75} /> Upcoming Events
             </h2>
             <Link
               to="/volunteer/events"
-              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+              className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               View All
             </Link>
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#ECEEEB]">
             {(data?.upcomingEvents || []).length === 0 ? (
               <EmptyState
                 icon={CalendarDays}
@@ -595,11 +597,11 @@ export default function VolunteerDashboardPage() {
               data.upcomingEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  className="px-5 py-3.5 flex items-center justify-between gap-2 text-sm hover:bg-[#F8FAFC] transition-colors"
+                  className="px-5 py-3.5 flex items-center justify-between gap-2 text-sm hover:bg-[#F5F6F5]/75 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-[#172033] truncate">{ev.title}</div>
-                    <div className="text-xs text-[#64748B] tabular-nums">
+                    <div className="text-xs text-[#646D67] tabular-nums">
                       {String(ev.event_date).slice(0, 10)} &middot; {ev.venue}
                     </div>
                   </div>
@@ -612,13 +614,13 @@ export default function VolunteerDashboardPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="lg:col-span-7 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-bold text-[#172033] text-sm">
+              <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-sm">
                 Event-Wise Attendance History ({(attReport.eventHistory || []).length})
               </h2>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[#646D67]">
                 Present / Absent counts are based on finalized events
               </p>
             </div>
@@ -634,7 +636,7 @@ export default function VolunteerDashboardPage() {
             </div>
           </div>
 
-          <div className="divide-y divide-[#F1F5F9] text-sm max-h-96 overflow-y-auto">
+          <div className="divide-y divide-[#ECEEEB] text-sm max-h-96 overflow-y-auto">
             {filteredHistory.length === 0 ? (
               <EmptyState
                 icon={QrCode}
@@ -652,11 +654,11 @@ export default function VolunteerDashboardPage() {
                 return (
                   <div
                     key={ev.event_id}
-                    className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] transition-colors"
+                    className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F5F6F5]/75 transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold text-[#172033] text-xs sm:text-sm truncate">{ev.title}</div>
-                      <div className="text-[11px] text-[#64748B] font-mono tabular-nums mt-0.5">
+                      <div className="text-[11px] text-[#646D67] font-mono tabular-nums mt-0.5">
                         {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot; {ev.academicYear}
                         {ev.method ? ` · ${ev.method.toUpperCase()}` : ''}
                       </div>

@@ -226,19 +226,19 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Zone C: Right Tall Chart Card */}
-        <div className="xl:col-span-4 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+        <div className="xl:col-span-4 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-bold text-[#172033]">
+              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">
                 {chartTab === 'units'
                   ? 'Unit Participation'
                   : chartTab === 'registrations'
                   ? 'Registrations by Unit'
                   : 'Events by Month'}
               </h2>
-              <p className="text-[11px] text-[#64748B]">Live portal metrics</p>
+              <p className="text-[11px] text-[#646D67]">Live portal metrics</p>
             </div>
-            <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+            <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
                 { key: 'units', label: 'Units' },
                 { key: 'registrations', label: 'Regs' },
@@ -249,7 +249,7 @@ export default function AdminDashboardPage() {
                   type="button"
                   onClick={() => setChartTab(t.key)}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
                   {t.label}
@@ -344,12 +344,12 @@ export default function AdminDashboardPage() {
             <Link
               key={item.to}
               to={item.to}
-              className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#991B1B]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition-all min-h-[50px]"
+              className="flex items-center gap-2.5 p-3 rounded-[20px] border border-[#E3E7E4] bg-[#FDFDFC] shadow-[0_1px_2px_rgba(19,26,21,0.03),0_4px_12px_-6px_rgba(19,26,21,0.08)] hover:border-[#991B1B]/35 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-12px_rgba(19,26,21,0.16)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] min-h-[52px]"
             >
-              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.tone}`}>
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${item.tone}`}>
                 <Icon className="w-4 h-4" strokeWidth={1.75} />
               </span>
-              <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+              <span className="text-xs font-semibold tracking-[-0.01em] text-[#172033] leading-tight">{item.label}</span>
             </Link>
           );
         })}
@@ -360,17 +360,17 @@ export default function AdminDashboardPage() {
         {/* Left Column: Selection Breakdown + OD Management */}
         <div className="xl:col-span-5 space-y-5">
           {/* Selection & Unit Attendance Progress */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-5">
+          <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#172033]">Selection &amp; Unit Standing</h2>
-                <p className="text-xs text-[#64748B]">
+                <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Selection &amp; Unit Standing</h2>
+                <p className="text-xs text-[#646D67]">
                   {totalSelection.toLocaleString('en-IN')} applications processed
                 </p>
               </div>
               <Link
                 to="/admin/applicants"
-                className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+                className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
               >
                 View All
               </Link>
@@ -389,7 +389,7 @@ export default function AdminDashboardPage() {
                         {count.toLocaleString('en-IN')} ({pct}%)
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-[#F5F6F5] overflow-hidden">
                       <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -398,8 +398,8 @@ export default function AdminDashboardPage() {
             </div>
 
             {unitMetrics.length > 0 && (
-              <div className="pt-4 border-t border-[#F1F5F9] space-y-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+              <div className="pt-4 border-t border-[#ECEEEB] space-y-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#646D67]">
                   Unit Attendance %
                 </div>
                 {unitMetrics.map((u) => {
@@ -409,7 +409,7 @@ export default function AdminDashboardPage() {
                       <span className="w-16 font-mono font-semibold text-[#172033] shrink-0">
                         {u.unit_number}
                       </span>
-                      <div className="flex-1 h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                      <div className="flex-1 h-2 rounded-full bg-[#F5F6F5] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${tone.bar}`}
                           style={{ width: `${u.hasAttendanceData ? u.attendancePercentage : 0}%` }}
@@ -426,15 +426,15 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* On-Duty (OD) Management */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
+          <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
                   <FileCheck2 className="w-4 h-4" strokeWidth={1.75} />
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-[#172033]">On-Duty (OD) Management</h2>
-                  <p className="text-xs text-[#64748B] mt-0.5">
+                  <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">On-Duty (OD) Management</h2>
+                  <p className="text-xs text-[#646D67] mt-0.5">
                     Configure windows from existing events &amp; review PRESENT requests.
                   </p>
                 </div>
@@ -442,27 +442,27 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#64748B]">Open</div>
-                <div className="text-lg font-bold tabular-nums text-[#15803D]">
+              <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#646D67]">Open</div>
+                <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#15803D]">
                   {data?.odSummary?.openWindows || 0}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#64748B]">Scheduled</div>
-                <div className="text-lg font-bold tabular-nums text-[#2563EB]">
+              <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#646D67]">Scheduled</div>
+                <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#2563EB]">
                   {data?.odSummary?.scheduledWindows || 0}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#64748B]">Pending</div>
-                <div className="text-lg font-bold tabular-nums text-[#D97706]">
+              <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#646D67]">Pending</div>
+                <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#D97706]">
                   {data?.odSummary?.pendingApplications || 0}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#64748B]">Approved</div>
-                <div className="text-lg font-bold tabular-nums text-[#172033]">
+              <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
+                <div className="text-[11px] font-semibold text-[#646D67]">Approved</div>
+                <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#172033]">
                   {data?.odSummary?.approvedApplications || 0}
                 </div>
               </div>
@@ -471,7 +471,7 @@ export default function AdminDashboardPage() {
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/admin/od?tab=applications"
-                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
+                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-full border border-[#E3E7E4] bg-[#F5F6F5] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
               >
                 <ClipboardCheck className="w-3.5 h-3.5 text-[#0F1F5C]" /> Review Requests ({data?.odSummary?.pendingApplications || 0})
               </Link>
@@ -486,16 +486,16 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Right Column: Searchable Recent Activities / Top Volunteers */}
-        <div className="xl:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="xl:col-span-7 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-[#172033]">Recent Activities &amp; Rankings</h2>
-              <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Recent Activities &amp; Rankings</h2>
+              <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
                 <button
                   type="button"
                   onClick={() => setActivityTab('volunteers')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
-                    activityTab === 'volunteers' ? 'bg-[#172033] text-white' : 'text-[#64748B]'
+                    activityTab === 'volunteers' ? 'bg-[#172033] text-white' : 'text-[#646D67]'
                   }`}
                 >
                   Top Volunteers
@@ -504,7 +504,7 @@ export default function AdminDashboardPage() {
                   type="button"
                   onClick={() => setActivityTab('audit')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
-                    activityTab === 'audit' ? 'bg-[#172033] text-white' : 'text-[#64748B]'
+                    activityTab === 'audit' ? 'bg-[#172033] text-white' : 'text-[#646D67]'
                   }`}
                 >
                   Audit Logs
@@ -524,7 +524,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex-1 divide-y divide-[#F1F5F9]">
+          <div className="flex-1 divide-y divide-[#ECEEEB]">
             {activityTab === 'volunteers' ? (
               filteredTopVolunteers.length === 0 ? (
                 <EmptyState
@@ -539,15 +539,15 @@ export default function AdminDashboardPage() {
                   return (
                     <div
                       key={v.id}
-                      className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+                      className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F6F5]/75 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-7 h-7 rounded-full bg-[#F1F5F9] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                        <span className="w-7 h-7 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-[#172033] truncate">{v.name}</div>
-                          <div className="text-[11px] text-[#64748B] truncate">
+                          <div className="text-xs font-semibold text-[#172033] truncate">{v.name}</div>
+                          <div className="text-[11px] text-[#646D67] truncate">
                             <span className="font-mono text-[#0F1F5C] font-semibold">{v.unit_number}</span>
                             {v.reg_code ? ` · ${v.reg_code}` : ''}
                             {v.department ? ` · ${v.department}` : ''}
@@ -580,7 +580,7 @@ export default function AdminDashboardPage() {
               filteredAuditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 hover:bg-[#F8FAFC] transition-colors text-xs"
+                  className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 hover:bg-[#F5F6F5]/75 transition-colors text-xs"
                 >
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] font-semibold text-[11px] text-[#0F1F5C] shrink-0">

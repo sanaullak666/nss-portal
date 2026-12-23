@@ -145,15 +145,15 @@ export default function VolunteerCertificatesPage() {
 
       {/* Claimable Event Certificates */}
       {data.eligibleEvents?.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-3">
-          <h2 className="text-base font-semibold text-[#0F172A]">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-3">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A]">
             Ready to Generate (Verified Event Attendance)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {data.eligibleEvents.map((ev) => (
               <div
                 key={ev.id}
-                className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 flex items-center justify-between gap-3"
+                className="bg-[#F5F6F5] rounded-2xl border border-[#E3E7E4]/80 p-4 flex items-center justify-between gap-3 transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white"
               >
                 <div>
                   <div className="font-semibold text-[#0F172A] text-sm">{ev.title}</div>
@@ -178,15 +178,15 @@ export default function VolunteerCertificatesPage() {
 
       {/* Issued Certificates */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base">
             Issued Certificates
           </div>
           <TableSkeleton rows={3} columns={3} />
         </div>
       ) : data.certificates?.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base tabular-nums">
             Issued Certificates (0)
           </div>
           <EmptyState

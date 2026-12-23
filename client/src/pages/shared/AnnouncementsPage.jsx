@@ -124,9 +124,12 @@ export default function AnnouncementsPage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-        <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
-          <Megaphone className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Compose Announcement
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
+        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
+            <Megaphone className="w-4 h-4" strokeWidth={1.6} />
+          </span>
+          Compose Announcement
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
@@ -205,11 +208,11 @@ export default function AnnouncementsPage() {
       </div>
 
       {/* Sent History */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base tabular-nums">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base tabular-nums">
           Announcement History ({announcements.length})
         </div>
-        <div className="divide-y divide-[#E2E8F0]">
+        <div className="divide-y divide-[#ECEEEB]">
           {announcements.length === 0 ? (
             <EmptyState
               icon={Megaphone}

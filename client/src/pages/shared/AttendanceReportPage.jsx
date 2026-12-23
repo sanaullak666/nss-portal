@@ -222,13 +222,13 @@ function VolunteerAttendanceReportView() {
           icon={XCircle}
           tone="crimson"
         />
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance</div>
-            <div className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${attTone.text}`}>
+            <div className="text-xs font-semibold text-[#646D67]">Overall Attendance</div>
+            <div className={`text-2xl sm:text-3xl font-semibold tracking-[-0.03em] tabular-nums mt-1.5 ${attTone.text}`}>
               {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
             </div>
-            <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+            <div className="text-xs text-[#646D67] mt-1 tabular-nums">
               {attReport.attendedEvents} / {attReport.totalEvents} events
             </div>
           </div>
@@ -241,9 +241,9 @@ function VolunteerAttendanceReportView() {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 space-y-3">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-bold text-[#172033]">Filter &amp; Sort Attendance</div>
+          <div className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Filter &amp; Sort Attendance</div>
           <div className="flex flex-wrap items-center gap-2">
             {hasFilters && (
               <button
@@ -344,8 +344,8 @@ function VolunteerAttendanceReportView() {
 
       {/* Trend & Academic Year */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-          <h3 className="text-base font-semibold text-[#172033] flex items-center gap-2 mb-3">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
+          <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2 mb-3">
             <TrendingUp className="w-4 h-4 text-[#991B1B]" /> Attendance Trend Chart
           </h3>
           <div className="h-56">
@@ -378,8 +378,8 @@ function VolunteerAttendanceReportView() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#172033] text-base">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#172033] text-base">
             Academic-Year-Wise Summary
           </div>
           {(attReport.academicYearBreakdown || []).length === 0 ? (
@@ -392,7 +392,7 @@ function VolunteerAttendanceReportView() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                  <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
                     <th className="py-3 px-4">Academic Year</th>
                     <th className="py-3 px-4 text-center">Events</th>
                     <th className="py-3 px-4 text-center">Attended</th>
@@ -431,9 +431,9 @@ function VolunteerAttendanceReportView() {
       </div>
 
       {/* Sortable Event-Wise Attendance History */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-          <div className="font-semibold text-[#172033] text-base">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-wrap items-center justify-between gap-3">
+          <div className="font-semibold tracking-[-0.02em] text-[#172033] text-base">
             Event Attendance Records ({filteredAndSortedHistory.length})
           </div>
           <div className="flex items-center gap-2">

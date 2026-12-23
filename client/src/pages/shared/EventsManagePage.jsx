@@ -380,8 +380,8 @@ export default function EventsManagePage() {
         />
       </div>
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#F1F5F9]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
           <button
             type="button"
             onClick={() => setStatusFilter('')}
@@ -429,11 +429,11 @@ export default function EventsManagePage() {
 
       <div className="flex flex-col gap-3">
         {loading ? (
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+          <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
             <TableSkeleton rows={4} columns={4} />
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#E2E8F0]">
+          <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]">
             {statusFilter || searchQuery.trim() ? (
               <NoSearchResults
                 title="No Matching NSS Events"

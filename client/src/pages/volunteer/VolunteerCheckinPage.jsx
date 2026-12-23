@@ -482,11 +482,14 @@ export default function VolunteerCheckinPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Camera Scanner */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A] flex items-center gap-2">
-            <QrCode className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} /> Scan Live Event QR
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-4">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A] flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
+              <QrCode className="w-4 h-4" strokeWidth={1.6} />
+            </span>
+            Scan Live Event QR
           </h2>
-          <div className="relative w-full min-h-[240px] rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-hidden">
+          <div className="relative w-full min-h-[240px] rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4] overflow-hidden">
             <div id="qr-reader-region" className="w-full" />
             {!scanning && (
               <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#64748B]">
@@ -533,9 +536,12 @@ export default function VolunteerCheckinPage() {
         </div>
 
         {/* 6-Digit Manual Code */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 space-y-4">
-          <h2 className="text-base font-semibold text-[#172033] flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Or Enter 6-Digit Code
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-4">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
+              <KeyRound className="w-4 h-4" strokeWidth={1.6} />
+            </span>
+            Or Enter 6-Digit Code
           </h2>
           <form onSubmit={handleManualCodeSubmit} className="space-y-4">
             <ModernSelect
@@ -588,8 +594,8 @@ export default function VolunteerCheckinPage() {
 
       {/* Attendance History Sliding Tab Table */}
       {attendanceHistory.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base">
             My Attendance History
           </div>
           <EmptyState

@@ -764,7 +764,7 @@ export default function ApplicantsPage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       {/* Filters & Exports */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-4">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
@@ -926,10 +926,10 @@ export default function ApplicantsPage() {
       </div>
 
       {/* Mobile Card List + Desktop Table */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
         {/* Mobile Cards (320px - 767px) */}
-        <div className="md:hidden divide-y divide-[#E2E8F0]">
-          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-xs font-semibold text-[#64748B]">
+        <div className="md:hidden divide-y divide-[#ECEEEB]">
+          <div className="px-4 py-3 bg-[#F5F6F5] border-b border-[#ECEEEB] flex items-center justify-between text-xs font-semibold text-[#646D67]">
             <ModernCheckbox
               ariaLabel="Select all applicants on page"
               checked={registrations.length > 0 && selectedIds.length === registrations.length}

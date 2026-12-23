@@ -284,17 +284,17 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
             to="/register"
-            className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#991B1B]/40 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all flex flex-col justify-between gap-4"
+            className="group bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] hover:border-[#991B1B]/40 p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center">
                 <FileText className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#172033] group-hover:text-[#991B1B] transition-colors">
+                <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] group-hover:text-[#991B1B] transition-colors">
                   Volunteer Enrollment
                 </h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                <p className="text-xs text-[#646D67] mt-1 leading-relaxed">
                   Online admission form with instant unit assignment, experience upload, and PDF slip.
                 </p>
               </div>
@@ -306,17 +306,17 @@ export default function HomePage() {
 
           <Link
             to="/track-registration"
-            className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#0F1F5C]/40 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all flex flex-col justify-between gap-4"
+            className="group bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] hover:border-[#0F1F5C]/40 p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] flex items-center justify-center">
                 <Search className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#172033] group-hover:text-[#0F1F5C] transition-colors">
+                <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] group-hover:text-[#0F1F5C] transition-colors">
                   Application Tracking
                 </h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                <p className="text-xs text-[#646D67] mt-1 leading-relaxed">
                   Check selection status anytime with your Registration ID and download your official receipt.
                 </p>
               </div>
@@ -328,17 +328,17 @@ export default function HomePage() {
 
           <Link
             to="/login"
-            className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-emerald-700/40 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all flex flex-col justify-between gap-4"
+            className="group bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] hover:border-emerald-700/40 p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#15803D] border border-emerald-200 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-emerald-50 text-[#15803D] border border-emerald-200 flex items-center justify-center">
                 <CalendarCheck className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#172033] group-hover:text-[#15803D] transition-colors">
+                <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] group-hover:text-[#15803D] transition-colors">
                   Events, Attendance &amp; OD
                 </h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                <p className="text-xs text-[#646D67] mt-1 leading-relaxed">
                   Sign in to mark campus check-in attendance and apply for On-Duty windows on attended events.
                 </p>
               </div>
@@ -350,17 +350,17 @@ export default function HomePage() {
 
           <Link
             to="/login"
-            className="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-amber-600/40 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all flex flex-col justify-between gap-4"
+            className="group bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] hover:border-amber-600/40 p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#D97706] border border-amber-200 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-amber-50 text-[#D97706] border border-amber-200 flex items-center justify-center">
                 <Award className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#172033] group-hover:text-[#B45309] transition-colors">
+                <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] group-hover:text-[#B45309] transition-colors">
                   Hours &amp; Certificates
                 </h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                <p className="text-xs text-[#646D67] mt-1 leading-relaxed">
                   Verified service hour logs and QR-backed NSS certificates for eligible volunteers.
                 </p>
               </div>
@@ -374,8 +374,8 @@ export default function HomePage() {
 
       {/* INTERACTIVE CAMPUS UNIT & DEPARTMENT DIRECTORY */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#ECEEEB] pb-5">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
                 <Layers className="w-3.5 h-3.5" /> Campus Unit Directory
@@ -456,13 +456,13 @@ export default function HomePage() {
           {WORKFLOW_STEPS.map((step) => (
             <div
               key={step.num}
-              className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-3"
+              className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 space-y-3"
             >
-              <div className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] font-mono text-xs font-semibold">
+              <div className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] font-mono text-xs font-semibold">
                 STEP {step.num}
               </div>
-              <h3 className="text-base font-bold text-[#172033]">{step.title}</h3>
-              <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">{step.desc}</p>
+              <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">{step.title}</h3>
+              <p className="text-xs sm:text-sm text-[#646D67] leading-relaxed">{step.desc}</p>
             </div>
           ))}
         </div>
@@ -470,14 +470,14 @@ export default function HomePage() {
 
       {/* NSS OBJECTIVES & FAQ SPLIT EDITORIAL */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-[0.95fr_1.15fr] gap-6 items-start">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-7 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-5">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-6 sm:p-7 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] text-xs font-semibold">
             <HeartHandshake className="w-3.5 h-3.5" /> NSS Core Objectives
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#172033]">
+          <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.03em] text-[#172033]">
             Personality Development Through Community Service
           </h2>
-          <p className="text-sm text-[#64748B] leading-relaxed">
+          <p className="text-sm text-[#646D67] leading-relaxed">
             The National Service Scheme at Pondicherry University engages students in meaningful
             campus outreach, environmental conservation, literacy drives, blood donation camps, and
             rural immersion programmes.
@@ -498,17 +498,17 @@ export default function HomePage() {
           </ul>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-7 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-4">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-6 sm:p-7 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] space-y-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-[#0F1F5C]">
               Frequently Asked Questions
             </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#172033] mt-1">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.03em] text-[#172033] mt-1">
               Quick Answers for Students
             </h2>
           </div>
 
-          <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
+          <div className="divide-y divide-[#ECEEEB] border-t border-[#ECEEEB]">
             {FAQS.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
@@ -527,7 +527,7 @@ export default function HomePage() {
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-2 text-xs sm:text-sm text-[#64748B] leading-relaxed pr-6">
+                    <p className="mt-2 text-xs sm:text-sm text-[#646D67] leading-relaxed pr-6">
                       {item.a}
                     </p>
                   )}
@@ -540,7 +540,7 @@ export default function HomePage() {
 
       {/* BOTTOM CALL TO ACTION */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="rounded-2xl bg-white border border-[#E2E8F0] p-6 sm:p-8 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div className="rounded-[22px] bg-[#FDFDFC] border border-[#E3E7E4] p-6 sm:p-8 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <h2 className="text-xl font-bold text-[#172033]">
               Ready to Join Pondicherry University NSS?

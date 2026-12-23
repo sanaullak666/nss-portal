@@ -680,8 +680,8 @@ export default function AdminOdPage() {
       </div>
 
       {/* Tabs */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-2.5">
-        <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-[#F1F5F9]">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-2.5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
           <button
             type="button"
             onClick={() => setActiveTab('windows')}
@@ -732,11 +732,11 @@ export default function AdminOdPage() {
       {activeTab === 'windows' && (
         <div className="space-y-4">
           {loadingWindows ? (
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+            <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
               <TableSkeleton rows={4} columns={4} />
             </div>
           ) : windows.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+            <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]">
               <EmptyState
                 icon={FileCheck2}
                 title="No OD Application Windows Configured"
@@ -757,7 +757,7 @@ export default function AdminOdPage() {
               {windows.map((win) => (
                 <div
                   key={win.id}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
+                  className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 p-5 sm:p-6 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -886,7 +886,7 @@ export default function AdminOdPage() {
       {/* TAB 2: OD Application Review & History Grouped by Event */}
       {activeTab === 'applications' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+          <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
@@ -929,7 +929,7 @@ export default function AdminOdPage() {
 
           {/* Bulk / Group Selection Toolbar */}
           {!loadingApps && applications.length > 0 && (
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] px-4 py-3 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <ModernCheckbox
                   id="od_select_all_visible"
@@ -992,11 +992,11 @@ export default function AdminOdPage() {
           )}
 
           {loadingApps ? (
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+            <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
               <TableSkeleton rows={5} columns={6} />
             </div>
           ) : groupedApplications.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+            <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]">
               {hasAppFilters ? (
                 <NoSearchResults
                   title="No OD Applications Match Filters"
@@ -1033,10 +1033,10 @@ export default function AdminOdPage() {
                 return (
                 <div
                   key={group.event_id}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden"
+                  className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden"
                 >
                   {/* Group Header tied strictly to existing Event */}
-                  <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                  <div className="px-5 py-4 bg-[#F5F6F5] border-b border-[#ECEEEB] flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
                       <ModernCheckbox
                         id={`od_select_group_${group.event_id}`}

@@ -452,15 +452,15 @@ export default function AttendanceReportSection({
     <div className="space-y-6">
       {/* OVERALL ATTENDANCE SUMMARY KPI CARDS (Displayed First) */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-between gap-2 col-span-2 md:col-span-1 xl:col-span-2">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex items-center justify-between gap-2 col-span-2 md:col-span-1 xl:col-span-2">
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#64748B]">Overall Attendance %</div>
-            <div className={`text-2xl font-bold tabular-nums mt-1 ${overallTone.text}`}>
+            <div className="text-xs font-semibold text-[#646D67]">Overall Attendance %</div>
+            <div className={`text-2xl font-semibold tracking-[-0.03em] tabular-nums mt-1 ${overallTone.text}`}>
               {summary.hasAttendanceData
                 ? `${summary.overallAttendancePercentage}%`
                 : 'No attendance data'}
             </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
+            <div className="text-[11px] text-[#646D67] mt-0.5 tabular-nums">
               {summary.totalAttendedInstances} / {summary.totalAttendanceRecords} finalized marks
             </div>
           </div>
@@ -471,25 +471,29 @@ export default function AttendanceReportSection({
           />
         </div>
 
-        <div className="rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white p-4 shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-white/85">Events Conducted</span>
+        <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#991B1B] via-[#7F1D1D] to-[#450A0A] text-white p-4 sm:p-5 shadow-[0_14px_30px_-14px_rgba(153,27,27,0.55)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_100%_100%,rgba(248,113,113,0.22),transparent_60%)]"
+          />
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-red-100">Events Conducted</span>
             <CalendarDays className="w-4 h-4 text-white/85 shrink-0" />
           </div>
-          <div className="text-2xl font-bold tabular-nums text-white mt-1.5">
+          <div className="relative text-2xl font-semibold tracking-[-0.03em] tabular-nums text-white mt-1.5">
             {summary.totalEventsConducted}
           </div>
-          <div className="text-[11px] text-white/80 mt-0.5 tabular-nums">
+          <div className="relative text-[11px] text-red-100/90 mt-0.5 tabular-nums">
             {summary.totalVolunteers} volunteer{summary.totalVolunteers === 1 ? '' : 's'}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Finalized Records</span>
+            <span className="text-xs font-semibold text-[#646D67]">Finalized Records</span>
             <Filter className="w-4 h-4 text-[#0F1F5C] shrink-0" />
           </div>
-          <div className="text-2xl font-bold tabular-nums text-[#172033] mt-1.5">
+          <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#172033] mt-1.5">
             {summary.totalAttendanceRecords}
           </div>
           <div className="text-[11px] text-[#D97706] mt-0.5 tabular-nums">
@@ -497,31 +501,31 @@ export default function AttendanceReportSection({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Attended Instances</span>
+            <span className="text-xs font-semibold text-[#646D67]">Attended Instances</span>
             <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
           </div>
-          <div className="text-2xl font-bold tabular-nums text-[#15803D] mt-1.5">
+          <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#15803D] mt-1.5">
             {summary.totalAttendedInstances}
           </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">Verified PRESENT</div>
+          <div className="text-[11px] text-[#646D67] mt-0.5">Verified PRESENT</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#64748B]">Missed Instances</span>
+            <span className="text-xs font-semibold text-[#646D67]">Missed Instances</span>
             <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
           </div>
-          <div className="text-2xl font-bold tabular-nums text-[#DC2626] mt-1.5">
+          <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#DC2626] mt-1.5">
             {summary.totalMissedInstances}
           </div>
-          <div className="text-[11px] text-[#64748B] mt-0.5">Finalized ABSENT</div>
+          <div className="text-[11px] text-[#646D67] mt-0.5">Finalized ABSENT</div>
         </div>
       </div>
 
       {/* SECTION HEADER & GLOBAL INTERACTIVE FILTERS */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-6 space-y-4">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
@@ -681,7 +685,7 @@ export default function AttendanceReportSection({
 
       {/* ATTENDANCE CHARTS: UNIT COMPARISON BAR + CHRONOLOGICAL TREND LINE */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-6">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="text-base font-semibold text-[#172033] flex items-center gap-2">
@@ -755,10 +759,10 @@ export default function AttendanceReportSection({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-5 sm:p-6">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-semibold text-[#172033] flex items-center gap-2">
+              <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-[#991B1B]" /> Attendance Trend Over Time
               </h3>
               <p className="text-xs text-[#64748B] mt-0.5">
@@ -824,9 +828,9 @@ export default function AttendanceReportSection({
       </div>
 
       {/* VOLUNTEER-WISE & EVENT-WISE TABLES */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-[#F1F5F9]">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
             <button
               type="button"
               onClick={() => setActiveReportTab('volunteers')}
@@ -989,7 +993,7 @@ export default function AttendanceReportSection({
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
-                      <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                      <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
                         <th className="py-3 px-4">
                           <button
                             type="button"
@@ -1174,7 +1178,7 @@ export default function AttendanceReportSection({
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
-                      <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                      <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
                         <th className="py-3 px-4">
                           <button
                             type="button"

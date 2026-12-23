@@ -124,13 +124,13 @@ export default function VolunteerOdPage() {
       </div>
 
       {/* Open Eligible Events Section */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#ECEEEB] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-[#172033]">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">
               Open OD Windows (Verified Attendance Eligible)
             </h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-xs text-[#646D67] mt-0.5">
               Only currently open OD windows for events where your attendance is recorded as PRESENT appear below.
             </p>
           </div>
@@ -145,11 +145,11 @@ export default function VolunteerOdPage() {
             description="Events will appear here when an administrator opens an OD application window and your attendance is marked PRESENT (verified)."
           />
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#ECEEEB]">
             {eligibleOpenWindows.map((item) => (
               <div
                 key={item.window_id}
-                className="p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
+                className="p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F5F6F5]/75 transition-colors"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -204,16 +204,16 @@ export default function VolunteerOdPage() {
 
       {/* Application History (Preserved after closure) */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0]">
-            <h2 className="text-base font-semibold text-[#172033]">My OD Application History</h2>
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB]">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">My OD Application History</h2>
           </div>
           <TableSkeleton rows={3} columns={4} />
         </div>
       ) : myApplications.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0]">
-            <h2 className="text-base font-semibold text-[#172033]">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#ECEEEB]">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">
               My OD Application History (0)
             </h2>
           </div>

@@ -108,7 +108,7 @@ export default function SlidingTabTable<
   return (
     <section
       className={cn(
-        "w-full overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm",
+        "w-full overflow-hidden rounded-[22px] border border-[#E3E7E4] bg-[#FDFDFC] text-card-foreground shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]",
         className,
       )}
     >

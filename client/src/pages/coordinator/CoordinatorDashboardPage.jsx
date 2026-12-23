@@ -193,15 +193,15 @@ export default function CoordinatorDashboardPage() {
           />
         </div>
 
-        <div className="xl:col-span-4 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+        <div className="xl:col-span-4 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-bold text-[#172033]">
+              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">
                 {chartTab === 'overview' ? 'Unit Activity' : 'Events by Month'}
               </h2>
-              <p className="text-[11px] text-[#64748B]">Scoped to {user?.unit_number}</p>
+              <p className="text-[11px] text-[#646D67]">Scoped to {user?.unit_number}</p>
             </div>
-            <div className="inline-flex p-0.5 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
+            <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
                 { key: 'overview', label: 'Overview' },
                 { key: 'monthly', label: 'Monthly' }
@@ -211,7 +211,7 @@ export default function CoordinatorDashboardPage() {
                   type="button"
                   onClick={() => setChartTab(t.key)}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
-                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
                   {t.label}
@@ -281,12 +281,12 @@ export default function CoordinatorDashboardPage() {
             <Link
               key={item.to}
               to={item.to}
-              className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#991B1B]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition-all min-h-[50px]"
+              className="flex items-center gap-2.5 p-3 rounded-[20px] border border-[#E3E7E4] bg-[#FDFDFC] shadow-[0_1px_2px_rgba(19,26,21,0.03),0_4px_12px_-6px_rgba(19,26,21,0.08)] hover:border-[#991B1B]/35 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-12px_rgba(19,26,21,0.16)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] min-h-[52px]"
             >
-              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.tone}`}>
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${item.tone}`}>
                 <Icon className="w-4 h-4" strokeWidth={1.75} />
               </span>
-              <span className="text-xs font-semibold text-[#172033] leading-tight">{item.label}</span>
+              <span className="text-xs font-semibold tracking-[-0.01em] text-[#172033] leading-tight">{item.label}</span>
             </Link>
           );
         })}
@@ -294,17 +294,17 @@ export default function CoordinatorDashboardPage() {
 
       {/* Bottom 12-Col Bento Row */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
+        <div className="xl:col-span-5 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-[#172033]">Selection Status Breakdown</h2>
-              <p className="text-xs text-[#64748B]">
+              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Selection Status Breakdown</h2>
+              <p className="text-xs text-[#646D67]">
                 {totalSelection.toLocaleString('en-IN')} applications in {user?.unit_number}
               </p>
             </div>
             <Link
               to="/coordinator/applicants"
-              className="inline-flex items-center min-h-[44px] lg:min-h-[24px] px-2 -mr-2 text-xs font-semibold text-[#991B1B] hover:underline"
+              className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               Review
             </Link>
@@ -323,7 +323,7 @@ export default function CoordinatorDashboardPage() {
                       {count.toLocaleString('en-IN')} ({pct}%)
                     </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-[#F5F6F5] overflow-hidden">
                     <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
@@ -332,9 +332,9 @@ export default function CoordinatorDashboardPage() {
           </div>
         </div>
 
-        <div className="xl:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-[#172033]">Top Volunteers by Attendance %</h2>
+        <div className="xl:col-span-7 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Top Volunteers by Attendance %</h2>
             <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -347,7 +347,7 @@ export default function CoordinatorDashboardPage() {
             </div>
           </div>
 
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#ECEEEB]">
             {filteredTopVolunteers.length === 0 ? (
               <EmptyState
                 icon={Award}
@@ -361,15 +361,15 @@ export default function CoordinatorDashboardPage() {
                 return (
                   <div
                     key={v.id}
-                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F6F5]/75 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[#F1F5F9] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                      <span className="w-7 h-7 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#172033] truncate">{v.name}</div>
-                        <div className="text-[11px] text-[#64748B] truncate">
+                        <div className="text-xs font-semibold text-[#172033] truncate">{v.name}</div>
+                        <div className="text-[11px] text-[#646D67] truncate">
                           <span className="font-mono">{v.reg_code}</span>
                           {v.department ? ` · ${v.department}` : ''}
                         </div>

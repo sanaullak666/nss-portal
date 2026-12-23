@@ -297,9 +297,12 @@ export default function CoordinatorsPage() {
       </div>
 
       {/* Create Unit Leader Form */}
-      <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] p-6">
-        <h2 className="text-base font-semibold text-[#172033] mb-4 flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-[#991B1B]" strokeWidth={1.6} /> Add New Unit Leader
+      <div className="bg-[#FDFDFC] rounded-[22px] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] border border-[#E3E7E4] p-6">
+        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
+            <UserPlus className="w-4 h-4" strokeWidth={1.6} />
+          </span>
+          Add New Unit Leader
         </h2>
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
           <FloatingInput
@@ -357,9 +360,9 @@ export default function CoordinatorsPage() {
       </div>
 
       {/* Coordinators Table & Mobile Cards */}
-      <div className="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.04)] border border-[#E2E8F0] overflow-hidden">
+      <div className="bg-[#FDFDFC] rounded-[22px] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] border border-[#E3E7E4] overflow-hidden">
         {/* Mobile Card View */}
-        <div className="md:hidden divide-y divide-[#E2E8F0]">
+        <div className="md:hidden divide-y divide-[#ECEEEB]">
           {loading ? (
             <TableSkeleton rows={4} mobileOnly />
           ) : coordinators.length === 0 ? (

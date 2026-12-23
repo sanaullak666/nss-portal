@@ -57,7 +57,7 @@ export default function EventRow({
   const isActive = ['open', 'live', 'scheduled'].includes(event.status);
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] hover:border-violet-200 transition-colors p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] hover:border-violet-200 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       {/* Left + Middle: Date Tile & Event Details */}
       <div className="flex items-start gap-3.5 sm:gap-4 min-w-0 flex-1">
         {/* Square Rounded Date Tile */}

@@ -35,12 +35,12 @@ export default function AnalyticsCharts({ data }) {
     <div className="space-y-6">
       {/* Primary Lead Chart + Selection Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
+        <div className="lg:col-span-2 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
           <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-base font-semibold text-[#0F172A]">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A]">
               Active Volunteers &amp; Conducted Events by Unit
             </h2>
-            <span className="text-xs text-[#64748B]">Event-count participation totals</span>
+            <span className="text-xs text-[#646D67]">Event-count participation totals</span>
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -64,12 +64,12 @@ export default function AnalyticsCharts({ data }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 flex flex-col justify-between">
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-semibold text-[#0F172A] mb-1">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A] mb-1">
               Selection Status Breakdown
             </h2>
-            <p className="text-xs text-[#64748B] mb-5">
+            <p className="text-xs text-[#646D67] mb-5">
               Distribution across {totalSelection.toLocaleString('en-IN')} applications
             </p>
             <div className="space-y-4">
@@ -85,7 +85,7 @@ export default function AnalyticsCharts({ data }) {
                         {count.toLocaleString('en-IN')} ({pct}%)
                       </span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-[#F5F6F5] overflow-hidden">
                       <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -93,7 +93,7 @@ export default function AnalyticsCharts({ data }) {
               })}
             </div>
           </div>
-          <div className="pt-4 mt-4 border-t border-[#E2E8F0] text-xs text-[#64748B]">
+          <div className="pt-4 mt-4 border-t border-[#ECEEEB] text-xs text-[#646D67]">
             Updated from live registration records
           </div>
         </div>
@@ -101,8 +101,8 @@ export default function AnalyticsCharts({ data }) {
 
       {/* Supporting Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-          <h2 className="text-base font-semibold text-[#0F172A] mb-4">Registrations by Unit</h2>
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A] mb-4">Registrations by Unit</h2>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={registrationsPerUnit}>
@@ -123,8 +123,8 @@ export default function AnalyticsCharts({ data }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6">
-          <h2 className="text-base font-semibold text-[#0F172A] mb-4">Events by Month</h2>
+        <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A] mb-4">Events by Month</h2>
           <div className="h-56">
             {eventsPerMonth.length === 0 ? (
               <EmptyState
@@ -156,14 +156,14 @@ export default function AnalyticsCharts({ data }) {
       </div>
 
       {/* Top Volunteers by Attendance Percentage */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] font-semibold text-[#0F172A] text-base">
+      <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base">
           Top Volunteers by Attendance %
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+              <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
                 <th className="py-2.5 px-4">#</th>
                 <th className="py-2.5 px-4">Volunteer</th>
                 <th className="py-2.5 px-4">Unit &amp; Department</th>
@@ -171,7 +171,7 @@ export default function AnalyticsCharts({ data }) {
                 <th className="py-2.5 px-4 text-right">Attendance %</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#ECEEEB]">
               {topAttendanceVolunteers.length === 0 ? (
                 <tr>
                   <td colSpan={5}>
