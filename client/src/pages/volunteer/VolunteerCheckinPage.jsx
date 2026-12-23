@@ -416,12 +416,12 @@ export default function VolunteerCheckinPage() {
               ) : (
                 <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" strokeWidth={1.75} />
               )}
-              <span className="text-sm font-bold text-[#172033]">
+              <span className="text-[15px] font-semibold text-[#172033]">
                 Geo-Fenced Check-In &mdash; {activeGeoEvent.title} ({activeGeoEvent.geofence_radius_m || 150}m radius)
               </span>
               {liveDistanceMeters !== null && (
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums border ${
+                  className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${
                     isInsideGeofence
                       ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                       : 'bg-red-100 text-red-800 border-red-300'
@@ -433,7 +433,7 @@ export default function VolunteerCheckinPage() {
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#475569]">
+            <p className="text-[13px] font-medium text-[#475569]">
               Venue: <strong className="font-semibold text-[#172033]">{activeGeoEvent.venue}</strong>.{' '}
               {geoError
                 ? geoError
@@ -461,8 +461,8 @@ export default function VolunteerCheckinPage() {
       {liveEvents.length === 0 && (
         <div className="rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="text-sm font-bold text-[#0F1F5C]">No Live Approved Events Right Now</div>
-            <p className="text-xs text-[#475569]">
+            <div className="text-[17px] font-semibold text-[#0F1F5C]">No Live Approved Events Right Now</div>
+            <p className="text-[13px] font-medium text-[#475569]">
               To check in, first sign up for an Open event (and wait for Unit Leader approval), then wait until the event is marked Live.
             </p>
           </div>
@@ -477,7 +477,7 @@ export default function VolunteerCheckinPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Camera Scanner */}
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-4">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A] flex items-center gap-2.5">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A] flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#0F1F5C] flex items-center justify-center shrink-0">
               <QrCode className="w-4 h-4" strokeWidth={1.6} />
             </span>
@@ -486,7 +486,7 @@ export default function VolunteerCheckinPage() {
           <div className="relative w-full min-h-[240px] rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4] overflow-hidden">
             <div id="qr-reader-region" className="w-full" />
             {!scanning && (
-              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#64748B]">
+              <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-[13px] font-medium text-[#64748B]">
                 Camera preview appears here when scanning
               </div>
             )}
@@ -537,7 +537,7 @@ export default function VolunteerCheckinPage() {
 
         {/* 6-Digit Manual Code */}
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-4">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2.5">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4" strokeWidth={1.6} />
             </span>
@@ -597,7 +597,7 @@ export default function VolunteerCheckinPage() {
       {/* Attendance History Sliding Tab Table */}
       {attendanceHistory.length === 0 ? (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-[17px]">
             My Attendance History
           </div>
           <EmptyState
@@ -623,25 +623,25 @@ export default function VolunteerCheckinPage() {
           renderMobileCard={(a) => (
             <div className="p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="font-semibold text-[#0F172A] text-sm truncate">{a.title}</div>
-                <div className="text-xs text-[#64748B] tabular-nums">
+                <div className="font-medium text-[#0F172A] text-[15px] truncate">{a.title}</div>
+                <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                   {String(a.event_date).slice(0, 10)} &middot; {a.venue}
                 </div>
                 {a.geofence_verified &&
                   a.checkin_distance_m !== null &&
                   a.checkin_distance_m !== undefined && (
-                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                    <div className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-700 mt-0.5 tabular-nums">
                       <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
                       GPS Verified ({a.checkin_distance_m}m)
                     </div>
                   )}
               </div>
               {a.verified ? (
-                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium whitespace-nowrap">
                   Verified
                 </span>
               ) : (
-                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium whitespace-nowrap">
                   Unverified
                 </span>
               )}
@@ -651,20 +651,20 @@ export default function VolunteerCheckinPage() {
             {
               key: 'title',
               header: 'Event',
-              cell: (a) => <span className="font-semibold text-[#0F172A]">{a.title}</span>
+              cell: (a) => <span className="font-medium text-[#0F172A]">{a.title}</span>
             },
             {
               key: 'venue',
               header: 'Date & Venue',
               cell: (a) => (
-                <div className="text-xs text-[#475569] tabular-nums">
+                <div className="text-[13px] font-medium text-[#475569] tabular-nums">
                   <div>
                     {String(a.event_date).slice(0, 10)} &middot; {a.venue}
                   </div>
                   {a.geofence_verified &&
                     a.checkin_distance_m !== null &&
                     a.checkin_distance_m !== undefined && (
-                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium">
                         <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
                         GPS {a.checkin_distance_m}m
                       </span>
@@ -678,11 +678,11 @@ export default function VolunteerCheckinPage() {
               align: 'right',
               cell: (a) =>
                 a.verified ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium whitespace-nowrap">
                     Verified
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium whitespace-nowrap">
                     Unverified
                   </span>
                 )

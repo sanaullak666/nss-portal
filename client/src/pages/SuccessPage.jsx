@@ -47,8 +47,8 @@ export default function SuccessPage() {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center">
         <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-8">
-          <h1 className="text-xl font-bold text-[#0F172A] mb-2">Registration Not Found</h1>
-          <p className="text-sm text-[#475569] mb-6">{error}</p>
+          <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A] mb-2">Registration Not Found</h1>
+          <p className="text-[15px] text-[#475569] mb-6">{error}</p>
           <Button asChild variant="primary" size="md" className="gap-2">
             <Link to="/register">
               <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Registration Form
@@ -72,30 +72,30 @@ export default function SuccessPage() {
           <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
         </div>
 
-        <h1 className="text-2xl font-bold text-[#0F172A]">
+        <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A]">
           Registration Submitted
         </h1>
-        <p className="text-sm text-[#475569] mt-1 mb-6">
+        <p className="text-[15px] text-[#475569] mt-1 mb-6">
           Pondicherry University National Service Scheme Wing
         </p>
 
         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-6 mb-6">
-          <div className="text-xs font-semibold text-[#64748B]">
+          <div className="text-[13px] font-medium text-[#64748B]">
             Official Registration ID
           </div>
           <div className="text-2xl sm:text-3xl font-mono font-semibold tabular-nums text-[#C81E2B] mt-1">
             <ScrambleText text={registration.registration_id} speed={25} />
           </div>
-          <div className="mt-3 text-sm text-[#475569]">
+          <div className="mt-3 text-[15px] text-[#475569]">
             Assigned Unit:{' '}
-            <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF2FF] border border-[#0F1F5C]/15 font-mono text-xs font-semibold text-[#0F1F5C]">
+            <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF2FF] border border-[#0F1F5C]/15 text-[13px] font-medium text-[#0F1F5C]">
               {registration.unit_number}
             </span>
           </div>
         </div>
 
-        <div className="text-left bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 mb-6 text-sm text-[#475569]">
-          <h2 className="font-semibold text-[#0F172A] mb-2">Important Notes</h2>
+        <div className="text-left bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 mb-6 text-[15px] text-[#475569]">
+          <h2 className="text-[20px] font-semibold text-[#0F172A] mb-2">Important Notes</h2>
           <ul className="list-disc pl-5 space-y-2">
             <li>
               <strong className="font-semibold text-[#0F172A]">Save this Registration ID</strong> for future reference, tracking, and

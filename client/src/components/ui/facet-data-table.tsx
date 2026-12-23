@@ -114,7 +114,7 @@ export default function FacetDataTable<T extends { id: string | number }>({
               reset();
             }}
             placeholder="Search…"
-            className="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 sm:h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-[16px] sm:text-[15px] font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         {facetCols.map((c) => (
@@ -131,7 +131,7 @@ export default function FacetDataTable<T extends { id: string | number }>({
                     reset();
                   }}
                   className={cn(
-                    "inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border px-3 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border px-3 text-[13px] font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -145,11 +145,11 @@ export default function FacetDataTable<T extends { id: string | number }>({
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[560px] border-collapse text-sm">
+        <table className="w-full min-w-[560px] border-collapse text-[15px] font-normal">
           <caption className="sr-only">
             {caption}, {rows.length} results
           </caption>
-          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+          <thead className="bg-muted/50 text-left text-[13px] font-medium text-muted-foreground">
             <tr>
               {columns.map((c) => {
                 const dir = sort?.key === c.key ? sort.dir : null;
@@ -214,7 +214,7 @@ export default function FacetDataTable<T extends { id: string | number }>({
         </table>
       </div>
 
-      <nav aria-label="Pages" className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+      <nav aria-label="Pages" className="flex items-center justify-between gap-3 text-[13px] font-medium text-muted-foreground">
         <p className="tabular-nums" aria-live="polite">
           {rows.length ? `${current * pageSize + 1}–${Math.min((current + 1) * pageSize, rows.length)} of ${rows.length}` : "0 results"}
         </p>

@@ -75,8 +75,8 @@ export default function FloatingInput({
               : 'right-3.5'
           } ${
             isFloating
-              ? `top-1.5 text-xs font-semibold leading-tight ${labelTone}`
-              : 'top-1/2 -translate-y-1/2 text-sm font-medium text-[#64748B]'
+              ? `top-1.5 text-[12px] font-medium leading-tight ${labelTone}`
+              : 'top-1/2 -translate-y-1/2 text-[14px] font-semibold text-[#64748B]'
           }`}
         >
           {label}
@@ -84,7 +84,7 @@ export default function FloatingInput({
         </label>
 
         {hint && !isPassword && (
-          <span className="hidden sm:inline pointer-events-none absolute right-3.5 top-1.5 max-w-[100px] truncate text-xs font-medium text-[#64748B]">
+          <span className="hidden sm:inline pointer-events-none absolute right-3.5 top-1.5 max-w-[100px] truncate text-[12px] font-medium text-[#64748B]">
             {hint}
           </span>
         )}
@@ -107,7 +107,7 @@ export default function FloatingInput({
           required={required}
           disabled={disabled}
           readOnly={readOnly}
-          className={`w-full min-h-[50px] bg-transparent ${leftPad} ${rightPad} pt-5 pb-1.5 text-sm font-medium text-[#172033] placeholder-[#94A3B8] focus:outline-none rounded-xl ${
+          className={`w-full min-h-[54px] bg-transparent ${leftPad} ${rightPad} pt-5 pb-1.5 text-[16px] sm:text-[15px] font-normal text-[#172033] placeholder-[#94A3B8] focus:outline-none rounded-xl ${
             disabled || readOnly ? 'cursor-not-allowed text-[#475569]' : ''
           } ${inputClassName}`}
           {...rest}
@@ -131,7 +131,7 @@ export default function FloatingInput({
 
       {(typeof error === 'string' && error) || (typeof success === 'string' && success) || helperText ? (
         <p
-          className={`mt-1.5 px-1 text-xs font-medium ${
+          className={`mt-1.5 px-1 text-[13px] font-medium ${
             typeof error === 'string' && error
               ? 'text-[#DC2626]'
               : typeof success === 'string' && success

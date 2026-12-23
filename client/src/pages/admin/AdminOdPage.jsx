@@ -682,7 +682,7 @@ export default function AdminOdPage() {
           <button
             type="button"
             onClick={() => setActiveTab('windows')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'windows'
                 ? 'bg-[#172033] text-white shadow-xs'
                 : 'text-[#475569] hover:text-[#172033]'
@@ -694,7 +694,7 @@ export default function AdminOdPage() {
           <button
             type="button"
             onClick={() => setActiveTab('applications')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'applications'
                 ? 'bg-[#172033] text-white shadow-xs'
                 : 'text-[#475569] hover:text-[#172033]'
@@ -748,19 +748,19 @@ export default function AdminOdPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                          <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
+                          <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium">
                             {win.event_unit_number || 'ALL UNITS'}
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] font-mono text-xs tabular-nums">
+                          <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-[13px] font-medium tabular-nums">
                             {win.event_date}
                           </span>
                         </div>
-                        <h2 className="text-base sm:text-lg font-semibold text-[#172033]">
+                        <h2 className="text-[20px] font-semibold text-[#172033]">
                           {win.event_title}
                         </h2>
                       </div>
                       <span
-                        className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                        className={`shrink-0 px-2.5 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${
                           WINDOW_STATUS_STYLES[win.effective_status] || WINDOW_STATUS_STYLES.closed
                         }`}
                       >
@@ -768,7 +768,7 @@ export default function AdminOdPage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569] bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px] font-medium text-[#475569] bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-3">
                       <div>
                         <span className="text-[#64748B] block">Opening (IST)</span>
                         <strong className="font-medium text-[#172033] tabular-nums">
@@ -886,7 +886,7 @@ export default function AdminOdPage() {
                   placeholder="Search volunteer, Reg ID, department..."
                   value={appFilters.search}
                   onChange={(e) => setAppFilters((prev) => ({ ...prev, search: e.target.value }))}
-                  className="w-full h-[42px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-sm text-[#172033] placeholder-[#64748B]"
+                  className="w-full h-[42px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-[16px] sm:text-[15px] text-[#172033] placeholder-[#64748B]"
                 />
               </div>
 
@@ -955,7 +955,7 @@ export default function AdminOdPage() {
 
               {selectedApps.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] text-xs font-semibold tabular-nums">
+                  <span className="px-2.5 py-1 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] text-[13px] font-medium tabular-nums">
                     {selectedApps.length} selected
                   </span>
                   <Button
@@ -1040,14 +1040,14 @@ export default function AdminOdPage() {
                       />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-[#172033]">
+                          <h3 className="text-[17px] font-semibold text-[#172033]">
                             {group.event_title}
                           </h3>
-                          <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
+                          <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium">
                             {group.event_unit_number || 'ALL UNITS'}
                           </span>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                            className={`px-2 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${
                               WINDOW_STATUS_STYLES[group.effective_window_status] ||
                               WINDOW_STATUS_STYLES.closed
                             }`}
@@ -1055,7 +1055,7 @@ export default function AdminOdPage() {
                             Window: {group.effective_window_status.replace('_', ' ')}
                           </span>
                         </div>
-                        <div className="text-xs text-[#64748B] mt-1 flex flex-wrap gap-3 tabular-nums">
+                        <div className="text-[13px] font-medium text-[#64748B] mt-1 flex flex-wrap gap-3 tabular-nums">
                           <span>{group.event_date}</span>
                           <span>&middot; {group.event_venue}</span>
                           <span>&middot; Deadline: {group.closing_display}</span>
@@ -1092,7 +1092,7 @@ export default function AdminOdPage() {
                           </Button>
                         </>
                       )}
-                      <span className="text-xs font-mono font-semibold text-[#475569] tabular-nums">
+                      <span className="text-[13px] font-medium text-[#475569] tabular-nums">
                         {groupSelectedApps.length > 0 ? `${groupSelectedApps.length}/` : ''}
                         {group.items.length} application{group.items.length === 1 ? '' : 's'}
                       </span>
@@ -1121,19 +1121,19 @@ export default function AdminOdPage() {
                               className="mt-0.5"
                             />
                             <div className="min-w-0">
-                              <div className="font-semibold text-sm text-[#172033]">
+                              <div className="font-medium text-[15px] text-[#172033]">
                                 {app.volunteer_name}
                               </div>
-                              <div className="text-xs font-mono text-[#991B1B] mt-0.5">
-                                {app.reg_code} &middot; {app.univ_reg_no}
+                              <div className="text-[13px] font-medium text-[#991B1B] mt-0.5">
+                                <span className="font-mono">{app.reg_code}</span> &middot; {app.univ_reg_no}
                               </div>
-                              <div className="text-xs text-[#64748B]">
+                              <div className="text-[13px] font-medium text-[#64748B]">
                                 {app.volunteer_unit} &middot; {app.department}
                               </div>
                             </div>
                           </div>
                           <span
-                            className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
+                            className={`shrink-0 px-2.5 py-0.5 rounded-full text-[13px] font-medium capitalize border whitespace-nowrap ${
                               APP_STATUS_STYLES[app.status] || APP_STATUS_STYLES.pending
                             }`}
                           >
@@ -1141,7 +1141,7 @@ export default function AdminOdPage() {
                           </span>
                         </div>
 
-                        <div className="text-xs text-[#475569] space-y-1 bg-[#F8FAFC] rounded-xl p-2.5 border border-[#E2E8F0]">
+                        <div className="text-[13px] font-medium text-[#475569] space-y-1 bg-[#F8FAFC] rounded-xl p-2.5 border border-[#E2E8F0]">
                           <div>
                             <strong className="text-[#15803D]">Attendance:</strong> PRESENT (
                             {app.attendance_method || 'verified'})
@@ -1216,9 +1216,9 @@ export default function AdminOdPage() {
 
                   {/* Desktop Table */}
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left text-sm border-collapse">
+                    <table className="w-full text-left text-[15px] border-collapse">
                       <thead>
-                        <tr className="bg-white border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                        <tr className="bg-white border-b border-[#E2E8F0] text-[13px] font-medium text-[#64748B]">
                           <th className="py-3 pl-4 pr-2 w-10">
                             <ModernCheckbox
                               id={`od_select_tbl_${group.event_id}`}
@@ -1256,22 +1256,22 @@ export default function AdminOdPage() {
                               />
                             </td>
                             <td className="py-3.5 px-4">
-                              <div className="font-semibold text-[#172033]">
+                              <div className="font-medium text-[#172033]">
                                 {app.volunteer_name}
                               </div>
-                              <div className="text-xs font-mono text-[#991B1B] tabular-nums">
-                                {app.reg_code} &middot; {app.univ_reg_no}
+                              <div className="text-[13px] font-medium text-[#991B1B] tabular-nums">
+                                <span className="font-mono">{app.reg_code}</span> &middot; {app.univ_reg_no}
                               </div>
-                              <div className="text-xs text-[#64748B]">{app.volunteer_email}</div>
+                              <div className="text-[13px] font-medium text-[#64748B]">{app.volunteer_email}</div>
                             </td>
-                            <td className="py-3.5 px-4 text-xs text-[#475569]">
-                              <div className="font-mono font-semibold text-[#0F1F5C]">
+                            <td className="py-3.5 px-4 text-[13px] font-medium text-[#475569]">
+                              <div className="text-[#0F1F5C]">
                                 {app.volunteer_unit}
                               </div>
                               <div>{app.department}</div>
                             </td>
-                            <td className="py-3.5 px-4 text-xs text-[#475569] space-y-1">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#15803D] font-semibold border border-emerald-200">
+                            <td className="py-3.5 px-4 text-[13px] font-medium text-[#475569] space-y-1">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#15803D] border border-emerald-200">
                                 <UserCheck className="w-3 h-3" /> PRESENT
                               </span>
                               <div className="text-[#64748B] tabular-nums">
@@ -1285,9 +1285,9 @@ export default function AdminOdPage() {
                                 </div>
                               )}
                             </td>
-                            <td className="py-3.5 px-4 text-xs space-y-1">
+                            <td className="py-3.5 px-4 text-[13px] font-medium space-y-1">
                               <span
-                                className={`inline-block px-2.5 py-0.5 rounded-full font-semibold capitalize border ${
+                                className={`inline-block px-2.5 py-0.5 rounded-full capitalize border ${
                                   APP_STATUS_STYLES[app.status] || APP_STATUS_STYLES.pending
                                 }`}
                               >
@@ -1441,19 +1441,19 @@ export default function AdminOdPage() {
                   <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
+                        <span className="text-[13px] font-medium uppercase tracking-wider text-[#991B1B]">
                           Existing Event (Read-Only)
                         </span>
-                        <h3 className="text-base font-bold text-[#172033]">
+                        <h3 className="text-[17px] font-semibold text-[#172033]">
                           {eventEligibility.event.title}
                         </h3>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-md bg-white border border-[#E2E8F0] font-mono text-xs font-semibold text-[#0F1F5C]">
+                      <span className="px-2.5 py-0.5 rounded-md bg-white border border-[#E2E8F0] text-[13px] font-medium text-[#0F1F5C]">
                         {eventEligibility.event.unit_number || 'ALL UNITS'}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#475569] tabular-nums">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px] font-medium text-[#475569] tabular-nums">
                       <div className="flex items-center gap-1.5">
                         <CalendarDays className="w-3.5 h-3.5 text-[#64748B]" />
                         <span>Date: {eventEligibility.event.event_date}</span>
@@ -1471,40 +1471,40 @@ export default function AdminOdPage() {
                     </div>
 
                     {eventEligibility.event.description && (
-                      <p className="text-xs text-[#64748B] leading-relaxed">
+                      <p className="text-[15px] text-[#64748B] leading-relaxed">
                         {eventEligibility.event.description}
                       </p>
                     )}
 
                     {/* Attendance Summary */}
                     <div className="pt-2 border-t border-[#E2E8F0] space-y-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#15803D] border border-emerald-200 font-semibold">
+                      <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium tabular-nums">
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#15803D] border border-emerald-200">
                           PRESENT (Eligible): {eventEligibility.summary.presentCount}
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-[#D97706] border border-amber-200 font-semibold">
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-[#D97706] border border-amber-200">
                           Unverified Check-in: {eventEligibility.summary.unverifiedCount}
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-[#64748B] border border-[#E2E8F0] font-semibold">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-[#64748B] border border-[#E2E8F0]">
                           Absent / Not Eligible: {eventEligibility.summary.absentCount}
                         </span>
                       </div>
 
                       {eventEligibility.attendanceRecords.length > 0 ? (
-                        <div className="max-h-36 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white divide-y divide-[#E2E8F0] text-xs">
+                        <div className="max-h-36 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white divide-y divide-[#E2E8F0] text-[13px] font-medium">
                           {eventEligibility.attendanceRecords.map((rec) => (
                             <div
                               key={rec.volunteer_id}
                               className="px-3 py-2 flex items-center justify-between gap-2"
                             >
                               <div className="min-w-0 truncate">
-                                <span className="font-semibold text-[#172033]">
+                                <span className="text-[#172033]">
                                   {rec.volunteer_name}
                                 </span>{' '}
                                 <span className="font-mono text-[#64748B]">({rec.reg_code})</span>
                               </div>
                               <span
-                                className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                className={`shrink-0 px-2 py-0.5 rounded-full text-[13px] font-medium ${
                                   rec.eligible
                                     ? 'bg-emerald-50 text-[#15803D]'
                                     : rec.attendance_status === 'UNVERIFIED'
@@ -1518,13 +1518,13 @@ export default function AdminOdPage() {
                           ))}
                         </div>
                       ) : (
-                        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        <p className="text-[13px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                           No recorded attendance or approved sign-ups found for this event yet. Only volunteers marked PRESENT (verified) will be eligible once they appear in Attendance.
                         </p>
                       )}
 
                       {windowModal.mode === 'create' && eventEligibility.existingWindow && (
-                        <p className="text-xs text-[#DC2626] bg-red-50 border border-red-200 rounded-lg px-3 py-2 font-medium">
+                        <p className="text-[13px] font-medium text-[#DC2626] bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                           An OD window already exists for this event ({eventEligibility.existingWindow.effective_status}). Close this dialog and edit the existing window instead.
                         </p>
                       )}
@@ -1654,21 +1654,21 @@ export default function AdminOdPage() {
         {decisionModal && (
           <>
             {decisionModal.apps.length === 1 ? (
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
-                <div className="font-semibold text-[#172033]">
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-[13px] font-medium space-y-1">
+                <div className="text-[#172033] text-[15px]">
                   {decisionModal.apps[0].volunteer_name}
                 </div>
-                <div className="font-mono text-[#991B1B]">
-                  {decisionModal.apps[0].reg_code} &middot; {decisionModal.apps[0].univ_reg_no}
+                <div className="text-[#991B1B]">
+                  <span className="font-mono">{decisionModal.apps[0].reg_code}</span> &middot; {decisionModal.apps[0].univ_reg_no}
                 </div>
                 <div className="text-[#64748B]">
                   Event: {decisionModal.apps[0].event_title} ({decisionModal.apps[0].event_date})
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-2">
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-[13px] font-medium space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#172033]">
+                  <span className="text-[#172033]">
                     {decisionModal.apps.length} selected applications
                   </span>
                   <span className="text-[#64748B] tabular-nums">
@@ -1684,11 +1684,11 @@ export default function AdminOdPage() {
                       key={app.id}
                       className="px-2.5 py-1.5 flex items-center justify-between gap-2"
                     >
-                      <span className="font-medium text-[#172033] truncate">
+                      <span className="text-[#172033] truncate">
                         {app.volunteer_name}{' '}
                         <span className="font-mono text-[#64748B]">({app.reg_code})</span>
                       </span>
-                      <span className="text-xs capitalize text-[#64748B] shrink-0">
+                      <span className="text-[13px] font-medium capitalize text-[#64748B] shrink-0">
                         {app.status}
                       </span>
                     </div>
@@ -1777,7 +1777,7 @@ export default function AdminOdPage() {
                   <LoadingIndicator label="Loading eligible PRESENT volunteers..." size="sm" />
                 </div>
               ) : createAppVolunteers.length === 0 ? (
-                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
+                <p className="text-[13px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
                   All verified PRESENT volunteers for this event already have OD applications, or no verified PRESENT attendance exists yet.
                 </p>
               ) : (
@@ -1880,17 +1880,17 @@ export default function AdminOdPage() {
       >
         {editAppModal && (
           <>
-            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs space-y-1">
-              <div className="font-semibold text-[#172033]">{editAppModal.volunteer_name}</div>
-              <div className="font-mono text-[#991B1B]">
-                {editAppModal.reg_code} &middot; {editAppModal.univ_reg_no}
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-[13px] font-medium space-y-1">
+              <div className="text-[#172033] text-[15px]">{editAppModal.volunteer_name}</div>
+              <div className="text-[#991B1B]">
+                <span className="font-mono">{editAppModal.reg_code}</span> &middot; {editAppModal.univ_reg_no}
               </div>
               <div className="text-[#64748B]">
                 Event: {editAppModal.event_title} ({editAppModal.event_date})
               </div>
             </div>
 
-            <form id="od-edit-app-form" onSubmit={handleUpdateApplication} className="space-y-4 text-sm">
+            <form id="od-edit-app-form" onSubmit={handleUpdateApplication} className="space-y-4 text-[15px]">
               <div>
                 <FieldLabel>Application Status</FieldLabel>
                 <ChoiceGroup

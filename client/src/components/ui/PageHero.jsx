@@ -16,7 +16,7 @@ export default function PageHero({
             {backLink && (
               <Link
                 to={backLink.to}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full bg-[#F5F6F5] hover:bg-[#EAECEB] border border-[#E3E7E4] text-xs font-semibold text-[#172033] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full bg-[#F5F6F5] hover:bg-[#EAECEB] border border-[#E3E7E4] text-[14px] font-semibold text-[#172033] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-[#646D67]" strokeWidth={1.75} />
                 {backLink.label}
@@ -25,7 +25,7 @@ export default function PageHero({
             {badges.map((badge, idx) => (
               <span
                 key={idx}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
                   badge.tone === 'success'
                     ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
                     : badge.tone === 'danger'
@@ -52,11 +52,11 @@ export default function PageHero({
           </div>
         )}
 
-        <h1 className="text-2xl sm:text-[30px] font-semibold tracking-[-0.03em] text-[#172033] leading-[1.15]">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.02em] text-[#172033] leading-[1.15]">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-[#646D67] leading-relaxed max-w-3xl">
+          <p className="text-[15px] font-normal text-[#646D67] leading-relaxed max-w-3xl">
             {subtitle}
           </p>
         )}

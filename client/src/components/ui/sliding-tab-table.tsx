@@ -114,12 +114,12 @@ export default function SlidingTabTable<
     >
       <div className="flex flex-col gap-3 px-4 pt-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
         <div>
-          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-          {description && <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">{description}</p>}
+          <h2 className="text-[20px] font-semibold tracking-tight">{title}</h2>
+          {description && <p className="mt-0.5 text-[15px] font-normal text-muted-foreground">{description}</p>}
         </div>
         {summaryValue !== undefined && (
           <div className="text-left sm:text-right">
-            {summaryLabel && <p className="text-xs text-muted-foreground">{summaryLabel}</p>}
+            {summaryLabel && <p className="text-[13px] font-medium text-muted-foreground">{summaryLabel}</p>}
             <div className="text-lg font-semibold tabular-nums">{summaryValue}</div>
           </div>
         )}
@@ -148,14 +148,14 @@ export default function SlidingTabTable<
                 onClick={() => select(t.value)}
                 onKeyDown={(e) => onKey(e, i)}
                 className={cn(
-                  "relative inline-flex shrink-0 min-h-[44px] sm:min-h-[36px] items-center gap-2 rounded-t-md px-3 py-2 text-xs sm:text-sm font-medium cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
+                  "relative inline-flex shrink-0 min-h-[44px] sm:min-h-[36px] items-center gap-2 rounded-t-md px-3 py-2 text-[14px] font-semibold cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
                   selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {t.label}
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-px text-xs tabular-nums transition-colors",
+                    "rounded-full px-1.5 py-px text-[13px] font-medium tabular-nums transition-colors",
                     selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
                   )}
                 >
@@ -186,12 +186,12 @@ export default function SlidingTabTable<
         )}
 
         <div className={cn("overflow-x-auto", renderMobileCard && "hidden md:block")}>
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[560px] text-[15px] font-normal">
             <caption className="sr-only">
               {title}, {tabs[activeIndex]?.label ?? "All"}
             </caption>
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <tr className="border-b border-border bg-muted/40 text-left text-[13px] font-medium tracking-wide text-muted-foreground uppercase">
                 {columns.map((c) => (
                   <th
                     key={c.key}

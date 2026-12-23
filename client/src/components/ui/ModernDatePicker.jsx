@@ -221,7 +221,7 @@ export default function ModernDatePicker({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#64748B]">
+          <div className="grid grid-cols-7 text-center text-[13px] font-medium text-[#64748B]">
             {DAYS.map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -304,17 +304,17 @@ export default function ModernDatePicker({
         <span
           className={`pointer-events-none absolute left-3.5 transition-all duration-150 select-none ${
             isFloating
-              ? `top-1.5 text-[11px] font-semibold leading-tight ${
+              ? `top-1.5 text-[12px] font-medium leading-tight ${
                   hasError ? 'text-[#DC2626]' : open ? 'text-[#991B1B]' : 'text-[#64748B]'
                 }`
-              : 'top-1/2 -translate-y-1/2 text-sm font-medium text-[#64748B]'
+              : 'top-1/2 -translate-y-1/2 text-[14px] font-semibold text-[#64748B]'
           }`}
         >
           {label}
           {required && <span className="text-[#DC2626] ml-0.5">*</span>}
         </span>
 
-        <span className={`block text-sm font-medium truncate tabular-nums ${readable ? 'text-[#172033]' : 'text-transparent'}`}>
+        <span className={`block text-[16px] sm:text-[15px] font-normal truncate tabular-nums ${readable ? 'text-[#172033]' : 'text-transparent'}`}>
           {readable || 'Select date'}
         </span>
 

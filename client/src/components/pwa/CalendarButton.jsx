@@ -334,7 +334,7 @@ export function CalendarHeaderButton() {
               </button>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] font-medium text-[#475569]">
+            <div className="flex items-center gap-3 text-[13px] font-medium text-[#475569]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#15803D]" /> Event
               </span>
@@ -349,7 +349,7 @@ export function CalendarHeaderButton() {
                     setEndDate(selectedDate);
                     setShowAddForm((v) => !v);
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-[14px] font-semibold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add / Bulk Dates
                 </button>
@@ -361,10 +361,10 @@ export function CalendarHeaderButton() {
           {user?.role === 'admin' && pendingNotify && (
             <div className="p-3.5 rounded-2xl border border-amber-300 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-xs font-bold text-amber-950">
+                <div className="text-[14px] font-semibold text-amber-950">
                   Saved! Ready to notify volunteers &amp; leaders?
                 </div>
-                <div className="text-[11px] text-amber-800 truncate">
+                <div className="text-[13px] font-medium text-amber-800 truncate">
                   {pendingNotify.summaryTitle} · {pendingNotify.summaryBody}
                 </div>
               </div>
@@ -372,7 +372,7 @@ export function CalendarHeaderButton() {
                 <button
                   type="button"
                   onClick={() => setPendingNotify(null)}
-                  className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-amber-900 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-[14px] font-semibold text-amber-900 cursor-pointer"
                 >
                   Skip
                 </button>
@@ -380,7 +380,7 @@ export function CalendarHeaderButton() {
                   type="button"
                   disabled={notifying}
                   onClick={handleConfirmNotify}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-[14px] font-semibold cursor-pointer"
                 >
                   {notifying ? 'Sending...' : 'Confirm & Notify'}
                 </button>
@@ -396,10 +396,10 @@ export function CalendarHeaderButton() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                  <div className="text-sm font-bold text-[#172033]">
+                  <div className="text-[15px] font-semibold text-[#172033]">
                     Add Calendar Date(s)
                   </div>
-                  <div className="text-[11px] text-[#64748B]">
+                  <div className="text-[13px] font-medium text-[#64748B]">
                     Saves to calendar first — Telegram/Push alerts send only when you confirm
                   </div>
                 </div>
@@ -490,7 +490,7 @@ export function CalendarHeaderButton() {
                 )}
                 {dateMode === 'separate' && separateItems.length > 0 && (
                   <div className="sm:col-span-2 space-y-2 pt-1">
-                    <div className="text-[11px] font-bold text-[#475569]">
+                    <div className="text-[13px] font-medium text-[#475569]">
                       Added Dates ({separateItems.length})
                     </div>
                     <div className="space-y-1.5">
@@ -501,16 +501,16 @@ export function CalendarHeaderButton() {
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#D97706] text-white text-[11px] font-bold">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#D97706] text-white text-[13px] font-medium">
                                 {item.holiday_date}
                               </span>
-                              <span className="text-xs font-bold text-[#172033]">{item.title}</span>
-                              <span className="text-[10px] uppercase font-semibold text-[#64748B]">
+                              <span className="text-[15px] font-normal text-[#172033]">{item.title}</span>
+                              <span className="text-[12px] uppercase font-medium text-[#64748B]">
                                 {item.category}
                               </span>
                             </div>
                             {item.description && (
-                              <div className="text-[11px] text-[#64748B] mt-1">{item.description}</div>
+                              <div className="text-[13px] font-medium text-[#64748B] mt-1">{item.description}</div>
                             )}
                           </div>
                           <button
@@ -549,7 +549,7 @@ export function CalendarHeaderButton() {
 
           {/* Month Grid */}
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-2 sm:p-3">
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#64748B] pb-1.5">
+            <div className="grid grid-cols-7 gap-1 text-center text-[13px] font-medium text-[#64748B] pb-1.5">
               {DAY_HEADERS.map((d) => (
                 <div key={d}>{d}</div>
               ))}
@@ -591,14 +591,14 @@ export function CalendarHeaderButton() {
           {/* Selected Date Details */}
           <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-[#172033]">
+              <div className="text-[14px] font-semibold text-[#172033]">
                 Schedule for {selectedDate}
               </div>
-              {loading && <span className="text-[11px] text-[#64748B]">Loading...</span>}
+              {loading && <span className="text-[13px] font-medium text-[#64748B]">Loading...</span>}
             </div>
 
             {selectedEvents.length === 0 && selectedHolidays.length === 0 ? (
-              <div className="text-xs text-[#64748B] py-2">
+              <div className="text-[15px] font-normal text-[#64748B] py-2">
                 No NSS events or holidays marked on this date.
               </div>
             ) : (
@@ -609,14 +609,14 @@ export function CalendarHeaderButton() {
                     className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 flex items-start justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-amber-900">
+                      <div className="text-[15px] font-normal text-amber-900">
                         {h.title}{' '}
-                        <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-200/70 text-[10px] uppercase">
+                        <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-200/70 text-[12px] font-medium uppercase">
                           {h.category}
                         </span>
                       </div>
                       {h.description && (
-                        <div className="text-[11px] text-amber-800 mt-0.5">{h.description}</div>
+                        <div className="text-[13px] font-medium text-amber-800 mt-0.5">{h.description}</div>
                       )}
                     </div>
                     {user?.role === 'admin' && (
@@ -638,13 +638,13 @@ export function CalendarHeaderButton() {
                     className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 flex items-start justify-between gap-2"
                   >
                     <div className="min-w-0 space-y-0.5">
-                      <div className="text-xs font-bold text-emerald-950">
+                      <div className="text-[15px] font-normal text-emerald-950">
                         {ev.title}{' '}
-                        <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 text-[10px] uppercase">
+                        <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 text-[12px] font-medium uppercase">
                           {ev.status}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-emerald-800">
+                      <div className="flex flex-wrap items-center gap-3 text-[13px] font-medium text-emerald-800">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="w-3 h-3" /> {ev.start_time} - {ev.end_time}
                         </span>
@@ -654,7 +654,7 @@ export function CalendarHeaderButton() {
                         {ev.unit_number && <span>{ev.unit_number}</span>}
                       </div>
                       {ev.description && (
-                        <div className="text-[11px] text-emerald-900/80">{ev.description}</div>
+                        <div className="text-[13px] font-medium text-emerald-900/80">{ev.description}</div>
                       )}
                     </div>
                     <button
@@ -663,7 +663,7 @@ export function CalendarHeaderButton() {
                         setOpen(false);
                         navigate(eventsRoute);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-semibold cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[13px] font-semibold cursor-pointer shrink-0"
                     >
                       Open <ExternalLink className="w-3 h-3" />
                     </button>

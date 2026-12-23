@@ -52,12 +52,12 @@ export default class RouteErrorBoundary extends React.Component {
               <AlertTriangle className="w-6 h-6" strokeWidth={1.6} />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-xl font-bold text-[#172033]">Something went wrong</h1>
-              <p className="text-sm text-[#475569] leading-relaxed">
+              <h1 className="text-[28px] sm:text-[32px] font-bold text-[#172033]">Something went wrong</h1>
+              <p className="text-[15px] font-normal text-[#475569] leading-relaxed">
                 This page ran into an unexpected display error. Please try loading it again.
               </p>
               {this.state.errorMessage && (
-                <p className="text-xs font-mono text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 break-words">
+                <p className="text-[13px] font-medium text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 break-words">
                   {this.state.errorMessage}
                 </p>
               )}

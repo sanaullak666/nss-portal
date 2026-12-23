@@ -225,11 +225,11 @@ function VolunteerAttendanceReportView() {
         />
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#646D67]">Overall Attendance</div>
-            <div className={`text-2xl sm:text-3xl font-semibold tracking-[-0.03em] tabular-nums mt-1.5 ${attTone.text}`}>
+            <div className="text-[13px] font-medium text-[#646D67]">Overall Attendance</div>
+            <div className={`text-2xl sm:text-3xl font-bold tracking-[-0.03em] tabular-nums mt-1.5 ${attTone.text}`}>
               {attReport.hasAttendanceData ? `${attReport.attendancePercentage}%` : 'No data'}
             </div>
-            <div className="text-xs text-[#646D67] mt-1 tabular-nums">
+            <div className="text-[13px] font-medium text-[#646D67] mt-1 tabular-nums">
               {attReport.attendedEvents} / {attReport.totalEvents} events
             </div>
           </div>
@@ -244,7 +244,7 @@ function VolunteerAttendanceReportView() {
       {/* Filter Toolbar */}
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Filter &amp; Sort Attendance</div>
+          <div className="text-[17px] font-semibold tracking-[-0.02em] text-[#172033]">Filter &amp; Sort Attendance</div>
           <div className="flex flex-wrap items-center gap-2">
             {hasFilters && (
               <Button
@@ -287,7 +287,7 @@ function VolunteerAttendanceReportView() {
               placeholder="Search event title or venue..."
               value={filters.search}
               onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-              className="w-full h-[46px] rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#172033] placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B]"
+              className="w-full h-[46px] rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-[16px] sm:text-[15px] text-[#172033] placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B]"
             />
           </div>
 
@@ -350,7 +350,7 @@ function VolunteerAttendanceReportView() {
       {/* Trend & Academic Year */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
-          <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2 mb-3">
+          <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2 mb-3">
             <TrendingUp className="w-4 h-4 text-[#991B1B]" /> Attendance Trend Chart
           </h3>
           <div className="h-56">
@@ -365,7 +365,7 @@ function VolunteerAttendanceReportView() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={attReport.attendanceTrend}>
                   <CartesianGrid vertical={false} stroke="#E5E7EB" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -384,7 +384,7 @@ function VolunteerAttendanceReportView() {
         </div>
 
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#172033] text-base">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#172033] text-[17px]">
             Academic-Year-Wise Summary
           </div>
           {(attReport.academicYearBreakdown || []).length === 0 ? (
@@ -395,9 +395,9 @@ function VolunteerAttendanceReportView() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm border-collapse">
+              <table className="w-full text-left text-[15px] border-collapse">
                 <thead>
-                  <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
+                  <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-[13px] font-medium text-[#646D67]">
                     <th className="py-3 px-4">Academic Year</th>
                     <th className="py-3 px-4 text-center">Events</th>
                     <th className="py-3 px-4 text-center">Attended</th>
@@ -410,18 +410,18 @@ function VolunteerAttendanceReportView() {
                     const tone = getAttendanceTone(row.attendancePercentage, row.hasAttendanceData);
                     return (
                       <tr key={row.academicYear} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-mono font-semibold text-[#0F1F5C]">
+                        <td className="py-3 px-4 font-medium text-[#0F1F5C]">
                           {row.academicYear}
                         </td>
-                        <td className="py-3 px-4 text-center font-mono tabular-nums">{row.totalEvents}</td>
-                        <td className="py-3 px-4 text-center font-mono font-semibold tabular-nums text-[#15803D]">
+                        <td className="py-3 px-4 text-center tabular-nums">{row.totalEvents}</td>
+                        <td className="py-3 px-4 text-center tabular-nums text-[#15803D]">
                           {row.attended}
                         </td>
-                        <td className="py-3 px-4 text-center font-mono font-semibold tabular-nums text-[#DC2626]">
+                        <td className="py-3 px-4 text-center tabular-nums text-[#DC2626]">
                           {row.missed}
                         </td>
                         <td className="py-3 px-4 text-right">
-                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${tone.bg} ${tone.text} ${tone.border}`}>
                             {row.hasAttendanceData ? `${row.attendancePercentage}%` : 'No data'}
                           </span>
                         </td>
@@ -475,9 +475,9 @@ function VolunteerAttendanceReportView() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
+            <table className="w-full text-left text-[15px] border-collapse">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[13px] font-medium text-[#64748B]">
                   <th className="py-3 px-4">
                     <button type="button" onClick={() => toggleSort('title')} className="inline-flex items-center gap-1 cursor-pointer hover:text-[#172033]">
                       Event Name <ArrowUpDown className="w-3 h-3" />
@@ -507,23 +507,23 @@ function VolunteerAttendanceReportView() {
                   return (
                     <tr key={ev.event_id} className="hover:bg-[#F8FAFC]">
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#172033]">{ev.title}</div>
-                        {ev.venue && <div className="text-xs text-[#64748B]">{ev.venue}</div>}
+                        <div className="font-medium text-[#172033]">{ev.title}</div>
+                        {ev.venue && <div className="text-[13px] font-medium text-[#64748B]">{ev.venue}</div>}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-[#475569]">
+                      <td className="py-3.5 px-4 text-[13px] font-medium tabular-nums text-[#475569]">
                         <div>{ev.event_date}</div>
                         <div className="text-[#64748B]">{ev.academicYear}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-xs">
-                        <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-semibold">
+                      <td className="py-3.5 px-4 text-[13px] font-medium">
+                        <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">
                           {ev.unit_number || 'ALL UNITS'}
                         </span>
                         {ev.method && (
-                          <span className="ml-2 text-[#64748B] uppercase font-mono">{ev.method}</span>
+                          <span className="ml-2 text-[#64748B] uppercase">{ev.method}</span>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}>
+                        <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${badge.cls}`}>
                           {badge.label}
                         </span>
                       </td>

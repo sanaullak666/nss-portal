@@ -126,17 +126,17 @@ export default function VolunteerProfilePage() {
           </div>
 
           <div className="lg:col-span-7 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
               <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
                 <UserCircle className="w-4 h-4" strokeWidth={1.6} />
               </span>
               Official Enrollment Record
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-[#F5F6F5] rounded-2xl border border-[#E3E7E4]/80 p-4">
-              <div><span className="text-[#64748B]">Email:</span> <span className="font-medium text-[#172033] break-all">{profile.email}</span></div>
-              <div><span className="text-[#64748B]">Course &amp; Year:</span> <span className="font-medium text-[#172033]">{profile.course} ({profile.year_of_study})</span></div>
-              <div><span className="text-[#64748B]">NSS Unit:</span> <span className="font-mono text-xs font-semibold text-[#991B1B]">{profile.unit_number}</span></div>
-              <div><span className="text-[#64748B]">Aadhaar (Masked):</span> <span className="font-mono text-xs font-semibold text-[#172033]">{profile.aadhaar_masked}</span></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px] bg-[#F5F6F5] rounded-2xl border border-[#E3E7E4]/80 p-4">
+              <div><span className="text-[#64748B]">Email:</span> <span className="text-[#172033] break-all">{profile.email}</span></div>
+              <div><span className="text-[#64748B]">Course &amp; Year:</span> <span className="text-[#172033]">{profile.course} ({profile.year_of_study})</span></div>
+              <div><span className="text-[#64748B]">NSS Unit:</span> <span className="text-[#991B1B]">{profile.unit_number}</span></div>
+              <div><span className="text-[#64748B]">Aadhaar (Masked):</span> <span className="text-[#172033] tabular-nums">{profile.aadhaar_masked}</span></div>
             </div>
           </div>
         </div>
@@ -144,9 +144,9 @@ export default function VolunteerProfilePage() {
 
       <form
         onSubmit={handleSave}
-        className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-4 text-sm"
+        className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-4 text-[15px]"
       >
-        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A]">Editable Contact &amp; Preferences</h2>
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A]">Editable Contact &amp; Preferences</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FloatingInput
@@ -158,7 +158,7 @@ export default function VolunteerProfilePage() {
             label="Contact Mobile"
             value={form.contact_number}
             onChange={(e) => setForm({ ...form, contact_number: e.target.value })}
-            inputClassName="font-mono tabular-nums"
+            inputClassName="tabular-nums"
             required
           />
           <FloatingInput
@@ -171,7 +171,7 @@ export default function VolunteerProfilePage() {
             hint="Optional"
             value={form.alt_contact_number}
             onChange={(e) => setForm({ ...form, alt_contact_number: e.target.value })}
-            inputClassName="font-mono tabular-nums"
+            inputClassName="tabular-nums"
           />
         </div>
 
@@ -233,9 +233,9 @@ export default function VolunteerProfilePage() {
                     key={r}
                     type="button"
                     onClick={() => toggleRole(r)}
-                    className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors text-left ${
+                    className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-[14px] font-semibold cursor-pointer transition-colors text-left ${
                       checked
-                        ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
+                        ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B]'
                         : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:bg-white'
                     }`}
                   >

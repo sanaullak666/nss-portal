@@ -319,9 +319,9 @@ export default function ApplicantsPage() {
       confirmLabel: isReject ? 'Reject Application' : 'Approve & Select',
       details: (
         <div>
-          <strong className="text-[#172033]">{reg.applicant_name}</strong> &middot;{' '}
-          <span className="font-mono text-[#991B1B]">{reg.registration_id}</span> &middot;{' '}
-          <span className="font-mono">{reg.unit_number}</span>
+          <span className="text-[#172033]">{reg.applicant_name}</span> &middot;{' '}
+          <span className="font-mono font-medium text-[#991B1B]">{reg.registration_id}</span> &middot;{' '}
+          <span>{reg.unit_number}</span>
         </div>
       ),
       action: () => executeStatusChange(reg, newStatus, false)
@@ -431,8 +431,8 @@ export default function ApplicantsPage() {
       confirmLabel: 'Delete Permanently',
       details: (
         <div>
-          <strong className="font-mono text-[#991B1B]">{reg.registration_id}</strong> &middot;{' '}
-          <strong className="text-[#172033]">{reg.applicant_name}</strong> ({reg.unit_number})
+          <span className="font-mono font-medium text-[#991B1B]">{reg.registration_id}</span> &middot;{' '}
+          <span className="text-[#172033]">{reg.applicant_name}</span> ({reg.unit_number})
         </div>
       ),
       action: () => executeDelete(reg)
@@ -767,7 +767,7 @@ export default function ApplicantsPage() {
               placeholder="Search name, ID, email"
               value={filters.search}
               onChange={(e) => updateFilter('search', e.target.value)}
-              className="w-full h-[42px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-sm text-[#172033] placeholder-[#64748B] transition-all"
+              className="w-full h-[46px] sm:h-[42px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-[16px] sm:text-[15px] font-normal text-[#172033] placeholder-[#64748B] transition-all"
             />
           </div>
 
@@ -867,7 +867,7 @@ export default function ApplicantsPage() {
           <div className="flex flex-wrap items-center gap-2">
             {selectedIds.length > 0 && (
               <>
-                <span className="text-xs font-bold text-[#0F1F5C]">
+                <span className="text-[13px] font-medium text-[#0F1F5C]">
                   {selectedIds.length} selected:
                 </span>
                 <Button
@@ -921,7 +921,7 @@ export default function ApplicantsPage() {
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
         {/* Mobile Cards (320px - 767px) */}
         <div className="md:hidden divide-y divide-[#ECEEEB]">
-          <div className="px-4 py-3 bg-[#F5F6F5] border-b border-[#ECEEEB] flex items-center justify-between text-xs font-semibold text-[#646D67]">
+          <div className="px-4 py-3 bg-[#F5F6F5] border-b border-[#ECEEEB] flex items-center justify-between text-[13px] font-medium text-[#646D67]">
             <ModernCheckbox
               ariaLabel="Select all applicants on page"
               checked={registrations.length > 0 && selectedIds.length === registrations.length}
@@ -958,21 +958,21 @@ export default function ApplicantsPage() {
                       className="mt-0.5 shrink-0"
                     />
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#0F172A] text-sm truncate">
+                      <div className="font-normal text-[#0F172A] text-[15px] truncate">
                         {reg.applicant_name}
                       </div>
-                      <div className="text-xs font-mono tabular-nums text-[#0F1F5C] mt-0.5 break-all">
-                        <span className="font-semibold text-[#C81E2B]">{reg.registration_id}</span> &middot;{' '}
+                      <div className="text-[13px] font-medium tabular-nums text-[#0F1F5C] mt-0.5 break-all">
+                        <span className="font-mono text-[#C81E2B]">{reg.registration_id}</span> &middot;{' '}
                         {reg.unit_number}
                       </div>
-                      <div className="text-xs text-[#475569] mt-0.5">
+                      <div className="text-[13px] font-medium text-[#475569] mt-0.5">
                         {reg.course} &middot; {reg.department} ({reg.year_of_study})
                       </div>
-                      <div className="text-xs text-[#64748B] truncate">{reg.email}</div>
+                      <div className="text-[13px] font-normal text-[#64748B] truncate">{reg.email}</div>
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                    className={`shrink-0 inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
                       reg.status === 'Selected'
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                         : reg.status === 'Rejected'
@@ -1056,9 +1056,9 @@ export default function ApplicantsPage() {
 
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-left border-collapse text-[15px] font-normal">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[13px] font-medium text-[#64748B]">
                 <th className="py-3 px-3">
                   <ModernCheckbox
                     ariaLabel="Select all rows"
@@ -1109,26 +1109,26 @@ export default function ApplicantsPage() {
                       />
                     </td>
                     <td className="py-3 px-3">
-                      <div className="font-semibold text-[#0F172A]">{reg.applicant_name}</div>
-                      <div className="text-xs text-[#64748B] font-mono tabular-nums">
-                        <span className="font-semibold text-[#C81E2B]">{reg.registration_id}</span> &middot;{' '}
+                      <div className="font-normal text-[#0F172A] text-[15px]">{reg.applicant_name}</div>
+                      <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
+                        <span className="font-mono text-[#C81E2B]">{reg.registration_id}</span> &middot;{' '}
                         {reg.univ_reg_no}
                       </div>
-                      <div className="text-xs text-[#64748B]">{reg.email}</div>
-                    </td>
-                    <td className="py-3 px-3 text-xs">
-                      <div className="font-semibold text-[#0F172A]">{reg.course}</div>
-                      <div className="text-[#475569]">{reg.department}</div>
-                      <div className="text-[#64748B]">{reg.year_of_study}</div>
+                      <div className="text-[13px] font-normal text-[#64748B]">{reg.email}</div>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-medium">
+                      <div className="font-normal text-[#0F172A] text-[15px]">{reg.course}</div>
+                      <div className="text-[13px] font-medium text-[#475569]">{reg.department}</div>
+                      <div className="text-[13px] font-medium text-[#64748B]">{reg.year_of_study}</div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium whitespace-nowrap">
                         {reg.unit_number}
                       </span>
                     </td>
                     <td className="py-3 px-3 space-y-1">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
                           reg.status === 'Selected'
                             ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                             : reg.status === 'Rejected'
@@ -1221,10 +1221,10 @@ export default function ApplicantsPage() {
         </div>
 
         {/* Pagination */}
-        <div className="px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+        <div className="px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2 text-[13px] font-medium text-[#475569]">
           <div className="tabular-nums">
-            Page <strong className="font-semibold text-[#0F172A]">{pagination.currentPage}</strong> of{' '}
-            <strong className="font-semibold text-[#0F172A]">{pagination.totalPages}</strong> (
+            Page <span className="font-medium text-[#0F172A]">{pagination.currentPage}</span> of{' '}
+            <span className="font-medium text-[#0F172A]">{pagination.totalPages}</span> (
             {pagination.totalCount} total)
           </div>
           <div className="flex gap-2">
@@ -1315,10 +1315,10 @@ export default function ApplicantsPage() {
               <AlertBanner type="error">{modalError}</AlertBanner>
             )}
 
-            <form id="applicant-full-form" onSubmit={handleApplicantFormSubmit} className="space-y-6 text-sm">
+            <form id="applicant-full-form" onSubmit={handleApplicantFormSubmit} className="space-y-6 text-[15px] font-normal">
               {/* Personal & Contact */}
               <div className="space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
+                <h3 className="text-[17px] font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-2">
                   Personal &amp; Contact Details
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1340,7 +1340,7 @@ export default function ApplicantsPage() {
                     label="Univ Reg / App No"
                     value={applicantForm.univ_reg_no}
                     onChange={handleApplicantFieldChange}
-                    inputClassName="uppercase font-mono"
+                    inputClassName="uppercase"
                     required
                   />
                   <FloatingInput
@@ -1361,7 +1361,7 @@ export default function ApplicantsPage() {
                     label="Mobile Number"
                     value={applicantForm.contact_number}
                     onChange={handleApplicantFieldChange}
-                    inputClassName="font-mono tabular-nums"
+                    inputClassName="tabular-nums"
                     required
                   />
                   <FloatingInput
@@ -1375,7 +1375,7 @@ export default function ApplicantsPage() {
                     placeholder="10 digits"
                     value={applicantForm.alt_contact_number}
                     onChange={handleApplicantFieldChange}
-                    inputClassName="font-mono tabular-nums"
+                    inputClassName="tabular-nums"
                   />
                   <ModernDatePicker
                     id="modal_dob"
@@ -1443,7 +1443,7 @@ export default function ApplicantsPage() {
                         ? '12 numeric digits'
                         : 'Leave blank to keep existing'
                     }
-                    inputClassName="font-mono tabular-nums"
+                    inputClassName="tabular-nums"
                     required={formModal.mode === 'create'}
                   />
                   <div className="sm:col-span-2 lg:col-span-3">
@@ -1464,7 +1464,7 @@ export default function ApplicantsPage() {
 
               {/* Academic & Unit */}
               <div className="space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
+                <h3 className="text-[17px] font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-2">
                   Academic &amp; Unit Details
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1489,7 +1489,7 @@ export default function ApplicantsPage() {
                     hint="Auto-mapped"
                     value={applicantForm.unit_number}
                     placeholder="Auto-mapped from department"
-                    inputClassName="font-mono font-semibold text-[#991B1B]"
+                    inputClassName="text-[#991B1B]"
                     required
                   />
                   <ModernSelect
@@ -1518,7 +1518,7 @@ export default function ApplicantsPage() {
 
               {/* Addresses */}
               <div className="space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
+                <h3 className="text-[17px] font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-2">
                   Address Information
                 </h3>
                 <div className="space-y-3">
@@ -1570,10 +1570,10 @@ export default function ApplicantsPage() {
                         key={lang}
                         type="button"
                         onClick={() => toggleFormArrayItem('languages_spoken', lang)}
-                        className={`flex items-center gap-2 text-xs px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
+                        className={`flex items-center gap-2 text-[14px] px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
                           checked
                             ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
-                            : 'bg-white border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
+                            : 'bg-white border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1] font-normal'
                         }`}
                       >
                         <span
@@ -1592,7 +1592,7 @@ export default function ApplicantsPage() {
 
               {/* NSS Experience, Media, Leadership & Skills */}
               <div className="space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-2">
+                <h3 className="text-[17px] font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-2">
                   NSS Background, Media &amp; Skills
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1667,10 +1667,10 @@ export default function ApplicantsPage() {
                             key={role}
                             type="button"
                             onClick={() => toggleFormArrayItem('media_roles', role)}
-                            className={`flex items-center gap-2 text-xs px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
+                            className={`flex items-center gap-2 text-[14px] px-2.5 py-2 rounded-lg border cursor-pointer transition-colors text-left ${
                               checked
                                 ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B] font-semibold'
-                                : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:bg-white'
+                                : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:bg-white font-normal'
                             }`}
                           >
                             <span

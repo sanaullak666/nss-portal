@@ -102,12 +102,12 @@ export default function GlassModal({
               <div className="min-w-0 flex-1">
                 {headerBadge && <div className="mb-1">{headerBadge}</div>}
                 {title && (
-                  <h2 id={titleId} className="text-base sm:text-lg font-bold text-[#172033] leading-snug">
+                  <h2 id={titleId} className="text-[20px] font-semibold text-[#172033] leading-snug">
                     {title}
                   </h2>
                 )}
                 {subtitle && (
-                  <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">{subtitle}</p>
+                  <p className="text-[13px] font-medium text-[#64748B] mt-0.5 leading-relaxed">{subtitle}</p>
                 )}
               </div>
               <button

@@ -132,12 +132,12 @@ export default function AnimatedOtpInput({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[#172033] flex items-center gap-1.5">
+        <span className="text-[14px] font-semibold text-[#172033] flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-[#991B1B]" strokeWidth={1.8} />
           {label}
         </span>
         <span
-          className={`text-[11px] font-semibold transition-colors ${
+          className={`text-[13px] font-medium transition-colors ${
             error
               ? 'text-[#DC2626]'
               : isComplete
@@ -205,7 +205,7 @@ export default function AnimatedOtpInput({
                 onChange={(e) => handleChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 onPaste={(e) => handlePaste(idx, e)}
-                className={`w-full h-12 sm:h-14 rounded-xl border-2 text-center font-mono text-lg sm:text-xl font-bold tabular-nums focus:outline-none transition-all duration-150 disabled:opacity-50 ${boxClasses} ${
+                className={`w-full h-12 sm:h-14 rounded-xl border-2 text-center font-mono text-[18px] sm:text-[20px] font-semibold tabular-nums focus:outline-none transition-all duration-150 disabled:opacity-50 ${boxClasses} ${
                   isPopped ? 'nss-otp-pop' : ''
                 }`}
               />
@@ -241,7 +241,7 @@ export default function AnimatedOtpInput({
       </div>
 
       {helperText && (
-        <p className="text-[11px] text-[#64748B]">{helperText}</p>
+        <p className="text-[13px] font-medium text-[#64748B]">{helperText}</p>
       )}
     </div>
   );

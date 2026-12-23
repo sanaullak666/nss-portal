@@ -64,8 +64,8 @@ export default function SignupsModal({
               <Users className="w-4 h-4" strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-[#0F172A] truncate">{title}</h2>
-              <p className="text-xs text-[#64748B] tabular-nums">
+              <h2 className="text-[20px] font-semibold text-[#0F172A] truncate">{title}</h2>
+              <p className="text-[13px] font-medium text-[#64748B] tabular-nums">
                 {signups.length} volunteer signup{signups.length === 1 ? '' : 's'}
               </p>
             </div>
@@ -84,7 +84,7 @@ export default function SignupsModal({
         <div className="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1">
           {selectedIds.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 bg-violet-50/80 p-2.5 rounded-xl border border-violet-200">
-              <span className="text-xs font-semibold text-violet-900">
+              <span className="text-[13px] font-medium text-violet-900">
                 {selectedIds.length} selected:
               </span>
               {onBulkApprove && (
@@ -139,20 +139,20 @@ export default function SignupsModal({
                           onChange={() => toggleOne(s.id)}
                         />
                         <div className="min-w-0">
-                          <div className="font-semibold text-slate-900 text-sm truncate">
+                          <div className="font-medium text-slate-900 text-[15px] truncate">
                             {s.name}
                           </div>
-                          <div className="text-xs text-slate-500 truncate">
-                            {s.code} &bull; {s.email}
+                          <div className="text-[13px] font-medium text-slate-500 truncate">
+                            <span className="font-mono">{s.code}</span> &bull; {s.email}
                           </div>
-                          <div className="text-xs text-[#64748B] mt-0.5">
-                            <span className="font-semibold text-violet-700">{s.unit}</span> &bull;{' '}
+                          <div className="text-[13px] font-medium text-[#64748B] mt-0.5">
+                            <span className="text-violet-700">{s.unit}</span> &bull;{' '}
                             {s.department}
                           </div>
                         </div>
                       </div>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize shrink-0 ${
+                        className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium capitalize shrink-0 ${
                           s.status === 'approved'
                             ? 'bg-emerald-100 text-emerald-800'
                             : s.status === 'rejected'
@@ -196,9 +196,9 @@ export default function SignupsModal({
 
           {/* Desktop Table (>=768px) */}
           <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E2E8F0]">
-            <table className="w-full text-left text-sm border-collapse">
+            <table className="w-full text-left text-[15px] border-collapse">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[13px] font-medium text-[#64748B]">
                   <th className="py-2.5 px-3">
                     <ModernCheckbox
                       ariaLabel="Select all signups"
@@ -230,18 +230,18 @@ export default function SignupsModal({
                         />
                       </td>
                       <td className="py-2.5 px-3">
-                        <div className="font-semibold text-slate-900">{s.name}</div>
-                        <div className="text-xs text-slate-500">
-                          {s.code} &bull; {s.email}
+                        <div className="font-medium text-slate-900">{s.name}</div>
+                        <div className="text-[13px] font-medium text-slate-500">
+                          <span className="font-mono">{s.code}</span> &bull; {s.email}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-xs">
-                        <span className="font-semibold text-violet-700">{s.unit}</span> &bull;{' '}
+                      <td className="py-2.5 px-3 text-[13px] font-medium">
+                        <span className="text-violet-700">{s.unit}</span> &bull;{' '}
                         {s.department}
                       </td>
                       <td className="py-2.5 px-3">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                          className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium capitalize ${
                             s.status === 'approved'
                               ? 'bg-emerald-100 text-emerald-800'
                               : s.status === 'rejected'

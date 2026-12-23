@@ -114,12 +114,12 @@ export default function VolunteerCertificatesPage() {
       <div className="rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white p-6 shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-white/80">
+            <div className="text-[13px] font-medium uppercase tracking-wider text-white/80">
               NSS Completion Progress
             </div>
             <div className="text-2xl sm:text-3xl font-bold tabular-nums text-white mt-1">
               {data.hasAttendanceData ? `${currentPct}% Attendance` : 'No Attendance Data Yet'}{' '}
-              <span className="text-sm sm:text-base font-mono text-white/85">
+              <span className="text-[15px] font-normal text-white/85">
                 ({data.attendedEvents || 0} / {data.totalEvents || 0} Events · Target {targetPct}%)
               </span>
             </div>
@@ -148,7 +148,7 @@ export default function VolunteerCertificatesPage() {
       {/* Claimable Event Certificates */}
       {data.eligibleEvents?.length > 0 && (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6 space-y-3">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#0F172A]">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A]">
             Ready to Generate (Verified Event Attendance)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -158,8 +158,8 @@ export default function VolunteerCertificatesPage() {
                 className="bg-[#F5F6F5] rounded-2xl border border-[#E3E7E4]/80 p-4 flex items-center justify-between gap-3 transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white"
               >
                 <div>
-                  <div className="font-semibold text-[#0F172A] text-sm">{ev.title}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums">
+                  <div className="font-medium text-[#0F172A] text-[15px]">{ev.title}</div>
+                  <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                     {String(ev.event_date).slice(0, 10)}
                   </div>
                 </div>
@@ -182,14 +182,14 @@ export default function VolunteerCertificatesPage() {
       {/* Issued Certificates */}
       {loading ? (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-[17px]">
             Issued Certificates
           </div>
           <TableSkeleton rows={3} columns={3} />
         </div>
       ) : data.certificates?.length === 0 ? (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base tabular-nums">
+          <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-[17px] tabular-nums">
             Issued Certificates (0)
           </div>
           <EmptyState
@@ -214,19 +214,19 @@ export default function VolunteerCertificatesPage() {
             <div className="p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium capitalize">
                     {cert.type}
                   </span>
-                  <span className="font-semibold text-[#0F172A] text-sm">
+                  <span className="font-medium text-[#0F172A] text-[15px]">
                     {cert.type === 'completion' ? 'NSS Completion Certificate' : cert.event_title}
                   </span>
                 </div>
-                <div className="text-xs text-[#64748B] mt-1 tabular-nums">
+                <div className="text-[13px] font-medium text-[#64748B] mt-1 tabular-nums">
                   Code:{' '}
                   <ScrambleText
                     text={cert.verification_code}
                     speed={25}
-                    className="font-semibold text-[#0F1F5C]"
+                    className="font-medium text-[#0F1F5C]"
                   />{' '}
                   &middot; Issued: {String(cert.issued_on).slice(0, 10)}
                 </div>
@@ -252,10 +252,10 @@ export default function VolunteerCertificatesPage() {
               header: 'Certificate',
               cell: (cert) => (
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium capitalize">
                     {cert.type}
                   </span>
-                  <span className="font-semibold text-[#0F172A]">
+                  <span className="font-medium text-[#0F172A]">
                     {cert.type === 'completion' ? 'NSS Completion Certificate' : cert.event_title}
                   </span>
                 </div>
@@ -268,7 +268,7 @@ export default function VolunteerCertificatesPage() {
                 <ScrambleText
                   text={cert.verification_code}
                   speed={25}
-                  className="text-xs font-semibold text-[#0F1F5C]"
+                  className="text-[13px] font-medium text-[#0F1F5C]"
                 />
               )
             },
@@ -277,7 +277,7 @@ export default function VolunteerCertificatesPage() {
               header: 'Issued On',
               hideOnMobile: true,
               cell: (cert) => (
-                <span className="text-xs text-[#64748B] tabular-nums">
+                <span className="text-[13px] font-medium text-[#64748B] tabular-nums">
                   {String(cert.issued_on).slice(0, 10)}
                 </span>
               )

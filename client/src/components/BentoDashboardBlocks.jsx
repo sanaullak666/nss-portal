@@ -22,7 +22,7 @@ export function BentoGreetingHeader({
             {badges.map((b, i) => (
               <span
                 key={i}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
                   b.tone === 'success'
                     ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
                     : b.tone === 'danger'
@@ -42,10 +42,10 @@ export function BentoGreetingHeader({
             ))}
           </div>
         )}
-        <h1 className="text-2xl sm:text-[30px] font-semibold tracking-[-0.03em] text-[#172033] leading-tight truncate">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.02em] text-[#172033] leading-[1.15]">
           {getTimeGreeting()}, {name}
         </h1>
-        {subtitle && <p className="text-xs sm:text-sm text-[#64748B]">{subtitle}</p>}
+        {subtitle && <p className="text-[15px] font-normal text-[#64748B] leading-relaxed">{subtitle}</p>}
       </div>
 
       {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
@@ -67,16 +67,16 @@ export function BentoHeroMetricCard({
     <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between gap-5">
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#646D67] tracking-[-0.01em]">{eyebrow}</span>
+          <span className="text-[13px] font-medium text-[#646D67]">{eyebrow}</span>
           {statusPill}
         </div>
 
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-3xl sm:text-[38px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[#172033]">
+            <div className="text-[28px] sm:text-[32px] font-bold leading-none tracking-[-0.03em] tabular-nums text-[#172033]">
               {value}
             </div>
-            {subtext && <div className="text-xs text-[#646D67] mt-1.5 tabular-nums">{subtext}</div>}
+            {subtext && <div className="text-[13px] font-medium text-[#646D67] mt-1.5 tabular-nums">{subtext}</div>}
           </div>
           {rightSlot && <div className="shrink-0">{rightSlot}</div>}
         </div>
@@ -134,7 +134,7 @@ export function BentoMiniStatCard({
       )}
       <div className="relative flex items-center justify-between gap-2">
         <span
-          className={`text-xs font-semibold tracking-[-0.01em] ${
+          className={`text-[13px] font-medium ${
             isCrimson ? 'text-red-100' : 'text-[#646D67]'
           }`}
         >
@@ -154,13 +154,13 @@ export function BentoMiniStatCard({
       </div>
 
       <div className="relative">
-        <div className="text-2xl sm:text-[28px] font-semibold tracking-[-0.035em] tabular-nums leading-tight">
+        <div className="text-[26px] sm:text-[28px] font-bold tracking-[-0.03em] tabular-nums leading-tight">
           {value}
         </div>
         {badgeText && (
           <div className="mt-1.5">
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-medium tabular-nums ${
                 isCrimson
                   ? 'bg-white/15 text-white'
                   : 'bg-[#F5F6F5] text-[#475569] border border-[#E3E7E4]/70'

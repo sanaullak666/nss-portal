@@ -137,7 +137,7 @@ function NssIslandInner({
                     : `${roleLabel} · Live`}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-white/70 shrink-0">
+            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-white/70 shrink-0">
               {unitNumber || "NSS PU"}
               <ChevronDown className="h-3.5 w-3.5" />
             </span>
@@ -150,7 +150,7 @@ function NssIslandInner({
               <ShieldCheck className="h-4 w-4 text-red-400 shrink-0" />
               <Badge
                 variant="secondary"
-                className="bg-white/15 text-white hover:bg-white/20 border-transparent text-[10px] font-mono"
+                className="bg-white/15 text-white hover:bg-white/20 border-transparent text-[12px]"
               >
                 {roleLabel}
                 {unitNumber ? ` · ${unitNumber}` : ""}

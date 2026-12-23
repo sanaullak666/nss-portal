@@ -19,7 +19,7 @@ function Section({ title, children }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-3">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] shrink-0">
+        <h3 className="text-[17px] font-semibold text-[#172033] shrink-0">
           {title}
         </h3>
         <div className="h-px flex-1 bg-[#E2E8F0]" />
@@ -46,14 +46,14 @@ function Field({ label, value, copyable = false, muted = false, children }) {
 
   return (
     <div className="min-w-0">
-      <div className="text-[12px] font-medium text-[#64748B] mb-0.5">{label}</div>
+      <div className="text-[13px] font-medium text-[#64748B] mb-0.5">{label}</div>
       {children ? (
         children
       ) : copyable && value ? (
         <button
           type="button"
           onClick={handleCopy}
-          className="group inline-flex items-center gap-1.5 text-left text-[14px] font-medium text-[#172033] hover:text-[#991B1B] break-all cursor-pointer transition-colors"
+          className="group inline-flex items-center gap-1.5 text-left text-[15px] font-normal text-[#172033] hover:text-[#991B1B] break-all cursor-pointer transition-colors"
           title={`Copy ${label}`}
         >
           <span>{value}</span>
@@ -65,7 +65,7 @@ function Field({ label, value, copyable = false, muted = false, children }) {
         </button>
       ) : (
         <div
-          className={`text-[14px] font-medium break-words ${
+          className={`text-[15px] font-normal break-words ${
             muted || !value ? 'text-[#94A3B8]' : 'text-[#172033]'
           }`}
         >
@@ -242,7 +242,7 @@ export default function ApplicantProfileDrawer({
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="applicant-drawer-title"
-                  className="text-base sm:text-lg font-bold text-[#172033] truncate"
+                  className="text-[20px] font-semibold text-[#172033] truncate"
                 >
                   {applicant?.applicant_name || 'Applicant Profile'}
                 </h2>
@@ -280,8 +280,8 @@ export default function ApplicantProfileDrawer({
                   </a>
                 )}
               </div>
-              <p className="text-xs text-[#64748B] mt-0.5 truncate">
-                {applicant?.registration_id} &middot; {applicant?.unit_number}
+              <p className="text-[13px] font-medium text-[#64748B] mt-0.5 truncate">
+                <span className="font-mono">{applicant?.registration_id}</span> &middot; {applicant?.unit_number}
               </p>
             </div>
           </div>
@@ -434,7 +434,7 @@ export default function ApplicantProfileDrawer({
 
               <Section title="Identity">
                 <Field label="Aadhaar (Masked)">
-                  <div className="inline-flex items-center gap-1.5 text-[14px] font-mono font-medium text-[#172033]">
+                  <div className="inline-flex items-center gap-1.5 text-[15px] font-normal text-[#172033]">
                     <Lock className="w-3.5 h-3.5 text-[#64748B]" />
                     <span>{applicant.aadhaar_masked || 'N/A'}</span>
                   </div>

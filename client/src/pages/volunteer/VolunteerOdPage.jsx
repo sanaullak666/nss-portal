@@ -128,10 +128,10 @@ export default function VolunteerOdPage() {
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
         <div className="px-6 py-4 border-b border-[#ECEEEB] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033]">
               Open OD Windows (Verified Attendance Eligible)
             </h2>
-            <p className="text-xs text-[#646D67] mt-0.5">
+            <p className="text-[13px] font-medium text-[#646D67] mt-0.5">
               Only currently open OD windows for events where your attendance is recorded as PRESENT appear below.
             </p>
           </div>
@@ -154,34 +154,34 @@ export default function VolunteerOdPage() {
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#15803D] border border-emerald-200 text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#15803D] border border-emerald-200 text-[13px] font-medium whitespace-nowrap">
                       PRESENT Eligible
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium">
                       {item.event_unit_number || 'ALL UNITS'}
                     </span>
                   </div>
-                  <h3 className="text-base font-semibold text-[#172033]">{item.event_title}</h3>
-                  <div className="flex flex-wrap gap-3 text-xs text-[#64748B] tabular-nums">
+                  <h3 className="text-[17px] font-semibold text-[#172033]">{item.event_title}</h3>
+                  <div className="flex flex-wrap gap-3 text-[13px] font-medium text-[#64748B] tabular-nums">
                     <span className="inline-flex items-center gap-1">
                       <CalendarDays className="w-3.5 h-3.5" /> Event Date: {item.event_date}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" /> {item.event_venue}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[#991B1B] font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[#991B1B]">
                       <Clock className="w-3.5 h-3.5" /> OD Deadline: {item.closing_display}
                     </span>
                   </div>
                   {item.instructions && (
-                    <p className="text-xs text-[#475569] mt-1">{item.instructions}</p>
+                    <p className="text-[15px] text-[#475569] mt-1">{item.instructions}</p>
                   )}
                 </div>
 
                 <div className="shrink-0">
                   {item.application ? (
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold capitalize border ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-medium capitalize border whitespace-nowrap ${
                         APP_STATUS_STYLES[item.application.status] || APP_STATUS_STYLES.pending
                       }`}
                     >
@@ -209,14 +209,14 @@ export default function VolunteerOdPage() {
       {loading ? (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
           <div className="px-6 py-4 border-b border-[#ECEEEB]">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">My OD Application History</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033]">My OD Application History</h2>
           </div>
           <TableSkeleton rows={3} columns={4} />
         </div>
       ) : myApplications.length === 0 ? (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
           <div className="px-6 py-4 border-b border-[#ECEEEB]">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033]">
               My OD Application History (0)
             </h2>
           </div>
@@ -246,13 +246,13 @@ export default function VolunteerOdPage() {
             <div className="p-4 space-y-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-sm text-[#172033]">{item.event_title}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums">
+                  <div className="font-medium text-[15px] text-[#172033]">{item.event_title}</div>
+                  <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                     {item.event_date} &middot; {item.event_venue} &middot; {item.window_status_label}
                   </div>
                 </div>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
+                  className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium capitalize border whitespace-nowrap ${
                     APP_STATUS_STYLES[item.application.status] || APP_STATUS_STYLES.pending
                   }`}
                 >
@@ -260,11 +260,11 @@ export default function VolunteerOdPage() {
                 </span>
               </div>
               {item.application.reason && (
-                <div className="text-xs text-[#475569]">
-                  <strong className="text-[#172033]">Your Note:</strong> {item.application.reason}
+                <div className="text-[13px] font-medium text-[#475569]">
+                  <strong className="font-semibold text-[#172033]">Your Note:</strong> {item.application.reason}
                 </div>
               )}
-              <div className="text-xs text-[#64748B] flex flex-wrap gap-2 tabular-nums">
+              <div className="text-[13px] font-medium text-[#64748B] flex flex-wrap gap-2 tabular-nums">
                 <span>
                   Applied:{' '}
                   {new Date(item.application.applied_at).toLocaleString('en-IN', {
@@ -278,7 +278,7 @@ export default function VolunteerOdPage() {
                 )}
               </div>
               {item.application.admin_remarks && (
-                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 text-xs text-[#172033]">
+                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 text-[13px] font-medium text-[#172033]">
                   <strong>Admin Remarks:</strong> {item.application.admin_remarks}
                 </div>
               )}
@@ -290,8 +290,8 @@ export default function VolunteerOdPage() {
               header: 'Event & Window',
               cell: (item) => (
                 <div>
-                  <div className="font-semibold text-[#172033]">{item.event_title}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums">
+                  <div className="font-medium text-[#172033]">{item.event_title}</div>
+                  <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                     {item.event_date} &middot; {item.event_venue} &middot; {item.window_status_label}
                   </div>
                 </div>
@@ -301,7 +301,7 @@ export default function VolunteerOdPage() {
               key: 'notes',
               header: 'Note / Remarks',
               cell: (item) => (
-                <div className="text-xs space-y-1 max-w-xs">
+                <div className="text-[13px] font-medium space-y-1 max-w-xs">
                   {item.application.reason ? (
                     <div className="text-[#475569]">{item.application.reason}</div>
                   ) : (
@@ -320,7 +320,7 @@ export default function VolunteerOdPage() {
               header: 'Timeline',
               hideOnMobile: true,
               cell: (item) => (
-                <div className="text-xs text-[#64748B] tabular-nums space-y-0.5">
+                <div className="text-[13px] font-medium text-[#64748B] tabular-nums space-y-0.5">
                   <div>
                     Applied:{' '}
                     {new Date(item.application.applied_at).toLocaleString('en-IN', {
@@ -341,7 +341,7 @@ export default function VolunteerOdPage() {
               align: 'right',
               cell: (item) => (
                 <span
-                  className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
+                  className={`inline-flex px-2.5 py-0.5 rounded-full text-[13px] font-medium capitalize border whitespace-nowrap ${
                     APP_STATUS_STYLES[item.application.status] || APP_STATUS_STYLES.pending
                   }`}
                 >
@@ -386,7 +386,7 @@ export default function VolunteerOdPage() {
       >
         {applyTarget && (
           <>
-            <div className="rounded-xl bg-[#F8FAFC]/90 border border-[#E2E8F0] p-3 text-xs space-y-1 text-[#475569] tabular-nums">
+            <div className="rounded-xl bg-[#F8FAFC]/90 border border-[#E2E8F0] p-3 text-[13px] font-medium space-y-1 text-[#475569] tabular-nums">
               <div>
                 <strong className="text-[#172033]">Event Date:</strong> {applyTarget.event_date} (
                 {applyTarget.event_start_time} &ndash; {applyTarget.event_end_time})

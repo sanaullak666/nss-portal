@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-semibold cursor-pointer ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]/60 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[14px] font-semibold cursor-pointer ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]/60 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60",
   {
     variants: {
       variant: {
@@ -25,11 +25,11 @@ const buttonVariants = cva(
         link: "bg-transparent text-[#991B1B] underline-offset-4 hover:underline",
       },
       size: {
-        sm: "min-h-[44px] sm:min-h-[36px] sm:h-9 px-3.5 text-xs",
-        md: "min-h-[44px] h-11 px-5 text-sm",
+        sm: "min-h-[44px] sm:min-h-[36px] sm:h-9 px-3.5 text-[14px]",
+        md: "min-h-[44px] h-11 px-5 text-[14px]",
         icon: "min-h-[44px] min-w-[44px] h-11 w-11 p-0",
-        default: "min-h-[44px] h-11 px-5 text-sm",
-        lg: "min-h-[48px] h-12 px-7 text-sm",
+        default: "min-h-[44px] h-11 px-5 text-[14px]",
+        lg: "min-h-[48px] h-12 px-7 text-[14px]",
       },
     },
     defaultVariants: {

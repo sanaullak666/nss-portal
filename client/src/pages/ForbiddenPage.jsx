@@ -28,8 +28,8 @@ export default function ForbiddenPage({ expectedRole = null }) {
         <div className="w-12 h-12 mx-auto rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mb-4">
           <ShieldAlert className="w-6 h-6" strokeWidth={1.5} />
         </div>
-        <h1 className="text-2xl font-bold text-[#0F172A]">403 &mdash; Access Denied</h1>
-        <p className="text-sm text-[#475569] mt-2 mb-6 leading-relaxed">
+        <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A]">403 &mdash; Access Denied</h1>
+        <p className="text-[15px] text-[#475569] mt-2 mb-6 leading-relaxed">
           {expectedRole && user
             ? `You are signed in as "${getRoleDisplayLabel(user.role)}". This section requires ${getRoleDisplayLabel(expectedRole)} access.`
             : 'You do not have permission to access this page with your current role.'}

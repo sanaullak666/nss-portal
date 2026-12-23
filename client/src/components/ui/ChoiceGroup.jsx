@@ -110,11 +110,11 @@ export default function ChoiceGroup({
                 {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
               </span>
               <span className="min-w-0">
-                <span className={`block text-xs sm:text-sm ${selected ? 'font-semibold text-[#991B1B]' : 'font-medium text-[#172033]'}`}>
+                <span className={`block text-[14px] ${selected ? 'font-semibold text-[#991B1B]' : 'font-medium text-[#172033]'}`}>
                   {opt.label}
                 </span>
                 {opt.description && (
-                  <span className="block text-[11px] text-[#64748B] mt-0.5 leading-snug">
+                  <span className="block text-[13px] font-medium text-[#64748B] mt-0.5 leading-snug">
                     {opt.description}
                   </span>
                 )}

@@ -208,7 +208,7 @@ export default function CertificatesManagePage() {
             <div className="w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
               <Award className="w-4 h-4" strokeWidth={1.6} />
             </div>
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033]">
               Bulk Issue Event Certificates
             </h2>
           </div>
@@ -254,12 +254,12 @@ export default function CertificatesManagePage() {
               <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-[#15803D] flex items-center justify-center shrink-0">
                 <Award className="w-4 h-4" strokeWidth={1.6} />
               </div>
-              <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] tabular-nums">
+              <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033] tabular-nums">
                 Completion Certificates ({data.completionEligibleCount} Eligible)
               </h2>
             </div>
           </div>
-          <p className="text-xs sm:text-sm text-[#475569]">
+          <p className="text-[15px] text-[#475569]">
             Volunteers achieving{' '}
             <strong className="font-semibold text-[#172033]">
               {data.requiredAttendancePct}% attendance
@@ -293,7 +293,7 @@ export default function CertificatesManagePage() {
                   value={reqPctInput}
                   onChange={(e) => setReqPctInput(e.target.value)}
                   icon={Settings}
-                  inputClassName="font-mono tabular-nums"
+                  inputClassName="tabular-nums"
                 />
               </div>
               <Button
@@ -311,7 +311,7 @@ export default function CertificatesManagePage() {
 
       {/* Issued Certificates Table & Mobile Cards */}
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base tabular-nums">
+        <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-[17px] tabular-nums">
           Issued Certificates ({data.certificates.length})
         </div>
 
@@ -330,19 +330,19 @@ export default function CertificatesManagePage() {
               <div key={c.id} className="p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#0F172A] text-sm">{c.volunteer_name}</div>
-                    <div className="text-xs font-mono text-[#0F1F5C] mt-0.5">{c.verification_code}</div>
-                    <div className="text-xs text-[#64748B] font-mono">
-                      {c.unit_number} &middot; {c.reg_code}
+                    <div className="font-medium text-[#0F172A] text-[15px]">{c.volunteer_name}</div>
+                    <div className="text-[13px] font-medium font-mono text-[#0F1F5C] mt-0.5">{c.verification_code}</div>
+                    <div className="text-[13px] font-medium text-[#64748B]">
+                      {c.unit_number} &middot; <span className="font-mono">{c.reg_code}</span>
                     </div>
                   </div>
-                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold capitalize">
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium capitalize">
                     {c.type}
                   </span>
                 </div>
-                {c.event_title && <div className="text-xs text-[#475569]">{c.event_title}</div>}
+                {c.event_title && <div className="text-[13px] font-medium text-[#475569]">{c.event_title}</div>}
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-xs text-[#64748B] tabular-nums">
+                  <span className="text-[13px] font-medium text-[#64748B] tabular-nums">
                     Issued: {String(c.issued_on).slice(0, 10)}
                   </span>
                   <div className="flex items-center gap-2">
@@ -391,7 +391,7 @@ export default function CertificatesManagePage() {
                   header: 'Code',
                   sortable: true,
                   cell: (c) => (
-                    <span className="font-mono text-xs font-semibold text-[#0F1F5C] tabular-nums">
+                    <span className="font-mono text-[13px] font-medium text-[#0F1F5C] tabular-nums">
                       {c.verification_code}
                     </span>
                   )
@@ -402,8 +402,8 @@ export default function CertificatesManagePage() {
                   sortable: true,
                   cell: (c) => (
                     <div>
-                      <div className="font-semibold text-[#0F172A]">{c.volunteer_name}</div>
-                      <div className="text-xs text-[#64748B] font-mono">{c.reg_code}</div>
+                      <div className="font-medium text-[#0F172A]">{c.volunteer_name}</div>
+                      <div className="text-[13px] font-medium text-[#64748B] font-mono">{c.reg_code}</div>
                     </div>
                   )
                 },
@@ -412,7 +412,7 @@ export default function CertificatesManagePage() {
                   header: 'Unit',
                   facet: true,
                   cell: (c) => (
-                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono text-xs font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium">
                       {c.unit_number}
                     </span>
                   )
@@ -422,8 +422,8 @@ export default function CertificatesManagePage() {
                   header: 'Type / Event',
                   facet: true,
                   cell: (c) => (
-                    <div className="text-xs text-[#475569]">
-                      <span className="capitalize font-semibold text-emerald-700">{c.type}</span>
+                    <div className="text-[13px] font-medium text-[#475569]">
+                      <span className="capitalize text-emerald-700">{c.type}</span>
                       {c.event_title ? ` — ${c.event_title}` : ''}
                     </div>
                   )
@@ -433,7 +433,7 @@ export default function CertificatesManagePage() {
                   header: 'Issued On',
                   sortable: true,
                   cell: (c) => (
-                    <span className="text-xs text-[#64748B] tabular-nums">
+                    <span className="text-[13px] font-medium text-[#64748B] tabular-nums">
                       {String(c.issued_on).slice(0, 10)}
                     </span>
                   )

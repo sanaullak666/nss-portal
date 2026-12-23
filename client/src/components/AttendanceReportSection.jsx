@@ -111,7 +111,7 @@ export function CircularGauge({ percentage, hasData = true, size = 68, strokeWid
           strokeLinecap="round"
         />
       </svg>
-      <span className={`absolute text-xs font-bold font-mono tabular-nums ${tone.text}`}>
+      <span className={`absolute text-[13px] font-semibold tabular-nums ${tone.text}`}>
         {hasData ? `${clamped}%` : '0%'}
       </span>
     </div>
@@ -455,13 +455,13 @@ export default function AttendanceReportSection({
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex items-center justify-between gap-2 col-span-2 md:col-span-1 xl:col-span-2">
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#646D67]">Overall Attendance %</div>
+            <div className="text-[13px] font-medium text-[#646D67]">Overall Attendance %</div>
             <div className={`text-2xl font-semibold tracking-[-0.03em] tabular-nums mt-1 ${overallTone.text}`}>
               {summary.hasAttendanceData
                 ? `${summary.overallAttendancePercentage}%`
                 : 'No attendance data'}
             </div>
-            <div className="text-xs text-[#646D67] mt-0.5 tabular-nums">
+            <div className="text-[13px] font-medium text-[#646D67] mt-0.5 tabular-nums">
               {summary.totalAttendedInstances} / {summary.totalAttendanceRecords} finalized marks
             </div>
           </div>
@@ -478,50 +478,50 @@ export default function AttendanceReportSection({
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_100%_100%,rgba(248,113,113,0.22),transparent_60%)]"
           />
           <div className="relative flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-red-100">Events Conducted</span>
+            <span className="text-[13px] font-medium text-red-100">Events Conducted</span>
             <CalendarDays className="w-4 h-4 text-white/85 shrink-0" />
           </div>
           <div className="relative text-2xl font-semibold tracking-[-0.03em] tabular-nums text-white mt-1.5">
             {summary.totalEventsConducted}
           </div>
-          <div className="relative text-xs text-red-100/90 mt-0.5 tabular-nums">
+          <div className="relative text-[13px] font-medium text-red-100/90 mt-0.5 tabular-nums">
             {summary.totalVolunteers} volunteer{summary.totalVolunteers === 1 ? '' : 's'}
           </div>
         </div>
 
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#646D67]">Finalized Records</span>
+            <span className="text-[13px] font-medium text-[#646D67]">Finalized Records</span>
             <Filter className="w-4 h-4 text-[#0F1F5C] shrink-0" />
           </div>
           <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#172033] mt-1.5">
             {summary.totalAttendanceRecords}
           </div>
-          <div className="text-xs text-[#D97706] mt-0.5 tabular-nums">
+          <div className="text-[13px] font-medium text-[#D97706] mt-0.5 tabular-nums">
             {summary.totalUnmarkedInstances} unmarked excluded
           </div>
         </div>
 
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#646D67]">Attended Instances</span>
+            <span className="text-[13px] font-medium text-[#646D67]">Attended Instances</span>
             <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
           </div>
           <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#15803D] mt-1.5">
             {summary.totalAttendedInstances}
           </div>
-          <div className="text-xs text-[#646D67] mt-0.5">Verified PRESENT</div>
+          <div className="text-[13px] font-medium text-[#646D67] mt-0.5">Verified PRESENT</div>
         </div>
 
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#646D67]">Missed Instances</span>
+            <span className="text-[13px] font-medium text-[#646D67]">Missed Instances</span>
             <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
           </div>
           <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#DC2626] mt-1.5">
             {summary.totalMissedInstances}
           </div>
-          <div className="text-xs text-[#646D67] mt-0.5">Finalized ABSENT</div>
+          <div className="text-[13px] font-medium text-[#646D67] mt-0.5">Finalized ABSENT</div>
         </div>
       </div>
 
@@ -529,15 +529,15 @@ export default function AttendanceReportSection({
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
+            <div className="inline-flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-wider text-[#991B1B]">
               <ClipboardCheck className="w-3.5 h-3.5" /> Filter Attendance Report
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#172033] mt-0.5">
+            <h2 className="text-[20px] font-semibold text-[#172033] mt-0.5">
               {isCoordinator
                 ? `${scopedUnit || 'Unit'} Event & Volunteer Attendance Report`
                 : 'University-Wide Attendance Percentage Report'}
             </h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-[13px] font-medium text-[#64748B] mt-0.5">
               Calculated from finalized event attendance counts: (Attended Events / Finalized
               Eligible Events) &times; 100. Unmarked/open events are excluded from absences.
             </p>
@@ -565,7 +565,7 @@ export default function AttendanceReportSection({
               placeholder="Search name or Reg ID..."
               value={filters.search}
               onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-              className="w-full h-[46px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-sm text-[#172033] placeholder-[#64748B]"
+              className="w-full h-[46px] rounded-xl border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15 focus:border-[#991B1B] pl-9 pr-3 text-[16px] sm:text-[15px] text-[#172033] placeholder-[#64748B]"
             />
           </div>
 
@@ -593,9 +593,9 @@ export default function AttendanceReportSection({
               ]}
             />
           ) : (
-            <div className="h-[46px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 flex items-center justify-between text-xs font-semibold text-[#0F1F5C]">
-              <span className="text-[#64748B] font-medium">Assigned Unit</span>
-              <span className="font-mono px-2 py-0.5 rounded-md bg-[#EEF2FF]">{scopedUnit}</span>
+            <div className="h-[46px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 flex items-center justify-between text-[13px] font-medium text-[#0F1F5C]">
+              <span className="text-[#64748B]">Assigned Unit</span>
+              <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF]">{scopedUnit}</span>
             </div>
           )}
 
@@ -691,11 +691,11 @@ export default function AttendanceReportSection({
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-semibold text-[#172033] flex items-center gap-2">
+              <h3 className="text-[17px] font-semibold text-[#172033] flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-[#0F1F5C]" />
                 {isCoordinator ? 'Unit Attendance Percentage' : 'Unit-Wise Attendance Comparison'}
               </h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="text-[13px] font-medium text-[#64748B] mt-0.5">
                 Percentage of finalized eligible event attendance by unit
               </p>
             </div>
@@ -765,10 +765,10 @@ export default function AttendanceReportSection({
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2">
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[#172033] flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-[#991B1B]" /> Attendance Trend Over Time
               </h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="text-[13px] font-medium text-[#64748B] mt-0.5">
                 Chronological attendance % across finalized events
               </p>
             </div>
@@ -787,7 +787,7 @@ export default function AttendanceReportSection({
                   <CartesianGrid vertical={false} stroke="#E5E7EB" />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 11, fill: '#64748B' }}
+                    tick={{ fontSize: 12, fill: '#64748B' }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -837,7 +837,7 @@ export default function AttendanceReportSection({
             <button
               type="button"
               onClick={() => setActiveReportTab('volunteers')}
-              className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-all ${
+              className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] rounded-full text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
                 activeReportTab === 'volunteers'
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'
@@ -849,7 +849,7 @@ export default function AttendanceReportSection({
             <button
               type="button"
               onClick={() => setActiveReportTab('events')}
-              className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-all ${
+              className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] rounded-full text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
                 activeReportTab === 'events'
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'
@@ -862,7 +862,7 @@ export default function AttendanceReportSection({
 
           <div className="flex flex-wrap items-center gap-2">
             {loading && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#64748B]">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" /> Updating...
               </span>
             )}
@@ -945,23 +945,23 @@ export default function AttendanceReportSection({
                       <div key={v.id} className="p-4 space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm text-[#172033]">{v.name}</div>
-                            <div className="text-xs font-mono text-[#64748B]">
-                              {v.reg_code}
+                            <div className="font-medium text-[15px] text-[#172033]">{v.name}</div>
+                            <div className="text-[13px] font-medium text-[#64748B]">
+                              <span className="font-mono">{v.reg_code}</span>
                               {v.univ_reg_no ? ` · ${v.univ_reg_no}` : ''}
                               {' · '}
                               {v.unit_number}
                             </div>
-                            <div className="text-xs text-[#64748B] truncate">{v.department}</div>
+                            <div className="text-[13px] font-medium text-[#64748B] truncate">{v.department}</div>
                           </div>
                           <span
-                            className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                            className={`shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${tone.bg} ${tone.text} ${tone.border}`}
                           >
                             {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 text-center bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-2.5 text-xs tabular-nums">
+                        <div className="grid grid-cols-3 gap-2 text-center bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-2.5 text-[13px] font-medium tabular-nums">
                           <div>
                             <span className="text-[#64748B] block">Total</span>
                             <strong className="text-[#172033]">{v.totalEvents}</strong>
@@ -1000,9 +1000,9 @@ export default function AttendanceReportSection({
 
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-sm border-collapse">
+                  <table className="w-full text-left text-[15px] border-collapse">
                     <thead>
-                      <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
+                      <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-[13px] font-medium text-[#646D67]">
                         <th className="py-3 px-4">
                           <button
                             type="button"
@@ -1066,25 +1066,25 @@ export default function AttendanceReportSection({
                         return (
                           <tr key={v.id} className="hover:bg-[#F8FAFC] transition-colors">
                             <td className="py-3.5 px-4">
-                              <div className="font-semibold text-[#172033]">{v.name}</div>
-                              <div className="text-xs font-mono text-[#64748B]">
-                                {v.reg_code}
+                              <div className="font-medium text-[#172033]">{v.name}</div>
+                              <div className="text-[13px] font-medium text-[#64748B]">
+                                <span className="font-mono">{v.reg_code}</span>
                                 {v.univ_reg_no ? ` · ${v.univ_reg_no}` : ''}
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-xs">
-                              <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-semibold">
+                            <td className="py-3.5 px-4 text-[13px] font-medium">
+                              <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">
                                 {v.unit_number}
                               </span>
                               <div className="text-[#64748B] mt-0.5">{v.department}</div>
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono font-semibold tabular-nums text-[#172033]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#172033]">
                               {v.totalEvents}
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono font-semibold tabular-nums text-[#15803D]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#15803D]">
                               {v.attendedEvents}
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono font-semibold tabular-nums text-[#DC2626]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#DC2626]">
                               {v.missedEvents}
                             </td>
                             <td className="py-3.5 px-4 min-w-[170px]">
@@ -1098,7 +1098,7 @@ export default function AttendanceReportSection({
                                   />
                                 </div>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                                  className={`px-2 py-0.5 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${tone.bg} ${tone.text} ${tone.border}`}
                                 >
                                   {v.hasAttendanceData
                                     ? `${v.attendancePercentage}%`
@@ -1149,20 +1149,20 @@ export default function AttendanceReportSection({
                       <div key={ev.id} className="p-4 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm text-[#172033]">{ev.title}</div>
-                            <div className="text-xs text-[#64748B] font-mono tabular-nums">
+                            <div className="font-medium text-[15px] text-[#172033]">{ev.title}</div>
+                            <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                               {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot;{' '}
                               {ev.academicYear}
                             </div>
                           </div>
                           <span
-                            className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                            className={`shrink-0 px-2.5 py-0.5 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${tone.bg} ${tone.text} ${tone.border}`}
                           >
                             {ev.hasAttendanceData ? `${ev.attendancePercentage}%` : 'Pending'}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-4 gap-1.5 text-center bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-2 text-xs tabular-nums">
+                        <div className="grid grid-cols-4 gap-1.5 text-center bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-2 text-[13px] font-medium tabular-nums">
                           <div>
                             <span className="text-[#64748B] block">Eligible</span>
                             <strong className="text-[#172033]">{ev.expectedVolunteers}</strong>
@@ -1187,9 +1187,9 @@ export default function AttendanceReportSection({
 
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-sm border-collapse">
+                  <table className="w-full text-left text-[15px] border-collapse">
                     <thead>
-                      <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-xs font-semibold text-[#646D67]">
+                      <tr className="bg-[#F5F6F5] border-b border-[#ECEEEB] text-[13px] font-medium text-[#646D67]">
                         <th className="py-3 px-4">
                           <button
                             type="button"
@@ -1261,28 +1261,28 @@ export default function AttendanceReportSection({
                         return (
                           <tr key={ev.id} className="hover:bg-[#F8FAFC] transition-colors">
                             <td className="py-3.5 px-4">
-                              <div className="font-semibold text-[#172033]">{ev.title}</div>
-                              <div className="text-xs text-[#64748B] font-mono tabular-nums">
+                              <div className="font-medium text-[#172033]">{ev.title}</div>
+                              <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                                 {ev.event_date} &middot;{' '}
                                 <span className="capitalize">{ev.status}</span>
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-xs">
-                              <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-semibold">
+                            <td className="py-3.5 px-4 text-[13px] font-medium">
+                              <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C]">
                                 {ev.unit_number || 'ALL UNITS'}
                               </span>
-                              <div className="text-[#64748B] font-mono mt-0.5">{ev.academicYear}</div>
+                              <div className="text-[#64748B] mt-0.5">{ev.academicYear}</div>
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono tabular-nums text-[#172033]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#172033]">
                               {ev.expectedVolunteers}
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono font-semibold tabular-nums text-[#15803D]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#15803D]">
                               {ev.presentCount}
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono font-semibold tabular-nums text-[#DC2626]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#DC2626]">
                               {ev.absentCount}
                             </td>
-                            <td className="py-3.5 px-4 text-center font-mono font-semibold tabular-nums text-[#D97706]">
+                            <td className="py-3.5 px-4 text-center tabular-nums text-[#D97706]">
                               {ev.notMarkedCount}
                             </td>
                             <td className="py-3.5 px-4 min-w-[180px]">
@@ -1296,7 +1296,7 @@ export default function AttendanceReportSection({
                                   />
                                 </div>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                                  className={`px-2 py-0.5 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${tone.bg} ${tone.text} ${tone.border}`}
                                 >
                                   {ev.hasAttendanceData
                                     ? `${ev.attendancePercentage}%`
@@ -1332,25 +1332,25 @@ export default function AttendanceReportSection({
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
-                <div className="text-xs font-semibold text-[#64748B]">Finalized Events</div>
+                <div className="text-[13px] font-medium text-[#64748B]">Finalized Events</div>
                 <div className="text-xl font-bold tabular-nums text-[#172033]">
                   {detailModal.volunteerRow?.totalEvents ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-                <div className="text-xs font-semibold text-[#15803D]">Attended</div>
+                <div className="text-[13px] font-medium text-[#15803D]">Attended</div>
                 <div className="text-xl font-bold tabular-nums text-[#15803D]">
                   {detailModal.volunteerRow?.attendedEvents ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-red-50 border border-red-200 p-3">
-                <div className="text-xs font-semibold text-[#DC2626]">Missed</div>
+                <div className="text-[13px] font-medium text-[#DC2626]">Missed</div>
                 <div className="text-xl font-bold tabular-nums text-[#DC2626]">
                   {detailModal.volunteerRow?.missedEvents ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] p-3">
-                <div className="text-xs font-semibold text-[#0F1F5C]">Attendance %</div>
+                <div className="text-[13px] font-medium text-[#0F1F5C]">Attendance %</div>
                 <div className="text-xl font-bold tabular-nums text-[#0F1F5C]">
                   {detailModal.volunteerRow?.hasAttendanceData
                     ? `${detailModal.volunteerRow.attendancePercentage}%`
@@ -1376,18 +1376,18 @@ export default function AttendanceReportSection({
                   return (
                     <div
                       key={item.event_id}
-                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#172033] text-sm">{item.title}</div>
-                        <div className="text-[#64748B] font-mono tabular-nums mt-0.5">
+                        <div className="font-medium text-[#172033] text-[15px]">{item.title}</div>
+                        <div className="text-[13px] font-medium text-[#64748B] tabular-nums mt-0.5">
                           {item.event_date} &middot; {item.unit_number || 'ALL UNITS'} &middot;{' '}
                           {item.academicYear}
                           {item.method ? ` · ${item.method.toUpperCase()}` : ''}
                         </div>
                       </div>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}
+                        className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${badge.cls}`}
                       >
                         {badge.label}
                       </span>

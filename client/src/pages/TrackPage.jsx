@@ -144,19 +144,19 @@ export default function TrackPage() {
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
               <div>
-                <div className="text-xs font-semibold text-[#64748B]">Application Found</div>
-                <div className="text-lg font-mono font-semibold tabular-nums text-[#0F1F5C]">
+                <div className="text-[13px] font-medium text-[#64748B]">Application Found</div>
+                <div className="text-[20px] font-mono font-semibold tabular-nums text-[#0F1F5C]">
                   <ScrambleText text={summary.registration_id} speed={25} />
                 </div>
-                <div className="text-xs text-[#475569] mt-0.5">
-                  Assigned Unit: <span className="font-mono font-semibold text-[#0F1F5C]">{summary.unit_number}</span>
+                <div className="text-[13px] font-medium text-[#475569] mt-0.5">
+                  Assigned Unit: <span className="text-[#0F1F5C]">{summary.unit_number}</span>
                 </div>
               </div>
               {renderStatusBadge(summary.status)}
             </div>
 
             <form onSubmit={handleVerifySecondFactor} className="space-y-4">
-              <div className="flex items-start gap-2.5 text-sm text-[#475569] bg-white border border-[#E2E8F0] rounded-xl p-4">
+              <div className="flex items-start gap-2.5 text-[15px] text-[#475569] bg-white border border-[#E2E8F0] rounded-xl p-4">
                 <ShieldCheck className="w-4 h-4 text-[#0F1F5C] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div>
                   For your privacy, personal details and PDF receipt download are protected. Verify
@@ -219,10 +219,10 @@ export default function TrackPage() {
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
               <div>
-                <h2 className="text-xl font-bold text-[#0F172A]">
+                <h2 className="text-[20px] font-semibold text-[#0F172A]">
                   {registration.applicant_name}
                 </h2>
-                <div className="text-sm text-[#475569]">
+                <div className="text-[15px] text-[#475569]">
                   Registration ID:{' '}
                   <strong className="font-mono font-semibold text-[#C81E2B]">
                     {registration.registration_id}
@@ -232,34 +232,34 @@ export default function TrackPage() {
               {renderStatusBadge(registration.status)}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-white rounded-xl border border-[#E2E8F0] p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px] bg-white rounded-xl border border-[#E2E8F0] p-5">
               <div>
                 <span className="text-[#64748B]">NSS Unit:</span>{' '}
-                <strong className="font-mono font-semibold text-[#0F1F5C]">{registration.unit_number}</strong>
+                <span className="text-[#0F1F5C]">{registration.unit_number}</span>
               </div>
               <div>
                 <span className="text-[#64748B]">Univ Reg No:</span>{' '}
-                <span className="font-mono text-xs font-medium text-[#0F172A]">{registration.univ_reg_no}</span>
+                <span className="text-[#0F172A] tabular-nums">{registration.univ_reg_no}</span>
               </div>
               <div>
                 <span className="text-[#64748B]">Course:</span>{' '}
-                <span className="font-medium text-[#0F172A]">{registration.course}</span>
+                <span className="text-[#0F172A]">{registration.course}</span>
               </div>
               <div>
                 <span className="text-[#64748B]">Department:</span>{' '}
-                <span className="font-medium text-[#0F172A]">{registration.department}</span>
+                <span className="text-[#0F172A]">{registration.department}</span>
               </div>
               <div>
                 <span className="text-[#64748B]">Year of Study:</span>{' '}
-                <span className="font-medium text-[#0F172A]">{registration.year_of_study}</span>
+                <span className="text-[#0F172A]">{registration.year_of_study}</span>
               </div>
               <div>
                 <span className="text-[#64748B]">Aadhaar (Masked):</span>{' '}
-                <span className="font-mono text-xs font-medium text-[#0F172A]">{registration.aadhaar_masked}</span>
+                <span className="tabular-nums text-[#0F172A]">{registration.aadhaar_masked}</span>
               </div>
               <div>
                 <span className="text-[#64748B]">Submitted On:</span>{' '}
-                <span className="font-medium tabular-nums text-[#0F172A]">
+                <span className="tabular-nums text-[#0F172A]">
                   {new Date(registration.created_at).toLocaleDateString('en-IN')}
                 </span>
               </div>

@@ -39,11 +39,11 @@ export default function StatCard({
         />
       )}
       <div className="relative min-w-0">
-        <div className={`text-xs font-semibold tracking-[-0.01em] ${isCrimsonHero ? 'text-red-100' : 'text-[#646D67]'}`}>
+        <div className={`text-[13px] font-medium tracking-[-0.01em] ${isCrimsonHero ? 'text-red-100' : 'text-[#646D67]'}`}>
           {label}
         </div>
         <div
-          className={`text-3xl sm:text-[34px] font-semibold leading-none tracking-[-0.04em] tabular-nums mt-3 ${
+          className={`text-[28px] sm:text-[32px] font-bold leading-none tracking-[-0.03em] tabular-nums mt-3 ${
             isCrimsonHero ? 'text-white' : VALUE_TONES[tone] || VALUE_TONES.navy
           }`}
         >
@@ -52,7 +52,7 @@ export default function StatCard({
         {subtext && (
           <div className="mt-2.5">
             <span
-              className={`inline-block max-w-full px-2.5 py-1 rounded-full text-xs font-medium leading-snug tabular-nums ${
+              className={`inline-block max-w-full px-2.5 py-1 rounded-full text-[13px] font-medium leading-snug tabular-nums ${
                 isCrimsonHero
                   ? 'bg-white/15 text-white'
                   : 'bg-[#F5F6F5] text-[#475569] border border-[#E3E7E4]/70'

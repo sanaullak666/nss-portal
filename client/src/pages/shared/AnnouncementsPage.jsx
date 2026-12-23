@@ -126,7 +126,7 @@ export default function AnnouncementsPage() {
       <AlertBanner type="success">{notice}</AlertBanner>
 
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] p-6">
-        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
             <Megaphone className="w-4 h-4" strokeWidth={1.6} />
           </span>
@@ -190,7 +190,7 @@ export default function AnnouncementsPage() {
           </div>
 
           {sendEmail && recipientInfo.exceedsDailyWarning && (
-            <div className="rounded-lg bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex items-start gap-2">
+            <div className="rounded-lg bg-amber-50 border border-amber-200 p-3.5 text-[13px] font-medium text-amber-900 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" strokeWidth={1.5} />
               <div>
                 <strong className="font-semibold">Gmail Daily Limit Warning:</strong> Sending to{' '}
@@ -206,7 +206,7 @@ export default function AnnouncementsPage() {
 
       {/* Sent History */}
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-base tabular-nums">
+        <div className="px-6 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#0F172A] text-[17px] tabular-nums">
           Announcement History ({announcements.length})
         </div>
         <div className="divide-y divide-[#ECEEEB]">
@@ -220,19 +220,19 @@ export default function AnnouncementsPage() {
             announcements.map((a) => (
               <div key={a.id} className="p-5 sm:px-6 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-semibold text-[#0F172A]">{a.title}</div>
-                  <div className="flex items-center gap-2 text-xs tabular-nums">
-                    <span className="px-3 py-0.5 rounded-full bg-[#F1F5F9] text-[#172033] font-mono font-semibold">
+                  <div className="font-medium text-[#0F172A] text-[15px]">{a.title}</div>
+                  <div className="flex items-center gap-2 text-[13px] font-medium tabular-nums">
+                    <span className="px-3 py-0.5 rounded-full bg-[#F1F5F9] text-[#172033]">
                       {a.unit_number || 'All Units'}
                     </span>
-                    <span className="text-emerald-700 font-semibold">Sent: {a.sent_count}</span>
+                    <span className="text-emerald-700">Sent: {a.sent_count}</span>
                     {a.failed_count > 0 && (
-                      <span className="text-[#C81E2B] font-semibold">Failed: {a.failed_count}</span>
+                      <span className="text-[#C81E2B]">Failed: {a.failed_count}</span>
                     )}
                   </div>
                 </div>
-                <p className="text-sm text-[#475569] whitespace-pre-line">{a.body}</p>
-                <div className="text-xs text-[#64748B] tabular-nums">
+                <p className="text-[15px] text-[#475569] whitespace-pre-line">{a.body}</p>
+                <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                   By {a.author_name || 'Coordinator'} &middot;{' '}
                   {new Date(a.created_at).toLocaleString('en-IN')}
                 </div>

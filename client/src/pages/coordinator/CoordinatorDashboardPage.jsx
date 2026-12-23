@@ -134,7 +134,7 @@ export default function CoordinatorDashboardPage() {
               subtext={`${attSummary.totalAttendedInstances || 0} / ${attSummary.totalAttendanceRecords || 0} finalized events`}
               statusPill={
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                  className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
                     attSummary.hasAttendanceData && attSummary.overallAttendancePercentage >= 75
                       ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
                       : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
@@ -148,14 +148,14 @@ export default function CoordinatorDashboardPage() {
               footer={
                 <div className="grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-xs font-semibold uppercase text-[#64748B]">Present</div>
-                    <div className="text-sm font-bold tabular-nums text-[#15803D]">
+                    <div className="text-[13px] font-medium uppercase text-[#64748B]">Present</div>
+                    <div className="text-[15px] font-semibold tabular-nums text-[#15803D]">
                       {attSummary.totalAttendedInstances || 0}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-xs font-semibold uppercase text-[#64748B]">Missed</div>
-                    <div className="text-sm font-bold tabular-nums text-[#DC2626]">
+                    <div className="text-[13px] font-medium uppercase text-[#64748B]">Missed</div>
+                    <div className="text-[15px] font-semibold tabular-nums text-[#DC2626]">
                       {attSummary.totalMissedInstances || 0}
                     </div>
                   </div>
@@ -196,10 +196,10 @@ export default function CoordinatorDashboardPage() {
         <div className="xl:col-span-4 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">
+              <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[#172033]">
                 {chartTab === 'overview' ? 'Unit Activity' : 'Events by Month'}
               </h2>
-              <p className="text-xs text-[#646D67]">Scoped to {user?.unit_number}</p>
+              <p className="text-[13px] font-medium text-[#646D67]">Scoped to {user?.unit_number}</p>
             </div>
             <div className="inline-flex p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
@@ -210,8 +210,8 @@ export default function CoordinatorDashboardPage() {
                   key={t.key}
                   type="button"
                   onClick={() => setChartTab(t.key)}
-                  className={`px-3 min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                    chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
+                  className={`px-3 min-h-[36px] rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
+                    chartTab === t.key ? 'bg-[#172033] text-white font-semibold' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
                   {t.label}
@@ -225,8 +225,8 @@ export default function CoordinatorDashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={unitMetrics}>
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="unit_number" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                  <XAxis dataKey="unit_number" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip
                     contentStyle={{
                       borderRadius: '12px',
@@ -234,7 +234,7 @@ export default function CoordinatorDashboardPage() {
                       fontSize: '12px'
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="volunteers" name="Volunteers" fill="#172033" radius={[6, 6, 0, 0]} />
                   <Bar dataKey="conductedEvents" name="Events" fill="#991B1B" radius={[6, 6, 0, 0]} />
                 </BarChart>
@@ -250,8 +250,8 @@ export default function CoordinatorDashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={eventsPerMonth}>
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip
                     contentStyle={{
                       borderRadius: '12px',
@@ -297,14 +297,14 @@ export default function CoordinatorDashboardPage() {
         <div className="xl:col-span-5 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Selection Status Breakdown</h2>
-              <p className="text-xs text-[#646D67]">
+              <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[#172033]">Selection Status Breakdown</h2>
+              <p className="text-[13px] font-medium text-[#646D67]">
                 {totalSelection.toLocaleString('en-IN')} applications in {user?.unit_number}
               </p>
             </div>
             <Link
               to="/coordinator/applicants"
-              className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
+              className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-[14px] font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               Review
             </Link>
@@ -317,9 +317,9 @@ export default function CoordinatorDashboardPage() {
               const barClass = SELECTION_TONES[entry.name] || 'bg-[#64748B]';
               return (
                 <div key={entry.name} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#172033]">{entry.name}</span>
-                    <span className="font-mono tabular-nums text-[#475569]">
+                  <div className="flex items-center justify-between text-[15px]">
+                    <span className="font-normal text-[#172033]">{entry.name}</span>
+                    <span className="text-[13px] font-medium tabular-nums text-[#475569]">
                       {count.toLocaleString('en-IN')} ({pct}%)
                     </span>
                   </div>
@@ -334,7 +334,7 @@ export default function CoordinatorDashboardPage() {
 
         <div className="xl:col-span-7 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
           <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Top Volunteers by Attendance %</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[#172033]">Top Volunteers by Attendance %</h2>
             <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -342,7 +342,7 @@ export default function CoordinatorDashboardPage() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search volunteer..."
-                className="w-full h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-xs text-[#172033]"
+                className="w-full h-10 sm:h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-[16px] sm:text-[15px] font-normal text-[#172033]"
               />
             </div>
           </div>
@@ -364,12 +364,12 @@ export default function CoordinatorDashboardPage() {
                     className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F6F5]/75 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-[#172033] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                      <span className="w-7 h-7 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-[#172033] text-[13px] font-medium flex items-center justify-center shrink-0 tabular-nums">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#172033] truncate">{v.name}</div>
-                        <div className="text-xs text-[#646D67] truncate">
+                        <div className="text-[15px] font-normal text-[#172033] truncate">{v.name}</div>
+                        <div className="text-[13px] font-medium text-[#646D67] truncate">
                           <span className="font-mono">{v.reg_code}</span>
                           {v.department ? ` · ${v.department}` : ''}
                         </div>
@@ -377,11 +377,11 @@ export default function CoordinatorDashboardPage() {
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="hidden sm:inline text-xs font-mono tabular-nums text-[#64748B]">
+                      <span className="hidden sm:inline text-[13px] font-medium tabular-nums text-[#64748B]">
                         {v.attendedEvents} / {v.totalEvents}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                        className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
                       >
                         {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
                       </span>

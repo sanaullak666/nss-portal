@@ -39,10 +39,10 @@ export default function ModernTextarea({
             hint ? 'right-3.5 sm:right-32' : 'right-3.5'
           } ${
             isFloating
-              ? `top-2 text-[11px] font-semibold leading-tight ${
+              ? `top-2 text-[12px] font-medium leading-tight ${
                   hasError ? 'text-[#DC2626]' : focused ? 'text-[#991B1B]' : 'text-[#64748B]'
                 }`
-              : 'top-3.5 text-sm font-medium text-[#64748B]'
+              : 'top-3.5 text-[14px] font-semibold text-[#64748B]'
           }`}
         >
           {label}
@@ -50,7 +50,7 @@ export default function ModernTextarea({
         </label>
 
         {hint && (
-          <span className="hidden sm:inline pointer-events-none absolute right-3.5 top-2 max-w-[116px] truncate text-[10px] font-medium text-[#64748B]">
+          <span className="hidden sm:inline pointer-events-none absolute right-3.5 top-2 max-w-[116px] truncate text-[12px] font-medium text-[#64748B]">
             {hint}
           </span>
         )}
@@ -67,14 +67,14 @@ export default function ModernTextarea({
           required={required}
           disabled={disabled}
           readOnly={readOnly}
-          className={`w-full bg-transparent px-3.5 pt-6 pb-2.5 text-sm font-medium text-[#172033] placeholder-[#94A3B8] focus:outline-none rounded-xl resize-y ${
+          className={`w-full bg-transparent px-3.5 pt-6 pb-2.5 text-[16px] sm:text-[15px] font-normal text-[#172033] placeholder-[#94A3B8] focus:outline-none rounded-xl resize-y ${
             disabled || readOnly ? 'cursor-not-allowed text-[#475569]' : ''
           }`}
         />
       </div>
 
       {((typeof error === 'string' && error) || helperText) && (
-        <p className={`mt-1.5 px-1 text-xs font-medium ${typeof error === 'string' && error ? 'text-[#DC2626]' : 'text-[#64748B]'}`}>
+        <p className={`mt-1.5 px-1 text-[13px] font-medium ${typeof error === 'string' && error ? 'text-[#DC2626]' : 'text-[#64748B]'}`}>
           {(typeof error === 'string' && error) || helperText}
         </p>
       )}

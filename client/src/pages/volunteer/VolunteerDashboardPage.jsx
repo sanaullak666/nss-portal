@@ -295,8 +295,8 @@ export default function VolunteerDashboardPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={attReport.attendanceTrend}>
                     <CartesianGrid vertical={false} stroke="#F1F5F9" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={36} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} width={36} />
                     <Tooltip
                       formatter={(val, _name, item) => [
                         val === 100 ? 'Present (100%)' : 'Absent (0%)',
@@ -309,7 +309,7 @@ export default function VolunteerDashboardPage() {
                         fontSize: '12px'
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Line
                       type="monotone"
                       dataKey="attendancePercentage"
@@ -331,9 +331,9 @@ export default function VolunteerDashboardPage() {
             />
           ) : (
             <div className="overflow-x-auto max-h-56 overflow-y-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-[15px] border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
+                  <tr className="border-b border-[#E2E8F0] text-[13px] font-medium text-[#64748B]">
                     <th className="py-2 pr-2">Year</th>
                     <th className="py-2 px-2 text-center">Att</th>
                     <th className="py-2 px-2 text-center">Miss</th>
@@ -345,11 +345,11 @@ export default function VolunteerDashboardPage() {
                     const rowTone = getAttendanceTone(row.attendancePercentage, row.hasAttendanceData);
                     return (
                       <tr key={row.academicYear}>
-                        <td className="py-2.5 pr-2 font-mono font-semibold text-[#172033]">{row.academicYear}</td>
-                        <td className="py-2.5 px-2 text-center font-mono text-[#15803D]">{row.attended}</td>
-                        <td className="py-2.5 px-2 text-center font-mono text-[#DC2626]">{row.missed}</td>
+                        <td className="py-2.5 pr-2 font-medium text-[#172033]">{row.academicYear}</td>
+                        <td className="py-2.5 px-2 text-center tabular-nums text-[#15803D]">{row.attended}</td>
+                        <td className="py-2.5 px-2 text-center tabular-nums text-[#DC2626]">{row.missed}</td>
                         <td className="py-2.5 pl-2 text-right">
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono border ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[13px] font-medium tabular-nums border whitespace-nowrap ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}>
                             {row.hasAttendanceData ? `${row.attendancePercentage}%` : '—'}
                           </span>
                         </td>
@@ -545,7 +545,7 @@ export default function VolunteerDashboardPage() {
         </div>
 
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#172033] text-sm flex items-center gap-2">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] font-semibold tracking-[-0.02em] text-[#172033] text-[17px] flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} /> Announcements
           </div>
           <div className="divide-y divide-[#ECEEEB]">
@@ -559,13 +559,13 @@ export default function VolunteerDashboardPage() {
               data.announcements.map((a) => (
                 <div key={a.id} className="px-5 py-3.5 space-y-1 hover:bg-[#F5F6F5]/60 transition-colors">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold text-[#172033] text-sm">{a.title}</div>
-                    <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
+                    <div className="font-medium text-[#172033] text-[15px]">{a.title}</div>
+                    <span className="text-[13px] font-medium px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
                       {a.unit_number || 'All Units'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#475569] whitespace-pre-line">{a.body}</p>
-                  <div className="text-xs text-[#646D67] tabular-nums">
+                  <p className="text-[15px] text-[#475569] whitespace-pre-line">{a.body}</p>
+                  <div className="text-[13px] font-medium text-[#646D67] tabular-nums">
                     {new Date(a.created_at).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -578,13 +578,13 @@ export default function VolunteerDashboardPage() {
       {/* Bottom Bento Row: Upcoming Events + Searchable Attendance History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-5 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#ECEEEB] flex items-center justify-between">
-            <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-sm flex items-center gap-2">
+          <div className="px-5 py-4 border-b border-[#ECEEEB] flex items-center justify-between gap-2">
+            <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-[20px] flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-[#646D67]" strokeWidth={1.75} /> Upcoming Events
             </h2>
             <Link
               to="/volunteer/events"
-              className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
+              className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-[14px] font-semibold whitespace-nowrap shrink-0 text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               View All
             </Link>
@@ -600,15 +600,15 @@ export default function VolunteerDashboardPage() {
               data.upcomingEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  className="px-5 py-3.5 flex items-center justify-between gap-2 text-sm hover:bg-[#F5F6F5]/75 transition-colors"
+                  className="px-5 py-3.5 flex items-center justify-between gap-2 text-[15px] hover:bg-[#F5F6F5]/75 transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#172033] truncate">{ev.title}</div>
-                    <div className="text-xs text-[#646D67] tabular-nums">
+                    <div className="font-medium text-[#172033] truncate">{ev.title}</div>
+                    <div className="text-[13px] font-medium text-[#646D67] tabular-nums">
                       {String(ev.event_date).slice(0, 10)} &middot; {ev.venue}
                     </div>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-[13px] font-medium capitalize shrink-0">
                     {ev.signup_status || ev.status}
                   </span>
                 </div>
@@ -620,10 +620,10 @@ export default function VolunteerDashboardPage() {
         <div className="lg:col-span-7 bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
           <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-sm">
+              <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-[20px]">
                 Event-Wise Attendance History ({(attReport.eventHistory || []).length})
               </h2>
-              <p className="text-xs text-[#646D67]">
+              <p className="text-[13px] font-medium text-[#646D67]">
                 Present / Absent counts are based on finalized events
               </p>
             </div>
@@ -634,12 +634,12 @@ export default function VolunteerDashboardPage() {
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
                 placeholder="Search event..."
-                className="w-full h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-xs text-[#172033]"
+                className="w-full h-9 pl-8 pr-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#991B1B] text-[16px] sm:text-[15px] text-[#172033]"
               />
             </div>
           </div>
 
-          <div className="divide-y divide-[#ECEEEB] text-sm max-h-96 overflow-y-auto">
+          <div className="divide-y divide-[#ECEEEB] text-[15px] max-h-96 overflow-y-auto">
             {filteredHistory.length === 0 ? (
               <EmptyState
                 icon={QrCode}
@@ -660,13 +660,13 @@ export default function VolunteerDashboardPage() {
                     className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F5F6F5]/75 transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#172033] text-xs sm:text-sm truncate">{ev.title}</div>
-                      <div className="text-xs text-[#646D67] font-mono tabular-nums mt-0.5">
+                      <div className="font-medium text-[#172033] text-[15px] truncate">{ev.title}</div>
+                      <div className="text-[13px] font-medium text-[#646D67] tabular-nums mt-0.5">
                         {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot; {ev.academicYear}
                         {ev.method ? ` · ${ev.method.toUpperCase()}` : ''}
                       </div>
                     </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${badge.cls}`}>
                       {badge.label}
                     </span>
                   </div>

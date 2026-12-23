@@ -87,11 +87,11 @@ export default function GlassBottomSheet({
             <div className="shrink-0 flex items-start justify-between gap-3 px-4 py-2.5 border-b border-[#E2E8F0]/80">
               <div className="min-w-0 flex-1">
                 {title && (
-                  <h2 id={titleId} className="text-base font-bold text-[#172033] leading-snug truncate">
+                  <h2 id={titleId} className="text-[20px] font-semibold text-[#172033] leading-snug truncate">
                     {title}
                   </h2>
                 )}
-                {subtitle && <p className="text-xs text-[#64748B] mt-0.5">{subtitle}</p>}
+                {subtitle && <p className="text-[13px] font-medium text-[#64748B] mt-0.5">{subtitle}</p>}
               </div>
               <button
                 type="button"

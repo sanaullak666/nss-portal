@@ -61,10 +61,10 @@ export default function ChangePasswordPage() {
       <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] overflow-hidden">
         <div className="bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] px-6 py-5 text-white flex items-center justify-between gap-3">
           <div>
-            <span className="inline-block font-mono text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
+            <span className="inline-block text-[13px] font-medium uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
               Account Security
             </span>
-            <h1 className="text-lg font-bold text-white">
+            <h1 className="text-[28px] sm:text-[32px] font-bold text-white">
               {user?.mustChangePassword ? 'Password Change Required' : 'Change Password'}
             </h1>
           </div>
@@ -74,7 +74,7 @@ export default function ChangePasswordPage() {
         </div>
 
         <div className="p-6 sm:p-8 space-y-4">
-          <p className="text-xs sm:text-sm text-[#475569]">
+          <p className="text-[15px] text-[#475569]">
             {user?.mustChangePassword
               ? 'Please set a personal password before accessing your Pondicherry University NSS dashboard.'
               : 'Update your account password using your existing credentials.'}
@@ -125,7 +125,7 @@ export default function ChangePasswordPage() {
             </Button>
           </form>
 
-          <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[13px] font-medium">
             {!user?.mustChangePassword ? (
               <Button
                 type="button"

@@ -74,10 +74,10 @@ export function PushEnableBanner() {
             <BellRing className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-bold text-[#0F1F5C]">
+            <div className="text-[14px] font-semibold text-[#0F1F5C]">
               Install NSS PU on Home Screen for Push Alerts
             </div>
-            <div className="text-[11px] sm:text-xs text-[#475569] leading-snug mt-0.5">
+            <div className="text-[13px] font-medium text-[#475569] leading-snug mt-0.5">
               On iPhone/iPad (iOS 16.4+), push notifications work only when opened from the installed Home-Screen icon.
             </div>
           </div>
@@ -86,7 +86,7 @@ export function PushEnableBanner() {
           <button
             type="button"
             onClick={() => setIosGuideOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-xl text-xs font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-xl text-[14px] font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] cursor-pointer transition-colors"
           >
             <BellRing className="w-3.5 h-3.5 shrink-0" />
             How to Enable
@@ -113,10 +113,10 @@ export function PushEnableBanner() {
             <BellOff className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-bold text-amber-950">
+            <div className="text-[14px] font-semibold text-amber-950">
               Push Notifications Are Blocked
             </div>
-            <div className="text-[11px] sm:text-xs text-amber-900/90 leading-snug mt-0.5">
+            <div className="text-[13px] font-medium text-amber-900/90 leading-snug mt-0.5">
               {isIos
                 ? 'You are missing live attendance & OD alerts. Re-enable in iOS Settings > Notifications > NSS PU.'
                 : 'You are missing live attendance, OD & event alerts. Allow Notifications in your browser/app settings and reload.'}
@@ -153,10 +153,10 @@ export function PushEnableBanner() {
           <BellRing className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-bold text-[#0F1F5C]">
+          <div className="text-[14px] font-semibold text-[#0F1F5C]">
             Enable NSS PU Push Notifications
           </div>
-          <div className="text-[11px] sm:text-xs text-[#475569] leading-snug mt-0.5">
+          <div className="text-[13px] font-medium text-[#475569] leading-snug mt-0.5">
             Get instant alerts when events open or go live, OD windows open, or applications are approved.
           </div>
         </div>
@@ -167,7 +167,7 @@ export function PushEnableBanner() {
           type="button"
           onClick={handleEnable}
           disabled={pushBusy}
-          className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-xl text-xs font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[38px] rounded-xl text-[14px] font-semibold text-white bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer transition-colors"
         >
           <BellRing className="w-3.5 h-3.5 shrink-0" />
           {pushBusy ? 'Enabling...' : 'Enable Notifications'}
@@ -284,7 +284,7 @@ export function PushEnablePromptModal() {
           </li>
         </ul>
         {isIos && isStandalone && (
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[11px] text-[#64748B]">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[13px] font-medium text-[#64748B]">
             Each iOS Home-Screen install has its own notification permission tied to your signed-in account.
           </div>
         )}
@@ -390,8 +390,8 @@ export function NotificationBell({ variant = 'light' }) {
       {!isMobile && (
         <div className="px-4 py-3 bg-[#F8FAFC]/80 border-b border-[#E2E8F0]/80 flex items-center justify-between gap-2 shrink-0">
           <div>
-            <div className="text-sm font-bold text-[#172033]">Notifications</div>
-            <div className="text-[11px] text-[#64748B]">
+            <div className="text-[14px] font-semibold text-[#172033]">Notifications</div>
+            <div className="text-[13px] font-medium text-[#64748B]">
               {unreadCount > 0 ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}` : 'All caught up'}
             </div>
           </div>
@@ -439,7 +439,7 @@ export function NotificationBell({ variant = 'light' }) {
                 type="button"
                 onClick={handleTest}
                 disabled={testing}
-                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[30px] rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[11px] font-semibold text-[#172033] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[13px] font-semibold text-[#172033] cursor-pointer"
               >
                 <Send className="w-3 h-3" /> {testing ? 'Sending...' : 'Test'}
               </button>
@@ -447,7 +447,7 @@ export function NotificationBell({ variant = 'light' }) {
                 type="button"
                 onClick={handleDisable}
                 disabled={pushBusy}
-                className="inline-flex items-center gap-1 px-2.5 min-h-[44px] md:min-h-[30px] rounded-lg text-[11px] font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 min-h-[44px] md:min-h-[32px] rounded-lg text-[13px] font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
               >
                 <BellOff className="w-3 h-3" /> Mute
               </button>
@@ -469,7 +469,7 @@ export function NotificationBell({ variant = 'light' }) {
                 type="button"
                 onClick={handleEnable}
                 disabled={pushBusy}
-                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-[13px] font-semibold cursor-pointer"
               >
                 <BellRing className="w-3 h-3" /> {pushBusy ? 'Enabling...' : 'Enable Push'}
               </button>
@@ -493,7 +493,7 @@ export function NotificationBell({ variant = 'light' }) {
                     type="button"
                     onClick={handleTest}
                     disabled={testing}
-                    className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[30px] rounded-lg border border-[#BAE6FD] bg-white hover:bg-[#F0F9FF] text-[11px] font-semibold text-[#0369A1] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg border border-[#BAE6FD] bg-white hover:bg-[#F0F9FF] text-[13px] font-semibold text-[#0369A1] cursor-pointer"
                   >
                     <Send className="w-3 h-3" /> {testing ? 'Sending...' : 'Test'}
                   </button>
@@ -502,7 +502,7 @@ export function NotificationBell({ variant = 'light' }) {
                   type="button"
                   onClick={handleDisconnectTelegram}
                   disabled={telegramBusy}
-                  className="inline-flex items-center gap-1 px-2.5 min-h-[44px] md:min-h-[30px] rounded-lg text-[11px] font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[44px] md:min-h-[32px] rounded-lg text-[13px] font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
                 >
                   Disconnect
                 </button>
@@ -511,7 +511,7 @@ export function NotificationBell({ variant = 'light' }) {
           ) : (
             <div className="w-full flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <span className="text-[#0F172A] font-medium block">
+                <span className="text-[#0F172A] font-normal block">
                   Get instant alerts{telegramBotUsername ? ` via @${telegramBotUsername}` : ' via Telegram'}
                 </span>
                 {tgFallbackUrl && (
@@ -519,7 +519,7 @@ export function NotificationBell({ variant = 'light' }) {
                     href={tgFallbackUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] text-[#0369A1] underline font-semibold inline-block mt-0.5"
+                    className="text-[13px] text-[#0369A1] underline font-semibold inline-block mt-0.5"
                   >
                     Open Telegram Bot &rarr;
                   </a>
@@ -529,7 +529,7 @@ export function NotificationBell({ variant = 'light' }) {
                 type="button"
                 onClick={handleConnectTelegram}
                 disabled={telegramBusy}
-                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-semibold cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 px-3 min-h-[44px] md:min-h-[32px] rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[13px] font-semibold cursor-pointer shrink-0"
               >
                 <MessageCircle className="w-3 h-3" /> {telegramBusy ? 'Linking...' : 'Connect Telegram'}
               </button>
@@ -561,12 +561,12 @@ export function NotificationBell({ variant = 'light' }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#172033] truncate">{item.title}</span>
-                    <span className="text-[10px] text-[#64748B] shrink-0">
+                    <span className="text-[14px] font-medium text-[#172033] truncate">{item.title}</span>
+                    <span className="text-[12px] font-medium text-[#64748B] shrink-0">
                       {formatTimeAgo(item.created_at)}
                     </span>
                   </div>
-                  <p className="text-xs text-[#475569] mt-0.5 line-clamp-2">{item.body}</p>
+                  <p className="text-[13px] font-normal text-[#475569] mt-0.5 line-clamp-2">{item.body}</p>
                 </div>
                 {!item.is_read && <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0 mt-2" />}
               </button>
@@ -594,7 +594,7 @@ export function NotificationBell({ variant = 'light' }) {
       >
         <Bell className="w-4 h-4" strokeWidth={1.75} />
         {unreadCount > 0 ? (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center leading-none border border-white">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#DC2626] text-white text-[12px] font-semibold flex items-center justify-center leading-none border border-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         ) : (

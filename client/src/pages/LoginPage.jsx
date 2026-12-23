@@ -114,17 +114,17 @@ export default function LoginPage() {
               <img src="/images/40yearslogo.jpg" alt="40 Years" className="h-7 w-auto rounded object-contain" />
               <img src="/images/nsslogo.jpg" alt="NSS" className="h-7 w-7 rounded-full object-contain" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-white">
               {otpStep ? 'Two-Factor Email Verification' : 'NSS PU Portal'}
             </h1>
-            <p className="text-sm text-white/85 leading-relaxed">
+            <p className="text-[15px] text-white/85 leading-relaxed">
               {otpStep
                 ? `Verification OTP sent to ${emailHint || 'your registered email'}`
                 : 'Unified sign-in for Pondicherry University NSS Volunteers, Unit Leaders, and Administrators.'}
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-full bg-white/15 border border-white/25 text-xs font-medium text-white">
+          <div className="inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-full bg-white/15 border border-white/25 text-[13px] font-medium text-white">
             <ShieldCheck className="w-4 h-4 text-emerald-200 shrink-0" strokeWidth={1.6} />
             Protected by Secure Role Access &amp; Email OTP
           </div>
@@ -133,10 +133,10 @@ export default function LoginPage() {
         {/* Right Sign-In Form Side */}
         <div className="p-6 sm:p-8 flex flex-col justify-center">
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-[#0F172A]">
+            <h2 className="text-[20px] font-semibold text-[#0F172A]">
               {otpStep ? 'Enter Verification Code' : 'Sign in to NSS PU'}
             </h2>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1">
+            <p className="text-[13px] font-medium text-[#475569] mt-1">
               {otpStep
                 ? 'Enter the 6-digit one-time code sent to your email.'
                 : 'Use your registered university email or Unit Leader / Admin username.'}
@@ -176,7 +176,7 @@ export default function LoginPage() {
                 {loading ? 'Signing in...' : 'Sign In to NSS PU'}
               </Button>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] pt-1">
                 <Link
                   to="/forgot-password"
                   className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2 -mx-2 rounded-lg font-semibold text-[#991B1B] hover:underline"
@@ -185,7 +185,7 @@ export default function LoginPage() {
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2 -mx-2 rounded-lg text-[#475569] hover:text-[#172033] font-medium"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2 -mx-2 rounded-lg text-[#475569] hover:text-[#172033] font-semibold"
                 >
                   New volunteer? Register &rarr;
                 </Link>

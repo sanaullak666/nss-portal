@@ -382,7 +382,7 @@ export default function EventsManagePage() {
           <button
             type="button"
             onClick={() => setStatusFilter('')}
-            className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-[14px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
               statusFilter === ''
                 ? 'bg-[#172033] text-white shadow-xs'
                 : 'text-[#475569] hover:text-[#172033]'
@@ -395,7 +395,7 @@ export default function EventsManagePage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold capitalize transition-all cursor-pointer ${
+              className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-[14px] font-semibold whitespace-nowrap capitalize transition-all cursor-pointer ${
                 statusFilter === st
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'
@@ -418,7 +418,7 @@ export default function EventsManagePage() {
               icon={Search}
             />
           </div>
-          <span className="text-xs font-mono text-[#64748B] tabular-nums whitespace-nowrap">
+          <span className="text-[13px] font-medium text-[#64748B] tabular-nums whitespace-nowrap">
             Showing {filteredEvents.length} event{filteredEvents.length === 1 ? '' : 's'}
           </span>
         </div>
@@ -550,11 +550,11 @@ export default function EventsManagePage() {
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#172033]">
+                    <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#172033]">
                       <ShieldCheck className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} />
                       <span>Geo-Fenced Smart Attendance (Anti-Proxy)</span>
                     </div>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-[13px] font-medium text-[#64748B]">
                       Verify volunteers are physically within range of this venue when scanning QR or entering the 6-digit code.
                     </p>
                   </div>
@@ -589,7 +589,7 @@ export default function EventsManagePage() {
                       </Button>
 
                       {venueGpsAccuracy !== null && (
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium tabular-nums">
                           GPS accuracy &plusmn;{venueGpsAccuracy}m
                         </span>
                       )}
@@ -640,7 +640,7 @@ export default function EventsManagePage() {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <FieldLabel label="Allowed Check-In Radius (meters)" />
-                        <span className="text-xs font-mono text-[#64748B] tabular-nums">
+                        <span className="text-[13px] font-medium text-[#64748B] tabular-nums">
                           30m &ndash; 5000m
                         </span>
                       </div>
@@ -652,7 +652,7 @@ export default function EventsManagePage() {
                               key={preset}
                               type="button"
                               onClick={() => setForm({ ...form, geofence_radius_m: preset })}
-                              className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
+                              className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-full text-[14px] font-semibold whitespace-nowrap tabular-nums transition-colors cursor-pointer border ${
                                 active
                                   ? 'bg-[#991B1B] text-white border-[#991B1B]'
                                   : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#991B1B]/40 hover:text-[#172033]'
@@ -672,7 +672,7 @@ export default function EventsManagePage() {
                             value={form.geofence_radius_m}
                             onChange={(e) => setForm({ ...form, geofence_radius_m: e.target.value })}
                             aria-label="Custom radius in meters"
-                            className="w-full min-h-[34px] px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-mono font-semibold text-[#172033] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#991B1B]/20 focus:border-[#991B1B]"
+                            className="w-full min-h-[34px] px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[16px] sm:text-[15px] font-normal text-[#172033] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#991B1B]/20 focus:border-[#991B1B]"
                           />
                         </div>
                       </div>
@@ -684,7 +684,7 @@ export default function EventsManagePage() {
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
                 <div>
                   <FieldLabel label="Sign-Up Opening Schedule (IST)" />
-                  <p className="text-xs text-[#64748B] mt-0.5">
+                  <p className="text-[13px] font-medium text-[#64748B] mt-0.5">
                     Events automatically move to Live at Start Time and Closed at End Time (Asia/Kolkata IST).
                   </p>
                 </div>
@@ -798,7 +798,7 @@ export default function EventsManagePage() {
           deleteTarget ? (
             <div>
               <strong className="text-[#172033]">{deleteTarget.title}</strong> ({deleteTarget.event_date}) &middot;{' '}
-              <span className="font-mono">{deleteTarget.unit_number || 'ALL UNITS'}</span>
+              <span>{deleteTarget.unit_number || 'ALL UNITS'}</span>
             </div>
           ) : null
         }

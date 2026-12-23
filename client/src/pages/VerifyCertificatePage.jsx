@@ -48,19 +48,19 @@ export default function VerifyCertificatePage() {
             <div className="w-12 h-12 mx-auto rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
               <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
             </div>
-            <h1 className="text-2xl font-bold text-[#0F172A]">Verified NSS Certificate</h1>
+            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0F172A]">Verified NSS Certificate</h1>
             <StatusBadge tone="brand" className="font-mono tabular-nums px-3 py-1">
               <ScrambleText text={certificate.verification_code} speed={25} />
             </StatusBadge>
 
-            <div className="text-left bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2.5 text-sm">
+            <div className="text-left bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2.5 text-[15px]">
               <div>
                 <span className="text-[#64748B]">Recipient:</span>{' '}
                 <strong className="font-semibold text-[#0F172A]">{certificate.volunteer_name}</strong>
               </div>
               <div>
                 <span className="text-[#64748B]">Certificate Type:</span>{' '}
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F1F5C]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#0F1F5C]">
                   <Award className="w-4 h-4 text-[#0F1F5C]" strokeWidth={1.5} />
                   {certificate.type === 'completion'
                     ? 'NSS Volunteer Completion Certificate'
@@ -69,17 +69,17 @@ export default function VerifyCertificatePage() {
               </div>
               <div>
                 <span className="text-[#64748B]">NSS Unit:</span>{' '}
-                <span className="font-mono text-xs font-semibold text-[#0F1F5C]">{certificate.unit_number}</span>
+                <span className="text-[15px] font-medium text-[#0F1F5C]">{certificate.unit_number}</span>
               </div>
               {certificate.event_title && (
                 <div>
                   <span className="text-[#64748B]">Event:</span>{' '}
-                  <span className="font-medium text-[#0F172A]">{certificate.event_title}</span>
+                  <span className="text-[#0F172A]">{certificate.event_title}</span>
                 </div>
               )}
               <div>
                 <span className="text-[#64748B]">Issued Date:</span>{' '}
-                <span className="font-medium tabular-nums text-[#0F172A]">{String(certificate.issued_on).slice(0, 10)}</span>
+                <span className="tabular-nums text-[#0F172A]">{String(certificate.issued_on).slice(0, 10)}</span>
               </div>
             </div>
           </div>
@@ -88,8 +88,8 @@ export default function VerifyCertificatePage() {
             <div className="w-12 h-12 mx-auto rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
               <XCircle className="w-6 h-6" strokeWidth={1.5} />
             </div>
-            <h1 className="text-xl font-bold text-[#C81E2B]">Invalid Verification Code</h1>
-            <p className="text-sm text-[#475569]">{error}</p>
+            <h1 className="text-[28px] sm:text-[32px] font-bold text-[#C81E2B]">Invalid Verification Code</h1>
+            <p className="text-[15px] text-[#475569]">{error}</p>
           </div>
         )}
 

@@ -167,10 +167,10 @@ export default function ModernSelect({
   const isFloating = Boolean(label) && (open || Boolean(selectedLabel));
   const sizeClass =
     size === 'sm'
-      ? 'px-3 py-2 lg:px-2.5 lg:py-1.5 text-xs min-h-[44px] lg:min-h-[36px] rounded-xl lg:rounded-lg'
+      ? 'px-3 py-2 lg:px-2.5 lg:py-1.5 text-[14px] min-h-[44px] lg:min-h-[36px] rounded-xl lg:rounded-lg'
       : label
-      ? 'px-3.5 pt-5 pb-1.5 text-sm min-h-[50px] rounded-xl'
-      : 'px-3.5 py-3 text-sm min-h-[48px] rounded-xl';
+      ? 'px-3.5 pt-5 pb-1.5 text-[16px] sm:text-[15px] min-h-[54px] rounded-xl'
+      : 'px-3.5 py-3 text-[16px] sm:text-[15px] min-h-[48px] rounded-xl';
 
   const borderClass = hasError
     ? 'border-[#DC2626] ring-2 ring-[#DC2626]/15 bg-[#FEF2F2]/40'
@@ -233,7 +233,7 @@ export default function ModernSelect({
                 setActiveIndex(0);
               }}
               placeholder="Type to search..."
-              className="w-full min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg border border-[#E2E8F0] bg-white pl-9 lg:pl-8 pr-3 lg:pr-2.5 py-2 lg:py-1.5 text-sm lg:text-xs text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#991B1B]"
+              className="w-full min-h-[44px] lg:min-h-[36px] rounded-xl lg:rounded-lg border border-[#E2E8F0] bg-white pl-9 lg:pl-8 pr-3 lg:pr-2.5 py-2 lg:py-1.5 text-[16px] sm:text-[15px] font-normal text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#991B1B]"
             />
           </div>
         </div>
@@ -253,7 +253,7 @@ export default function ModernSelect({
           ) : (
             filteredGroups.map(([groupName, items]) => (
               <div key={groupName} className="pb-1.5 last:pb-0">
-                <div className="px-2.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-wide text-[#991B1B] bg-[#FEF2F2] rounded-md mb-1">
+                <div className="px-2.5 py-1 text-[13px] font-medium uppercase tracking-wide text-[#991B1B] bg-[#FEF2F2] rounded-md mb-1">
                   {groupName}
                 </div>
                 {items.map((opt) => {
@@ -297,16 +297,16 @@ export default function ModernSelect({
             <span
               className={`pointer-events-none absolute left-3.5 transition-all duration-150 select-none ${
                 isFloating
-                  ? `top-1.5 text-[11px] font-semibold leading-tight ${
+                  ? `top-1.5 text-[12px] font-medium leading-tight ${
                       hasError ? 'text-[#DC2626]' : open ? 'text-[#991B1B]' : 'text-[#64748B]'
                     }`
-                  : 'top-1/2 -translate-y-1/2 text-sm font-medium text-[#64748B]'
+                  : 'top-1/2 -translate-y-1/2 text-[14px] font-semibold text-[#64748B]'
               }`}
             >
               {label}
               {required && <span className="text-[#DC2626] ml-0.5">*</span>}
             </span>
-            <span className={`truncate ${selectedLabel ? 'text-[#172033] font-medium' : 'text-transparent'}`}>
+            <span className={`truncate ${selectedLabel ? 'text-[#172033] font-normal' : 'text-transparent'}`}>
               {selectedLabel || placeholder}
             </span>
           </>

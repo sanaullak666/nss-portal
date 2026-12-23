@@ -281,25 +281,25 @@ export default function LiveEventAttendancePage() {
 
         <div className="flex-1 text-center md:text-left space-y-3">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium capitalize bg-[#EEF2FF] text-[#0F1F5C]">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[13px] font-medium capitalize bg-[#EEF2FF] text-[#0F1F5C]">
               {isLive && <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />}
               Status: {event?.status || '...'}
             </div>
             {event?.geofence_enabled && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] font-medium bg-emerald-50 border border-emerald-200 text-emerald-800">
                 <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Geo-Fenced &middot; {event.geofence_radius_m || 150}m radius
               </div>
             )}
           </div>
-          <h2 className="text-lg font-semibold text-[#0F172A]">
+          <h2 className="text-[20px] font-semibold text-[#0F172A]">
             Event Attendance Code
           </h2>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
             <div className="px-6 py-3.5 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white text-3xl font-mono tabular-nums font-bold tracking-[0.25em] shadow-[0_10px_24px_-6px_rgba(153,27,27,0.4)]">
               {code ? <ScrambleText key={code} text={code} speed={28} scrambleOnHover={false} /> : '------'}
             </div>
-            <div className="text-xs sm:text-sm text-[#475569]">
+            <div className="text-[15px] text-[#475569]">
               Fixed code for this event&apos;s live check-in
             </div>
           </div>
@@ -323,7 +323,7 @@ export default function LiveEventAttendancePage() {
       {loading ? (
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] overflow-hidden">
           <div className="px-6 py-4 border-b border-[#ECEEEB] flex items-center justify-between">
-            <h3 className="font-semibold tracking-[-0.02em] text-[#0F172A] text-sm flex items-center gap-2">
+            <h3 className="font-semibold tracking-[-0.02em] text-[#0F172A] text-[17px] flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-[#646D67]" strokeWidth={1.5} /> Approved Volunteers
             </h3>
           </div>
@@ -357,27 +357,27 @@ export default function LiveEventAttendancePage() {
             <div className="p-4 space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#0F172A] text-sm">{r.volunteer_name}</div>
-                  <div className="text-xs text-[#64748B] font-mono">
-                    {r.reg_code} &middot; {r.unit_number}
+                  <div className="font-medium text-[#0F172A] text-[15px]">{r.volunteer_name}</div>
+                  <div className="text-[13px] font-medium text-[#64748B]">
+                    <span className="font-mono">{r.reg_code}</span> &middot; {r.unit_number}
                   </div>
-                  <div className="text-xs text-[#475569]">{r.department}</div>
+                  <div className="text-[13px] font-medium text-[#475569]">{r.department}</div>
                 </div>
                 {r.verified ? (
-                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium tabular-nums whitespace-nowrap">
                     Verified (Present)
                   </span>
                 ) : r.attendance_id ? (
-                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium whitespace-nowrap">
                     Unverified
                   </span>
                 ) : (
-                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
+                  <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-[13px] font-medium whitespace-nowrap">
                     Absent
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center justify-between gap-2 text-[13px] font-medium">
                 <div className="text-[#64748B] tabular-nums space-y-0.5">
                   <div>
                     {r.checkin_time
@@ -385,7 +385,7 @@ export default function LiveEventAttendancePage() {
                       : 'Not checked in'}
                   </div>
                   {r.geofence_verified && r.checkin_distance_m !== null && r.checkin_distance_m !== undefined && (
-                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <div className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-700">
                       <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
                       GPS Verified ({r.checkin_distance_m}m)
                     </div>
@@ -428,8 +428,8 @@ export default function LiveEventAttendancePage() {
               header: 'Volunteer',
               cell: (r) => (
                 <div>
-                  <div className="font-semibold text-[#0F172A]">{r.volunteer_name}</div>
-                  <div className="text-xs text-[#64748B] tabular-nums font-mono">{r.reg_code}</div>
+                  <div className="font-medium text-[#0F172A]">{r.volunteer_name}</div>
+                  <div className="text-[13px] font-medium text-[#64748B] tabular-nums font-mono">{r.reg_code}</div>
                 </div>
               )
             },
@@ -437,8 +437,8 @@ export default function LiveEventAttendancePage() {
               key: 'unit',
               header: 'Unit / Department',
               cell: (r) => (
-                <div className="text-xs text-[#475569]">
-                  <span className="font-mono font-semibold text-[#0F1F5C]">{r.unit_number}</span>{' '}
+                <div className="text-[13px] font-medium text-[#475569]">
+                  <span className="text-[#0F1F5C]">{r.unit_number}</span>{' '}
                   &middot; {r.department}
                 </div>
               )
@@ -448,13 +448,13 @@ export default function LiveEventAttendancePage() {
               header: 'Check-in',
               cell: (r) =>
                 r.checkin_time ? (
-                  <div className="text-xs tabular-nums space-y-0.5">
+                  <div className="text-[13px] font-medium tabular-nums space-y-0.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-emerald-700 uppercase">{r.method}</span>
+                      <span className="text-emerald-700 uppercase">{r.method}</span>
                       {r.geofence_verified &&
                         r.checkin_distance_m !== null &&
                         r.checkin_distance_m !== undefined && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium">
                             GPS {r.checkin_distance_m}m
                           </span>
                         )}
@@ -464,7 +464,7 @@ export default function LiveEventAttendancePage() {
                     </div>
                   </div>
                 ) : (
-                  <span className="text-xs text-[#64748B]">Not checked in</span>
+                  <span className="text-[13px] font-medium text-[#64748B]">Not checked in</span>
                 )
             },
             {
@@ -472,15 +472,15 @@ export default function LiveEventAttendancePage() {
               header: 'Verification',
               cell: (r) =>
                 r.verified ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-medium tabular-nums whitespace-nowrap">
                     Verified (Present)
                   </span>
                 ) : r.attendance_id ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium whitespace-nowrap">
                     Unverified
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-[13px] font-medium whitespace-nowrap">
                     Absent
                   </span>
                 )

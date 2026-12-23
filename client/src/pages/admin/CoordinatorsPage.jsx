@@ -131,7 +131,7 @@ export default function CoordinatorsPage() {
       details: (
         <div>
           <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
-          <span className="font-mono">{coord.email}</span> &rarr; <strong>{nextStatus}</strong>
+          <span>{coord.email}</span> &rarr; <strong>{nextStatus}</strong>
         </div>
       ),
       action: () => executeToggleStatus(coord)
@@ -174,7 +174,7 @@ export default function CoordinatorsPage() {
       details: (
         <div>
           <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
-          <span className="font-mono">{coord.email}</span>
+          <span>{coord.email}</span>
         </div>
       ),
       action: () => executeResetPassword(coord)
@@ -248,7 +248,7 @@ export default function CoordinatorsPage() {
       details: (
         <div>
           <strong className="text-[#172033]">{coord.name}</strong> ({coord.unit_number}) &middot;{' '}
-          <span className="font-mono">{coord.email}</span>
+          <span>{coord.email}</span>
         </div>
       ),
       action: () => executeDelete(coord)
@@ -299,7 +299,7 @@ export default function CoordinatorsPage() {
 
       {/* Create Unit Leader Form */}
       <div className="bg-[#FDFDFC] rounded-[22px] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] border border-[#E3E7E4] p-6">
-        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#172033] mb-4 flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
             <UserPlus className="w-4 h-4" strokeWidth={1.6} />
           </span>
@@ -378,18 +378,18 @@ export default function CoordinatorsPage() {
               <div key={c.id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#0F172A] text-sm">{c.name}</div>
-                    <div className="text-xs text-[#64748B] truncate">
+                    <div className="font-medium text-[#0F172A] text-[15px]">{c.name}</div>
+                    <div className="text-[13px] font-medium text-[#64748B] truncate">
                       {c.email}
                       {c.username ? ` · @${c.username}` : ''}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium text-xs">
+                    <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-medium text-[13px]">
                       {c.unit_number}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                      className={`px-2 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${
                         c.status === 'active'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                           : 'bg-red-50 text-red-700 border-red-200'
@@ -399,7 +399,7 @@ export default function CoordinatorsPage() {
                     </span>
                   </div>
                 </div>
-                <div className="text-xs text-[#64748B] tabular-nums">
+                <div className="text-[13px] font-medium text-[#64748B] tabular-nums">
                   Last Login: {c.last_login ? new Date(c.last_login).toLocaleString('en-IN') : 'Never'}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -471,8 +471,8 @@ export default function CoordinatorsPage() {
                   sortable: true,
                   cell: (c) => (
                     <div>
-                      <div className="font-semibold text-[#0F172A]">{c.name}</div>
-                      <div className="text-xs text-[#64748B]">
+                      <div className="font-medium text-[#0F172A]">{c.name}</div>
+                      <div className="text-[13px] font-medium text-[#64748B]">
                         {c.email}
                         {c.username ? ` · @${c.username}` : ''}
                       </div>
@@ -484,7 +484,7 @@ export default function CoordinatorsPage() {
                   header: 'Unit',
                   facet: true,
                   cell: (c) => (
-                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-mono font-medium text-xs">
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] text-[#0F1F5C] font-medium text-[13px]">
                       {c.unit_number}
                     </span>
                   )
@@ -495,7 +495,7 @@ export default function CoordinatorsPage() {
                   facet: true,
                   cell: (c) => (
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${
+                      className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border capitalize whitespace-nowrap ${
                         c.status === 'active'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                           : 'bg-red-50 text-red-700 border-red-200'
@@ -510,7 +510,7 @@ export default function CoordinatorsPage() {
                   header: 'Last Login',
                   sortable: true,
                   cell: (c) => (
-                    <span className="text-xs text-[#64748B] tabular-nums">
+                    <span className="text-[13px] font-medium text-[#64748B] tabular-nums">
                       {c.last_login ? new Date(c.last_login).toLocaleString('en-IN') : 'Never'}
                     </span>
                   )

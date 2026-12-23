@@ -63,10 +63,10 @@ export default function PublicLayout() {
                 />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold tracking-tight leading-tight text-[#172033] truncate">
+                <div className="text-[15px] font-semibold tracking-tight leading-tight text-[#172033] truncate">
                   Pondicherry University NSS
                 </div>
-                <div className="text-[11px] text-[#64748B] truncate">
+                <div className="text-[12px] font-medium text-[#64748B] truncate">
                   Volunteer Management System &middot; Not Me, But You
                 </div>
               </div>
@@ -90,7 +90,7 @@ export default function PublicLayout() {
               <NavLink
                 to="/login"
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-colors duration-150 ${
+                  `inline-flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-[14px] font-semibold transition-colors duration-150 whitespace-nowrap ${
                     isActive
                       ? 'bg-[#991B1B] text-white'
                       : 'bg-[#172033] text-white hover:bg-[#091442]'
