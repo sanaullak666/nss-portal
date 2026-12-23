@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
@@ -7,38 +7,52 @@ import { PwaProvider } from './context/PwaContext';
 import { PwaIosInstallModal } from './components/pwa/PwaInstallControl';
 import { useIsMobile } from './components/ui/OverlayPortal';
 import LoadingIndicator from './components/ui/LoadingIndicator';
-import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
+import RouteErrorBoundary, {
+  isChunkLoadError,
+  reloadOnceForChunkUpdate
+} from './components/ui/RouteErrorBoundary';
 import { GuestOnlyRoute, ProtectedRoute } from './routes/ProtectedRoute';
 import PublicLayout from './layouts/PublicLayout';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import ForbiddenPage from './pages/ForbiddenPage';
 
-const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
-const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const SuccessPage = lazy(() => import('./pages/SuccessPage'));
-const TrackPage = lazy(() => import('./pages/TrackPage'));
-const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
-const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
-const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
-const AdminOdPage = lazy(() => import('./pages/admin/AdminOdPage'));
-const CoordinatorsPage = lazy(() => import('./pages/admin/CoordinatorsPage'));
-const CoordinatorDashboardPage = lazy(() => import('./pages/coordinator/CoordinatorDashboardPage'));
-const VolunteerDashboardPage = lazy(() => import('./pages/volunteer/VolunteerDashboardPage'));
-const VolunteerOdPage = lazy(() => import('./pages/volunteer/VolunteerOdPage'));
-const ApplicantsPage = lazy(() => import('./pages/shared/ApplicantsPage'));
-const EventsManagePage = lazy(() => import('./pages/shared/EventsManagePage'));
-const VolunteerEventsPage = lazy(() => import('./pages/volunteer/VolunteerEventsPage'));
-const LiveEventAttendancePage = lazy(() => import('./pages/shared/LiveEventAttendancePage'));
-const VolunteerCheckinPage = lazy(() => import('./pages/volunteer/VolunteerCheckinPage'));
-const VerifyCertificatePage = lazy(() => import('./pages/VerifyCertificatePage'));
-const VerifyVolunteerPage = lazy(() => import('./pages/VerifyVolunteerPage'));
-const VolunteerCertificatesPage = lazy(() => import('./pages/volunteer/VolunteerCertificatesPage'));
-const CertificatesManagePage = lazy(() => import('./pages/shared/CertificatesManagePage'));
-const AnnouncementsPage = lazy(() => import('./pages/shared/AnnouncementsPage'));
-const AttendanceReportPage = lazy(() => import('./pages/shared/AttendanceReportPage'));
-const VolunteerProfilePage = lazy(() => import('./pages/volunteer/VolunteerProfilePage'));
+function lazyWithRetry(importer) {
+  return lazy(() =>
+    importer().catch((err) => {
+      if (isChunkLoadError(err) && reloadOnceForChunkUpdate()) {
+        return new Promise(() => {});
+      }
+      throw err;
+    })
+  );
+}
+
+const DashboardLayout = lazyWithRetry(() => import('./layouts/DashboardLayout'));
+const RegisterPage = lazyWithRetry(() => import('./pages/RegisterPage'));
+const SuccessPage = lazyWithRetry(() => import('./pages/SuccessPage'));
+const TrackPage = lazyWithRetry(() => import('./pages/TrackPage'));
+const ForgotPasswordPage = lazyWithRetry(() => import('./pages/ForgotPasswordPage'));
+const ChangePasswordPage = lazyWithRetry(() => import('./pages/ChangePasswordPage'));
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
+const AdminDashboardPage = lazyWithRetry(() => import('./pages/admin/AdminDashboardPage'));
+const AdminOdPage = lazyWithRetry(() => import('./pages/admin/AdminOdPage'));
+const CoordinatorsPage = lazyWithRetry(() => import('./pages/admin/CoordinatorsPage'));
+const CoordinatorDashboardPage = lazyWithRetry(() => import('./pages/coordinator/CoordinatorDashboardPage'));
+const VolunteerDashboardPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerDashboardPage'));
+const VolunteerOdPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerOdPage'));
+const ApplicantsPage = lazyWithRetry(() => import('./pages/shared/ApplicantsPage'));
+const EventsManagePage = lazyWithRetry(() => import('./pages/shared/EventsManagePage'));
+const VolunteerEventsPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerEventsPage'));
+const LiveEventAttendancePage = lazyWithRetry(() => import('./pages/shared/LiveEventAttendancePage'));
+const VolunteerCheckinPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerCheckinPage'));
+const VerifyCertificatePage = lazyWithRetry(() => import('./pages/VerifyCertificatePage'));
+const VerifyVolunteerPage = lazyWithRetry(() => import('./pages/VerifyVolunteerPage'));
+const VolunteerCertificatesPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerCertificatesPage'));
+const CertificatesManagePage = lazyWithRetry(() => import('./pages/shared/CertificatesManagePage'));
+const AnnouncementsPage = lazyWithRetry(() => import('./pages/shared/AnnouncementsPage'));
+const AttendanceReportPage = lazyWithRetry(() => import('./pages/shared/AttendanceReportPage'));
+const VolunteerProfilePage = lazyWithRetry(() => import('./pages/volunteer/VolunteerProfilePage'));
 
 function RouteLoadingFallback() {
   return (
@@ -137,6 +151,16 @@ function AppRoutes() {
 
 export default function App() {
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    const onPreloadError = (event) => {
+      if (reloadOnceForChunkUpdate()) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('vite:preloadError', onPreloadError);
+    return () => window.removeEventListener('vite:preloadError', onPreloadError);
+  }, []);
 
   return (
     <AuthProvider>

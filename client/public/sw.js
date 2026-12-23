@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nss-pu-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
 const OFFLINE_URL = '/offline.html';
 const MAX_NOTIFICATION_AGE_MS = 48 * 60 * 60 * 1000;
 
@@ -89,7 +89,13 @@ self.addEventListener('fetch', (event) => {
         cache.match(request).then((cached) => {
           const networkFetch = fetch(request)
             .then((response) => {
-              if (response && response.ok && response.type === 'basic') {
+              const contentType = response?.headers?.get('content-type') || '';
+              if (
+                response &&
+                response.ok &&
+                response.type === 'basic' &&
+                !contentType.includes('text/html')
+              ) {
                 cache.put(request, response.clone());
               }
               return response;

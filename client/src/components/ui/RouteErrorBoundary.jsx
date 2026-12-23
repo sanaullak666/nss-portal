@@ -2,15 +2,44 @@ import React from 'react';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+const CHUNK_RELOAD_KEY = 'nss_chunk_reload_at';
+
+/** Returns true when an error indicates a stale/missing lazy-loaded JS/CSS chunk. */
+export function isChunkLoadError(error) {
+  const msg = String(error?.message || error || '');
+  return (
+    error?.name === 'ChunkLoadError' ||
+    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(
+      msg
+    )
+  );
+}
+
+/** Reloads the page once (with a 15s cooldown) to fetch the latest deployment manifest. */
+export function reloadOnceForChunkUpdate() {
+  try {
+    const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+    if (Date.now() - lastReload > 15000) {
+      sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+      window.location.reload();
+      return true;
+    }
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+  return false;
+}
+
 /**
  * Catches unexpected runtime/rendering errors inside route views and renders
- * a recovery card with a Retry button instead of a blank screen.
+ * a recovery card with a Retry/Reload button instead of a blank screen.
  */
 export default class RouteErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
       hasError: false,
+      isChunkError: false,
       errorMessage: '',
       retryKey: 0
     };
@@ -19,6 +48,7 @@ export default class RouteErrorBoundary extends React.Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
+      isChunkError: isChunkLoadError(error),
       errorMessage: error?.message || 'An unexpected error occurred while rendering this page.'
     };
   }
@@ -31,13 +61,18 @@ export default class RouteErrorBoundary extends React.Component {
 
   componentDidUpdate(prevProps) {
     if (this.state.hasError && this.props.resetKey !== prevProps.resetKey) {
-      this.setState({ hasError: false, errorMessage: '' });
+      this.setState({ hasError: false, isChunkError: false, errorMessage: '' });
     }
   }
 
   handleRetry = () => {
+    if (this.state.isChunkError) {
+      window.location.reload();
+      return;
+    }
     this.setState((prev) => ({
       hasError: false,
+      isChunkError: false,
       errorMessage: '',
       retryKey: prev.retryKey + 1
     }));
@@ -52,9 +87,13 @@ export default class RouteErrorBoundary extends React.Component {
               <AlertTriangle className="w-6 h-6" strokeWidth={1.6} />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-[28px] sm:text-[32px] font-bold text-[#172033]">Something went wrong</h1>
+              <h1 className="text-[28px] sm:text-[32px] font-bold text-[#172033]">
+                {this.state.isChunkError ? 'Update Required' : 'Something went wrong'}
+              </h1>
               <p className="text-[15px] font-normal text-[#475569] leading-relaxed">
-                This page ran into an unexpected display error. Please try loading it again.
+                {this.state.isChunkError
+                  ? 'A newer version of the portal was published. Reload the page to continue.'
+                  : 'This page ran into an unexpected display error. Please try loading it again.'}
               </p>
               {this.state.errorMessage && (
                 <p className="text-[13px] font-medium text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 break-words">
@@ -71,7 +110,7 @@ export default class RouteErrorBoundary extends React.Component {
                 className="gap-2"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.6} />
-                Retry
+                {this.state.isChunkError ? 'Reload Page' : 'Retry'}
               </Button>
               <Button
                 type="button"
