@@ -13,11 +13,12 @@ function getClientIp(req) {
   return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
-function createDistributedLimiter({ prefix, windowMs, max, message }) {
+function createDistributedLimiter({ prefix, windowMs, max, message, keyGenerator = null }) {
   const memoryFallback = rateLimit({
     windowMs,
     max,
     message,
+    keyGenerator: keyGenerator || ((req) => getClientIp(req)),
     standardHeaders: true,
     legacyHeaders: false
   });
@@ -27,8 +28,8 @@ function createDistributedLimiter({ prefix, windowMs, max, message }) {
     if (!isRedisEnabled()) {
       return memoryFallback(req, res, next);
     }
-    const ip = getClientIp(req);
-    const key = `nss:rl:${prefix}:${ip}`;
+    const bucketKey = keyGenerator ? keyGenerator(req) : getClientIp(req);
+    const key = `nss:rl:${prefix}:${bucketKey}`;
     const result = await incrementRateLimit(key, windowSeconds).catch(() => null);
     if (!result) {
       return memoryFallback(req, res, next);
@@ -51,50 +52,51 @@ function createDistributedLimiter({ prefix, windowMs, max, message }) {
 const loginLimiter = createDistributedLimiter({
   prefix: 'login',
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Limit each IP to 10 login requests per 15 minutes
-  message: 'Too many login attempts from this IP, please try again after 15 minutes.'
+  max: 40, // Supports shared campus Wi-Fi IP without blocking classes
+  message: 'Too many login attempts from this network, please try again after 15 minutes.'
 });
 
 const volunteerLoginLimiter = createDistributedLimiter({
   prefix: 'vol_login',
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 15, // Limit each IP to 15 volunteer login requests per 15 minutes
-  message: 'Too many login attempts from this IP, please try again after 15 minutes.'
+  max: 60, // Supports shared campus Wi-Fi IP during events
+  message: 'Too many login attempts from this network, please try again after 15 minutes.'
 });
 
 const registrationLimiter = createDistributedLimiter({
   prefix: 'reg',
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 30, // Limit each IP to 30 submissions per hour
-  message: 'Too many registration requests from this IP, please try again later.'
+  max: 120, // Supports campus computer-lab / Wi-Fi recruitment drives
+  message: 'Too many registration requests from this network, please try again later.'
 });
 
 const otpLimiter = createDistributedLimiter({
   prefix: 'otp',
   windowMs: 10 * 60 * 1000, // 10 minutes
-  max: 5, // Limit each IP to 5 OTP attempts per 10 minutes
-  message: 'Too many OTP verification attempts from this IP. Please wait 10 minutes before trying again.'
+  max: 10, // Limit each IP to 10 OTP attempts per 10 minutes
+  message: 'Too many OTP verification attempts from this network. Please wait 10 minutes before trying again.'
 });
 
 const pdfLimiter = createDistributedLimiter({
   prefix: 'pdf',
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 15, // Limit each IP to 15 PDF downloads per 15 minutes
-  message: 'Too many PDF download requests from this IP. Please try again after 15 minutes.'
+  max: 60, // Supports shared campus Wi-Fi downloads
+  message: 'Too many PDF download requests from this network. Please try again after 15 minutes.'
 });
 
 const trackingLimiter = createDistributedLimiter({
   prefix: 'track',
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // Limit each IP to 20 tracking lookups per 15 minutes
-  message: 'Too many status tracking searches from this IP. Please try again in a few minutes.'
+  max: 60, // Supports shared campus Wi-Fi status checks
+  message: 'Too many status tracking searches from this network. Please try again in a few minutes.'
 });
 
 const qrCheckinLimiter = createDistributedLimiter({
   prefix: 'qr',
   windowMs: 10 * 60 * 1000, // 10 minutes
-  max: 20, // Limit each IP to 20 QR check-in attempts per 10 minutes
-  message: 'Too many QR check-in attempts from this IP. Please try again shortly.'
+  max: 20, // Per authenticated volunteer (so campus Wi-Fi users never block each other)
+  keyGenerator: (req) => (req.user?.id ? `u:${req.user.id}` : getClientIp(req)),
+  message: 'Too many QR check-in attempts. Please wait a few minutes before trying again.'
 });
 
 module.exports = {

@@ -146,11 +146,11 @@
 @keyframes nss-page-enter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.995);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -241,7 +241,7 @@
 }
 
 .nss-page-enter {
-  animation: nss-page-enter 0.28s var(--ease-standard) backwards;
+  animation: nss-page-enter 0.22s var(--ease-standard) backwards;
 }
 
 .nss-glass-backdrop {

@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
@@ -5,36 +6,46 @@ import { NotificationProvider } from './context/NotificationContext';
 import { PwaProvider } from './context/PwaContext';
 import { PwaIosInstallModal } from './components/pwa/PwaInstallControl';
 import { useIsMobile } from './components/ui/OverlayPortal';
+import LoadingIndicator from './components/ui/LoadingIndicator';
 import { GuestOnlyRoute, ProtectedRoute } from './routes/ProtectedRoute';
 import PublicLayout from './layouts/PublicLayout';
-import DashboardLayout from './layouts/DashboardLayout';
 import HomePage from './pages/HomePage';
-import RegisterPage from './pages/RegisterPage';
-import SuccessPage from './pages/SuccessPage';
-import TrackPage from './pages/TrackPage';
 import LoginPage from './pages/LoginPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ChangePasswordPage from './pages/ChangePasswordPage';
 import ForbiddenPage from './pages/ForbiddenPage';
-import NotFoundPage from './pages/NotFoundPage';
-import AdminDashboardPage from './pages/admin/AdminDashboardPage';
-import AdminOdPage from './pages/admin/AdminOdPage';
-import CoordinatorsPage from './pages/admin/CoordinatorsPage';
-import CoordinatorDashboardPage from './pages/coordinator/CoordinatorDashboardPage';
-import VolunteerDashboardPage from './pages/volunteer/VolunteerDashboardPage';
-import VolunteerOdPage from './pages/volunteer/VolunteerOdPage';
-import ApplicantsPage from './pages/shared/ApplicantsPage';
-import EventsManagePage from './pages/shared/EventsManagePage';
-import VolunteerEventsPage from './pages/volunteer/VolunteerEventsPage';
-import LiveEventAttendancePage from './pages/shared/LiveEventAttendancePage';
-import VolunteerCheckinPage from './pages/volunteer/VolunteerCheckinPage';
-import VerifyCertificatePage from './pages/VerifyCertificatePage';
-import VerifyVolunteerPage from './pages/VerifyVolunteerPage';
-import VolunteerCertificatesPage from './pages/volunteer/VolunteerCertificatesPage';
-import CertificatesManagePage from './pages/shared/CertificatesManagePage';
-import AnnouncementsPage from './pages/shared/AnnouncementsPage';
-import AttendanceReportPage from './pages/shared/AttendanceReportPage';
-import VolunteerProfilePage from './pages/volunteer/VolunteerProfilePage';
+
+const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const SuccessPage = lazy(() => import('./pages/SuccessPage'));
+const TrackPage = lazy(() => import('./pages/TrackPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminOdPage = lazy(() => import('./pages/admin/AdminOdPage'));
+const CoordinatorsPage = lazy(() => import('./pages/admin/CoordinatorsPage'));
+const CoordinatorDashboardPage = lazy(() => import('./pages/coordinator/CoordinatorDashboardPage'));
+const VolunteerDashboardPage = lazy(() => import('./pages/volunteer/VolunteerDashboardPage'));
+const VolunteerOdPage = lazy(() => import('./pages/volunteer/VolunteerOdPage'));
+const ApplicantsPage = lazy(() => import('./pages/shared/ApplicantsPage'));
+const EventsManagePage = lazy(() => import('./pages/shared/EventsManagePage'));
+const VolunteerEventsPage = lazy(() => import('./pages/volunteer/VolunteerEventsPage'));
+const LiveEventAttendancePage = lazy(() => import('./pages/shared/LiveEventAttendancePage'));
+const VolunteerCheckinPage = lazy(() => import('./pages/volunteer/VolunteerCheckinPage'));
+const VerifyCertificatePage = lazy(() => import('./pages/VerifyCertificatePage'));
+const VerifyVolunteerPage = lazy(() => import('./pages/VerifyVolunteerPage'));
+const VolunteerCertificatesPage = lazy(() => import('./pages/volunteer/VolunteerCertificatesPage'));
+const CertificatesManagePage = lazy(() => import('./pages/shared/CertificatesManagePage'));
+const AnnouncementsPage = lazy(() => import('./pages/shared/AnnouncementsPage'));
+const AttendanceReportPage = lazy(() => import('./pages/shared/AttendanceReportPage'));
+const VolunteerProfilePage = lazy(() => import('./pages/volunteer/VolunteerProfilePage'));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <LoadingIndicator label="Loading page..." size="lg" />
+    </div>
+  );
+}
 
 export default function App() {
   const isMobile = useIsMobile();
@@ -56,6 +67,7 @@ export default function App() {
               }}
             />
             <PwaIosInstallModal />
+            <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               {/* Public Website & Unified Portal Login */}
               <Route element={<PublicLayout />}>
@@ -132,6 +144,7 @@ export default function App() {
               <Route path="/403" element={<ForbiddenPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </Suspense>
             </NotificationProvider>
           </PwaProvider>
         </BrowserRouter>

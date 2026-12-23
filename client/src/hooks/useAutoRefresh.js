@@ -9,7 +9,7 @@ import { subscribeDataSync } from '../api/client';
  */
 export default function useAutoRefresh(
   callback,
-  { enabled = true, minIntervalMs = 5000, pollIntervalMs = 15000 } = {}
+  { enabled = true, minIntervalMs = 8000, pollIntervalMs = 45000 } = {}
 ) {
   const cbRef = useRef(callback);
   const lastRunRef = useRef(0);

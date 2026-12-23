@@ -5,6 +5,42 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const DEFAULT_TIMEOUT_MS = parseInt(process.env.REDIS_TIMEOUT_MS || '2500', 10);
 
+// Tiny L1 in-memory cache per warm serverless instance to eliminate redundant Upstash REST round-trips
+const L1_MAX_ENTRIES = 250;
+const l1Store = new Map();
+
+function l1Eligible(key) {
+  // Never keep per-user auth/status records in L1 memory across instances so admin suspensions apply instantly
+  return typeof key === 'string' && !key.startsWith('nss:user:');
+}
+
+function l1Get(key) {
+  if (!l1Eligible(key)) return null;
+  const entry = l1Store.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    l1Store.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function l1Set(key, value, ttlSeconds) {
+  if (!l1Eligible(key) || value === undefined || value === null) return;
+  if (l1Store.size >= L1_MAX_ENTRIES) {
+    const firstKey = l1Store.keys().next().value;
+    if (firstKey !== undefined) l1Store.delete(firstKey);
+  }
+  const l1TtlMs = Math.min(Math.max(1000, (parseInt(ttlSeconds, 10) || 10) * 1000), 4000);
+  l1Store.set(key, { value, expiresAt: Date.now() + l1TtlMs });
+}
+
+function l1Del(...keys) {
+  for (const k of keys) {
+    if (k) l1Store.delete(k);
+  }
+}
+
 function getRedisCredentials() {
   if (process.env.REDIS_DISABLED === 'true') {
     return { url: '', token: '', enabled: false };
@@ -106,15 +142,25 @@ async function cacheSetJson(key, value, ttlSeconds = 60) {
 }
 
 async function cacheGetOrSet(key, ttlSeconds, fetcher) {
+  const l1Hit = l1Get(key);
+  if (l1Hit !== null) {
+    return l1Hit;
+  }
   if (!isRedisEnabled()) {
-    return fetcher();
+    const freshNoRedis = await fetcher();
+    if (freshNoRedis !== undefined && freshNoRedis !== null) {
+      l1Set(key, freshNoRedis, ttlSeconds);
+    }
+    return freshNoRedis;
   }
   const cached = await cacheGetJson(key);
   if (cached !== null) {
+    l1Set(key, cached, ttlSeconds);
     return cached;
   }
   const fresh = await fetcher();
   if (fresh !== undefined && fresh !== null) {
+    l1Set(key, fresh, ttlSeconds);
     // Non-fatal cache write
     await cacheSetJson(key, fresh, ttlSeconds).catch(() => {});
   }
@@ -123,6 +169,7 @@ async function cacheGetOrSet(key, ttlSeconds, fetcher) {
 
 async function cacheDel(...keys) {
   const clean = keys.filter(Boolean);
+  l1Del(...clean);
   if (!clean.length || !isRedisEnabled()) return 0;
   const res = await redisCommand(['DEL', ...clean]);
   return Number(res || 0);
@@ -130,11 +177,18 @@ async function cacheDel(...keys) {
 
 async function cacheVersion(namespace) {
   if (!isRedisEnabled()) return '0';
-  const ver = await redisCommand(['GET', `nss:ver:${namespace}`]);
-  return ver ? String(ver) : '1';
+  const verKey = `nss:ver:${namespace}`;
+  const l1Ver = l1Get(verKey);
+  if (l1Ver !== null) return String(l1Ver);
+  const ver = await redisCommand(['GET', verKey]);
+  const out = ver ? String(ver) : '1';
+  l1Set(verKey, out, 2);
+  return out;
 }
 
 async function cacheBumpVersion(namespace) {
+  l1Del(`nss:ver:${namespace}`);
+  l1Store.clear();
   if (!isRedisEnabled()) return null;
   return redisCommand(['INCR', `nss:ver:${namespace}`]);
 }

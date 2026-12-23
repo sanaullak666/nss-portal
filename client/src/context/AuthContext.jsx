@@ -49,8 +49,8 @@ export function AuthProvider({ children }) {
 
   useAutoRefresh(() => refreshUser({ silent: true }), {
     enabled: Boolean(user),
-    minIntervalMs: 10000,
-    pollIntervalMs: 30000
+    minIntervalMs: 15000,
+    pollIntervalMs: 60000
   });
 
   const login = async (identifier, password) => {
