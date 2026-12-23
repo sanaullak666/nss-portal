@@ -2,6 +2,10 @@ const rateLimit = require('express-rate-limit');
 const { isRedisEnabled, incrementRateLimit } = require('../config/redis');
 
 function getClientIp(req) {
+  const cfIp = req.headers && req.headers['cf-connecting-ip'];
+  if (typeof cfIp === 'string' && cfIp.trim()) {
+    return cfIp.trim();
+  }
   const fwd = req.headers && req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.trim()) {
     return fwd.split(',')[0].trim();

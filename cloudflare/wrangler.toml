@@ -1,0 +1,13 @@
+name = "nss-pu-load-balancer"
+main = "load-balancer-worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+ORIGIN_PRIMARY = "https://nssportalpu.vercel.app"
+# Optional 2nd origin (e.g. Render, Koyeb, or a 2nd Vercel project sharing the same Supabase + Upstash Redis)
+ORIGIN_SECONDARY = ""
+# Options: "failover" (recommended default), "round-robin", or "weighted"
+LB_MODE = "failover"
+PRIMARY_WEIGHT = "70"
+ORIGIN_TIMEOUT_MS = "9000"
