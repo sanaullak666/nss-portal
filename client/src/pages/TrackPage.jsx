@@ -4,7 +4,6 @@ import {
   Clock,
   Download,
   ExternalLink,
-  Loader2,
   Mail,
   Search,
   ShieldCheck,
@@ -20,6 +19,7 @@ import FloatingInput from '../components/ui/FloatingInput';
 import ModernDatePicker from '../components/ui/ModernDatePicker';
 import PageHero from '../components/ui/PageHero';
 import StatusBadge from '../components/ui/StatusBadge';
+import { Button } from '@/components/ui/button';
 
 export default function TrackPage() {
   const [query, setQuery] = useState('');
@@ -131,18 +131,10 @@ export default function TrackPage() {
               required
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 min-h-[50px] px-6 py-3 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-sm"
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
-            ) : (
-              <Search className="w-4 h-4" strokeWidth={1.5} />
-            )}
+          <Button type="submit" variant="primary" size="md" loading={loading} className="gap-2 shrink-0">
+            {!loading && <Search className="w-4 h-4" strokeWidth={1.5} />}
             {loading ? 'Searching...' : 'Search Application'}
-          </button>
+          </Button>
         </form>
 
         <AlertBanner type="error">{error}</AlertBanner>
@@ -215,14 +207,9 @@ export default function TrackPage() {
                 />
               )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
-              >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <Button type="submit" variant="primary" size="md" loading={loading} className="w-full">
                 {loading ? 'Verifying...' : 'Verify & View Full Details'}
-              </button>
+              </Button>
             </form>
           </div>
         )}
@@ -314,23 +301,23 @@ export default function TrackPage() {
             )}
 
             <div className="flex flex-wrap gap-3">
-              <a
-                href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C81E2B] hover:bg-[#991B1B] text-white text-sm font-semibold transition-colors duration-150"
-              >
-                <Download className="w-4 h-4" strokeWidth={1.5} />
-                Download Receipt (PDF)
-              </a>
+              <Button asChild variant="primary" size="md" className="gap-2">
+                <a href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}>
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  Download Receipt (PDF)
+                </a>
+              </Button>
 
               {registration.status === 'Active' && (
-                <a
-                  href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-sm font-semibold transition-colors duration-150"
-                >
-                  Join Selection WhatsApp Group <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-                </a>
+                <Button asChild variant="secondary" size="md" className="gap-2 border-emerald-300 text-emerald-800 hover:bg-emerald-50">
+                  <a
+                    href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Join Selection WhatsApp Group <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
+                  </a>
+                </Button>
               )}
             </div>
           </div>

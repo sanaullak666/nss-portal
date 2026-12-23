@@ -35,6 +35,7 @@ import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
+import { Button } from '@/components/ui/button';
 
 const STATUS_ORDER = { present: 3, not_marked: 2, absent: 1 };
 
@@ -246,8 +247,10 @@ function VolunteerAttendanceReportView() {
           <div className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Filter &amp; Sort Attendance</div>
           <div className="flex flex-wrap items-center gap-2">
             {hasFilters && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                   setFilters({
                     search: '',
@@ -258,19 +261,21 @@ function VolunteerAttendanceReportView() {
                     endDate: ''
                   })
                 }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] cursor-pointer"
+                className="gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="sm"
               onClick={downloadCsv}
               disabled={filteredAndSortedHistory.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+              className="gap-1.5"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -449,14 +454,16 @@ function VolunteerAttendanceReportView() {
                 ]}
               />
             </div>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => setSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }))}
-              className="inline-flex items-center gap-1 h-[42px] px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold cursor-pointer"
+              className="gap-1"
             >
               {sort.dir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-[#991B1B]" /> : <ArrowDown className="w-3.5 h-3.5 text-[#991B1B]" />}
               {sort.dir === 'asc' ? 'Asc' : 'Desc'}
-            </button>
+            </Button>
           </div>
         </div>
 

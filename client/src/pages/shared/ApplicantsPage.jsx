@@ -40,6 +40,7 @@ import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import { Button } from '@/components/ui/button';
 
 function parseListValue(val) {
   if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
@@ -708,21 +709,14 @@ export default function ApplicantsPage() {
         }
         actions={
           <>
-            <button
+            <Button type="button" variant="primary" size="md" onClick={openCreateModal}>
+              <Plus className="w-4 h-4" strokeWidth={1.75} /> Add Applicant
+            </Button>
+            <Button
               type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.5} /> Add Applicant
-            </button>
-            <button
-              type="button"
+              variant={acceptingRegistrations ? 'secondary' : 'danger'}
+              size="md"
               onClick={togglePortalStatus}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold border cursor-pointer transition-colors duration-150 shadow-xs ${
-                acceptingRegistrations
-                  ? 'bg-emerald-50 text-[#15803D] border-emerald-200 hover:bg-emerald-100/70'
-                  : 'bg-red-50 text-[#991B1B] border-red-200 hover:bg-red-100/70'
-              }`}
             >
               {acceptingRegistrations ? (
                 <Unlock className="w-4 h-4" strokeWidth={1.5} />
@@ -730,7 +724,7 @@ export default function ApplicantsPage() {
                 <Lock className="w-4 h-4" strokeWidth={1.5} />
               )}
               Portal: {acceptingRegistrations ? 'Open' : 'Closed'}
-            </button>
+            </Button>
           </>
         }
       />
@@ -876,51 +870,49 @@ export default function ApplicantsPage() {
                 <span className="text-xs font-bold text-[#0F1F5C]">
                   {selectedIds.length} selected:
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatus('Selected')}
-                  className="px-3 min-h-[44px] lg:min-h-[32px] rounded-xl lg:rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                 >
                   Bulk Select
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="danger"
+                  size="sm"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatus('Rejected')}
-                  className="px-3 min-h-[44px] lg:min-h-[32px] rounded-xl lg:rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
                 >
                   Bulk Reject
-                </button>
+                </Button>
               </>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={exportUrl('all')}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" /> Export All
-            </a>
-            <a
-              href={exportUrl('selected')}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" /> Selected Excel
-            </a>
-            <a
-              href={exportUrl('rejected')}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-red-50 border border-red-200 text-xs font-bold text-red-800 hover:bg-red-100"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" /> Rejected Excel
-            </a>
-            <a
-              href={exportUrl('active')}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800 hover:bg-sky-100"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" /> Active Excel
-            </a>
+            <Button asChild variant="secondary" size="sm">
+              <a href={exportUrl('all')}>
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" /> Export All
+              </a>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <a href={exportUrl('selected')}>
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" /> Selected Excel
+              </a>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <a href={exportUrl('rejected')}>
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#DC2626]" /> Rejected Excel
+              </a>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <a href={exportUrl('active')}>
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#0F1F5C]" /> Active Excel
+              </a>
+            </Button>
           </div>
         </div>
       </div>
@@ -993,60 +985,68 @@ export default function ApplicantsPage() {
                 </div>
 
                 {reg.status === 'Selected' && reg.volunteer_id && !reg.credentials_email_sent && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleResendCredentials(reg)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 min-h-[44px] rounded-xl cursor-pointer hover:bg-amber-100"
                   >
-                    <MailWarning className="w-3.5 h-3.5" strokeWidth={1.5} /> Resend credentials email
-                  </button>
+                    <MailWarning className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.5} /> Resend credentials email
+                  </Button>
                 )}
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {reg.status !== 'Selected' && (
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="sm"
+                      className="flex-1"
                       disabled={actionLoading}
                       onClick={() => handleStatusChange(reg, 'Selected')}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Select
-                    </button>
+                    </Button>
                   )}
                   {reg.status !== 'Rejected' && (
-                    <button
+                    <Button
                       type="button"
+                      variant="danger"
+                      size="sm"
+                      className="flex-1"
                       disabled={actionLoading}
                       onClick={() => handleStatusChange(reg, 'Rejected')}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
                     >
                       <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> Reject
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setViewReg(reg)}
-                    className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" strokeWidth={1.5} /> View
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => openEditModal(reg)}
-                    className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} /> Edit
-                  </button>
+                  </Button>
                   {isAdmin && (
-                    <button
+                    <Button
                       type="button"
+                      variant="danger"
+                      size="icon"
                       onClick={() => handleDelete(reg)}
                       title="Delete (Admin Only)"
                       aria-label={`Delete ${reg.applicant_name}`}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -1139,66 +1139,79 @@ export default function ApplicantsPage() {
                         {reg.status}
                       </span>
                       {reg.status === 'Selected' && reg.volunteer_id && !reg.credentials_email_sent && (
-                        <div>
-                          <button
+                        <div className="pt-1">
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => handleResendCredentials(reg)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md cursor-pointer hover:bg-amber-100"
                           >
-                            <MailWarning className="w-3.5 h-3.5" strokeWidth={1.5} /> Resend email
-                          </button>
+                            <MailWarning className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.5} /> Resend email
+                          </Button>
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right whitespace-nowrap space-x-1">
-                      {reg.status !== 'Selected' && (
-                        <button
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        {reg.status !== 'Selected' && (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            disabled={actionLoading}
+                            onClick={() => handleStatusChange(reg, 'Selected')}
+                            title="Select Volunteer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Select
+                          </Button>
+                        )}
+                        {reg.status !== 'Rejected' && (
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            disabled={actionLoading}
+                            onClick={() => handleStatusChange(reg, 'Rejected')}
+                            title="Reject Applicant"
+                          >
+                            <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> Reject
+                          </Button>
+                        )}
+                        <Button
                           type="button"
-                          disabled={actionLoading}
-                          onClick={() => handleStatusChange(reg, 'Selected')}
-                          title="Select Volunteer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setViewReg(reg)}
+                          title="View Details"
+                          aria-label={`View ${reg.applicant_name}`}
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Select
-                        </button>
-                      )}
-                      {reg.status !== 'Rejected' && (
-                        <button
+                          <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>View</span>
+                        </Button>
+                        <Button
                           type="button"
-                          disabled={actionLoading}
-                          onClick={() => handleStatusChange(reg, 'Rejected')}
-                          title="Reject Applicant"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => openEditModal(reg)}
+                          title="Edit"
+                          aria-label={`Edit ${reg.applicant_name}`}
                         >
-                          <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> Reject
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setViewReg(reg)}
-                        title="View Details"
-                        className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
-                      >
-                        <Eye className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(reg)}
-                        title="Edit"
-                        className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
-                      >
-                        <Edit3 className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(reg)}
-                          title="Delete (Admin Only)"
-                          className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors duration-150"
-                        >
-                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                        </button>
-                      )}
+                          <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>Edit</span>
+                        </Button>
+                        {isAdmin && (
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            onClick={() => handleDelete(reg)}
+                            title="Delete (Admin Only)"
+                            aria-label={`Delete ${reg.applicant_name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -1215,22 +1228,24 @@ export default function ApplicantsPage() {
             {pagination.totalCount} total)
           </div>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               disabled={pagination.currentPage <= 1}
               onClick={() => updateFilter('page', pagination.currentPage - 1)}
-              className="px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-50 font-semibold text-[#0F172A] cursor-pointer"
             >
               Previous
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               disabled={pagination.currentPage >= pagination.totalPages}
               onClick={() => updateFilter('page', pagination.currentPage + 1)}
-              className="px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-50 font-semibold text-[#0F172A] cursor-pointer"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -1268,27 +1283,29 @@ export default function ApplicantsPage() {
         size="4xl"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               disabled={savingForm}
               onClick={() => setFormModal(null)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               form="applicant-full-form"
-              disabled={savingForm || Boolean(certFileError)}
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+              variant="primary"
+              size="md"
+              loading={savingForm}
+              disabled={Boolean(certFileError)}
             >
-              {savingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {savingForm
                 ? 'Saving...'
                 : formModal?.mode === 'create'
                 ? 'Create Applicant'
                 : 'Save All Changes'}
-            </button>
+            </Button>
           </div>
         }
       >

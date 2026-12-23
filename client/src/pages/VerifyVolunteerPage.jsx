@@ -4,6 +4,7 @@ import { CheckCircle2, Droplets, ShieldCheck, XCircle } from 'lucide-react';
 import api from '../api/client';
 import LoadingIndicator from '../components/ui/LoadingIndicator';
 import ScrambleText from '@/components/ui/scramble-text';
+import { Button } from '@/components/ui/button';
 
 export default function VerifyVolunteerPage() {
   const { regCode } = useParams();
@@ -42,7 +43,7 @@ export default function VerifyVolunteerPage() {
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] overflow-hidden">
         <div className="bg-gradient-to-br from-[#091442] to-[#172033] px-6 py-5 text-white flex items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-[#FCA5A5]">
+            <div className="text-xs font-bold uppercase tracking-widest text-[#FCA5A5]">
               Pondicherry University NSS
             </div>
             <h1 className="text-lg font-bold mt-0.5">Volunteer ID Verification</h1>
@@ -92,12 +93,9 @@ export default function VerifyVolunteerPage() {
             </div>
           )}
 
-          <Link
-            to="/"
-            className="flex items-center justify-center w-full py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
-          >
-            Back to NSS PU Portal
-          </Link>
+          <Button asChild variant="primary" size="md" className="w-full">
+            <Link to="/">Back to NSS PU Portal</Link>
+          </Button>
         </div>
       </div>
     </div>

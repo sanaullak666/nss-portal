@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, KeyRound, Loader2, Save, UserCircle } from 'lucide-react';
+import { Check, KeyRound, Save, UserCircle } from 'lucide-react';
 import api from '../../api/client';
 import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -12,6 +12,7 @@ import FloatingInput from '../../components/ui/FloatingInput';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
 import ProfileSkeleton from '../../components/ui/ProfileSkeleton';
+import { Button } from '@/components/ui/button';
 
 export default function VolunteerProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -107,12 +108,11 @@ export default function VolunteerProfilePage() {
         title="My Volunteer Profile"
         subtitle="Review your verified Pondicherry University academic & NSS record and update contact or team preferences."
         actions={
-          <Link
-            to="/change-password"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs sm:text-sm font-semibold transition-colors duration-150 shadow-xs"
-          >
-            <KeyRound className="w-4 h-4" strokeWidth={1.5} /> Change Password
-          </Link>
+          <Button asChild variant="secondary" size="md" className="gap-1.5">
+            <Link to="/change-password">
+              <KeyRound className="w-4 h-4" strokeWidth={1.5} /> Change Password
+            </Link>
+          </Button>
         }
       />
 
@@ -264,18 +264,10 @@ export default function VolunteerProfilePage() {
           onChange={(e) => setForm({ ...form, extra_curricular_skills: e.target.value })}
         />
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 min-h-[48px] px-6 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-        >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" strokeWidth={1.6} />
-          )}
+        <Button type="submit" variant="primary" size="md" loading={saving} className="gap-2">
+          {!saving && <Save className="w-4 h-4" strokeWidth={1.6} />}
           {saving ? 'Saving...' : 'Save Profile'}
-        </button>
+        </Button>
       </form>
     </div>
   );

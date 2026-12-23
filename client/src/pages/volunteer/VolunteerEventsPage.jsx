@@ -149,7 +149,7 @@ export default function VolunteerEventsPage() {
               key={t.id}
               type="button"
               onClick={() => setFilterTab(t.id)}
-              className={`px-3.5 min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 filterTab === t.id
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'

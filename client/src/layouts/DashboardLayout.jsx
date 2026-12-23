@@ -5,7 +5,6 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
-  CheckCheck,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
@@ -39,7 +38,7 @@ import {
 import { CalendarHeaderButton } from '../components/pwa/CalendarButton';
 import { LiquidNavbar } from '@/components/ui/liquid-glass-navbar';
 import { MorphSearch } from '@/components/ui/morph-search';
-import NssDynamicIsland from '@/components/ui/NssDynamicIsland';
+import ConfirmationModal from '../components/ui/ConfirmationModal';
 
 function getNavGroups(role) {
   if (role === 'admin') {
@@ -307,10 +306,9 @@ export default function DashboardLayout() {
   const {
     notifications = [],
     unreadCount = 0,
-    markAsRead,
-    markAllAsRead
+    markAsRead
   } = useNotifications() || {};
-  const { isStandalone, isOnline = true } = usePwa() || {};
+  const { isStandalone } = usePwa() || {};
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -328,6 +326,8 @@ export default function DashboardLayout() {
     }
   });
   const [railPanel, setRailPanel] = useState(null); // null | 'quick' | 'notifications'
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const sidebarWrapRef = useRef(null);
   const mobileDrawerRef = useRef(null);
 
@@ -395,9 +395,19 @@ export default function DashboardLayout() {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [railPanel]);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
+  const handleLogout = () => {
+    setLogoutConfirmOpen(true);
+  };
+
+  const executeLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      setLogoutConfirmOpen(false);
+      navigate('/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const renderGlassySidebarBody = ({ isMobileDrawer = false }) => {
@@ -436,24 +446,8 @@ export default function DashboardLayout() {
             currentPath={location.pathname}
           />
 
-          {/* Bottom Utility Icons + User Avatar */}
+          {/* Bottom Utility Icons + User Avatar (Desktop collapsed rail: Bell & Sign Out shown in top bar) */}
           <div className="flex flex-col items-center gap-1.5 w-full pt-2 border-t border-white/15">
-            <button
-              type="button"
-              onClick={() => setRailPanel((prev) => (prev === 'notifications' ? null : 'notifications'))}
-              title="Notifications"
-              aria-label="Notifications"
-              className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
-                railPanel === 'notifications'
-                  ? 'bg-white text-[#091442] shadow-sm'
-                  : 'text-white/75 hover:text-white hover:bg-white/14'
-              }`}
-            >
-              <Bell className="w-4 h-4" strokeWidth={1.8} />
-              {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#DC2626] ring-2 ring-[#091442] animate-pulse" />
-              )}
-            </button>
             <NavLink
               to="/change-password"
               title="Change Password"
@@ -468,15 +462,6 @@ export default function DashboardLayout() {
             >
               <KeyRound className="w-4 h-4" strokeWidth={1.8} />
             </NavLink>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign Out"
-              aria-label="Sign Out"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-red-200 hover:bg-red-500/25 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" strokeWidth={1.8} />
-            </button>
             <div
               title={`${user?.name || 'User'} (${roleLabel})`}
               className="mt-1 w-10 h-10 rounded-full bg-gradient-to-br from-[#991B1B] to-[#DC2626] border-2 border-white/40 text-white text-xs font-bold flex items-center justify-center shadow-sm select-none"
@@ -672,27 +657,29 @@ export default function DashboardLayout() {
               <Plus className="w-4 h-4 transition-transform duration-200" strokeWidth={2} />
             </button>
 
-            {/* Notifications Quick Drawer */}
-            <button
-              type="button"
-              onClick={() =>
-                setRailPanel((prev) => (prev === 'notifications' ? null : 'notifications'))
-              }
-              title="Notifications"
-              aria-label="Notifications"
-              className={`relative w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
-                railPanel === 'notifications'
-                  ? 'bg-[#172033] text-white shadow-xs'
-                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
-              }`}
-            >
-              <Bell className="w-4 h-4" strokeWidth={1.85} />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 rounded-full bg-[#DC2626] text-white text-[9px] font-bold flex items-center justify-center leading-none border border-white">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
+            {/* Notifications Quick Drawer (mobile drawer only; desktop top bar shows Bell) */}
+            {isMobileDrawer && (
+              <button
+                type="button"
+                onClick={() =>
+                  setRailPanel((prev) => (prev === 'notifications' ? null : 'notifications'))
+                }
+                title="Notifications"
+                aria-label="Notifications"
+                className={`relative w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
+                  railPanel === 'notifications'
+                    ? 'bg-[#172033] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033]'
+                }`}
+              >
+                <Bell className="w-4 h-4" strokeWidth={1.85} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 rounded-full bg-[#DC2626] text-white text-[9px] font-bold flex items-center justify-center leading-none border border-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Change Password */}
             <NavLink
@@ -711,10 +698,11 @@ export default function DashboardLayout() {
               <KeyRound className="w-4 h-4" strokeWidth={1.85} />
             </NavLink>
 
-            {/* Public Site */}
-            {!isStandalone && (
+            {/* Public Site (mobile drawer only; desktop top bar shows Public Site) */}
+            {isMobileDrawer && !isStandalone && (
               <Link
                 to="/"
+                onClick={closeMobileDrawer}
                 title="Public Website"
                 aria-label="Public Website"
                 className="w-8 h-8 rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172033] hover:scale-105 active:scale-95 transition-all duration-200"
@@ -723,16 +711,18 @@ export default function DashboardLayout() {
               </Link>
             )}
 
-            {/* Sign Out */}
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign Out"
-              aria-label="Sign Out"
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#991B1B] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" strokeWidth={1.85} />
-            </button>
+            {/* Sign Out (mobile drawer only; desktop top bar shows Sign Out) */}
+            {isMobileDrawer && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign Out"
+                aria-label="Sign Out"
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#991B1B] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" strokeWidth={1.85} />
+              </button>
+            )}
           </div>
 
           {/* Animated Vertical Section Label */}
@@ -755,7 +745,7 @@ export default function DashboardLayout() {
       <PwaOfflineNotice />
 
       {/* Mobile App Header (< lg) */}
-      <header className="lg:hidden sticky top-0 z-[var(--z-sticky)] bg-white/95 backdrop-blur-md text-[#172033] px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-[#E2E8F0]">
+      <header className="lg:hidden sticky top-0 z-[var(--z-sticky)] bg-white text-[#172033] px-3.5 pt-[env(safe-area-inset-top)] min-h-[56px] flex items-center justify-between gap-2 border-b border-[#E2E8F0]">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -765,20 +755,9 @@ export default function DashboardLayout() {
           >
             <Menu className="w-4 h-4" strokeWidth={1.75} />
           </button>
-          <img
-            src={NSS_PU_APP.icon}
-            alt={NSS_PU_APP.appName}
-            className="w-7 h-7 rounded-lg border border-[#E2E8F0] bg-white shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="font-bold text-sm truncate leading-tight text-[#172033]">
-              {NSS_PU_APP.appName} &middot; {roleLabel}
-            </div>
-            <div className="text-[11px] text-[#64748B] truncate leading-tight">
-              {user?.unit_number ? `${user.unit_number} · ` : ''}
-              {contextTitle}
-            </div>
-          </div>
+          <h1 className="font-bold text-sm sm:text-base truncate leading-tight text-[#172033] min-w-0">
+            {contextTitle}
+          </h1>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -868,65 +847,6 @@ export default function DashboardLayout() {
               </div>
             )}
 
-            {/* Floating Notifications Popover beside Sidebar Rail */}
-            {railPanel === 'notifications' && (
-              <div className="absolute left-full top-20 ml-3 w-80 rounded-2xl nss-glass-popover overflow-hidden z-[var(--z-popover)] nss-popover-enter">
-                <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-[#172033]">Notifications</div>
-                    <div className="text-[11px] text-[#64748B]">
-                      {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {unreadCount > 0 && markAllAsRead && (
-                      <button
-                        type="button"
-                        onClick={markAllAsRead}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E2E8F0] text-[11px] font-semibold text-[#172033] hover:bg-[#F1F5F9] cursor-pointer"
-                      >
-                        <CheckCheck className="w-3 h-3 text-[#15803D]" /> Clear
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setRailPanel(null)}
-                      className="p-1 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]">
-                  {notifications.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-[#64748B]">
-                      No recent notifications within the last 48 hours.
-                    </div>
-                  ) : (
-                    notifications.slice(0, 8).map((n) => (
-                      <button
-                        key={n.id}
-                        type="button"
-                        onClick={() => {
-                          if (!n.is_read && markAsRead) markAsRead(n.id);
-                          setRailPanel(null);
-                          if (n.url) navigate(n.url);
-                        }}
-                        className={`w-full text-left px-4 py-3 hover:bg-[#F8FAFC] transition-colors cursor-pointer ${
-                          n.is_read ? '' : 'bg-[#FEF2F2]/40'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#172033] truncate">{n.title}</span>
-                          {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />}
-                        </div>
-                        <p className="text-[11px] text-[#475569] mt-0.5 line-clamp-2">{n.body}</p>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </aside>
 
@@ -986,19 +906,6 @@ export default function DashboardLayout() {
             </div>
           </div>
 
-          <NssDynamicIsland
-            role={user?.role}
-            roleLabel={roleLabel}
-            unitNumber={user?.unit_number}
-            unreadCount={unreadCount}
-            isOnline={isOnline}
-            latestNotification={notifications.find((n) => !n.is_read) || notifications[0] || null}
-            onOpenNotification={(n) => {
-              if (!n.is_read && markAsRead) markAsRead(n.id);
-              if (n.url) navigate(n.url);
-            }}
-            onNavigate={(path) => navigate(path)}
-          />
           <PwaInstallBanner />
           <PushEnableBanner />
           <PushEnablePromptModal />
@@ -1008,12 +915,14 @@ export default function DashboardLayout() {
         </main>
       </div>
 
-      {/* Mobile Floating Liquid Glass Navigation Bar */}
-      <div className="lg:hidden fixed bottom-3 inset-x-0 z-[var(--z-sticky)] flex justify-center px-3 pb-[env(safe-area-inset-bottom)] pointer-events-none">
+      {/* Mobile Solid Bottom Navigation Bar */}
+      <div className="lg:hidden fixed bottom-2.5 inset-x-0 z-[var(--z-sticky)] flex justify-center px-2 pb-[env(safe-area-inset-bottom)] pointer-events-none">
         <LiquidNavbar
-          className="pointer-events-auto shadow-lg"
+          className="pointer-events-auto"
           tone="light"
-          compact={true}
+          compact={false}
+          stacked={true}
+          solid={true}
           sound={false}
           active={(() => {
             const idx = mobileBottomItems.findIndex(
@@ -1047,6 +956,18 @@ export default function DashboardLayout() {
           }}
         />
       </div>
+
+      <ConfirmationModal
+        open={logoutConfirmOpen}
+        onClose={() => !loggingOut && setLogoutConfirmOpen(false)}
+        onConfirm={executeLogout}
+        loading={loggingOut}
+        variant="danger"
+        icon={LogOut}
+        title="Sign Out of NSS Portal?"
+        description="Your active session on this device will end and you will need to sign in again."
+        confirmLabel="Sign Out"
+      />
     </div>
   );
 }

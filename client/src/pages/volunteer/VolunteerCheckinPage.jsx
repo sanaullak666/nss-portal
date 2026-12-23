@@ -22,6 +22,7 @@ import FloatingInput from '../../components/ui/FloatingInput';
 import ModernSelect from '../../components/ui/ModernSelect';
 import PageHero from '../../components/ui/PageHero';
 import SlidingTabTable from '@/components/ui/sliding-tab-table';
+import { Button } from '@/components/ui/button';
 
 function computeDistanceMeters(lat1, lng1, lat2, lng2) {
   const nums = [lat1, lng1, lat2, lng2].map(Number);
@@ -389,13 +390,9 @@ export default function VolunteerCheckinPage() {
         title="QR Attendance Check-in"
         subtitle="Scan your Unit Leader's live QR code, upload a captured QR photo, or enter the 6-digit event code."
         actions={
-          <button
-            type="button"
-            onClick={() => loadData()}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-xs"
-          >
+          <Button type="button" variant="secondary" size="md" onClick={() => loadData()} className="gap-1.5">
             <RefreshCw className="w-4 h-4" strokeWidth={1.5} /> Refresh Live Events
-          </button>
+          </Button>
         }
       />
 
@@ -447,19 +444,17 @@ export default function VolunteerCheckinPage() {
                 : 'Your browser will ask for Location access when you check in, or tap Verify My Location now.'}
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="md"
             onClick={() => captureVolunteerGps({ forceFresh: true }).catch(() => {})}
-            disabled={locatingGps}
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+            loading={locatingGps}
+            className="gap-1.5 shrink-0"
           >
-            {locatingGps ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <LocateFixed className="w-3.5 h-3.5" strokeWidth={1.75} />
-            )}
+            {!locatingGps && <LocateFixed className="w-3.5 h-3.5" strokeWidth={1.75} />}
             {locatingGps ? 'Locating...' : geoCoords ? 'Refresh GPS' : 'Verify My Location'}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -471,12 +466,11 @@ export default function VolunteerCheckinPage() {
               To check in, first sign up for an Open event (and wait for Unit Leader approval), then wait until the event is marked Live.
             </p>
           </div>
-          <Link
-            to="/volunteer/events"
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold shrink-0 transition-colors"
-          >
-            <CalendarDays className="w-4 h-4" /> Browse Open Events
-          </Link>
+          <Button asChild variant="primary" size="md" className="gap-1.5 shrink-0">
+            <Link to="/volunteer/events">
+              <CalendarDays className="w-4 h-4" /> Browse Open Events
+            </Link>
+          </Button>
         </div>
       )}
 
@@ -507,31 +501,37 @@ export default function VolunteerCheckinPage() {
           />
           <div className="flex flex-wrap gap-3">
             {!scanning ? (
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={startScanner}
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+                className="flex-1 gap-2"
               >
                 <Camera className="w-4 h-4" strokeWidth={1.5} /> Start Camera Scanner
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="danger"
+                size="md"
                 onClick={stopScanner}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+                className="flex-1 gap-2"
               >
                 <CameraOff className="w-4 h-4" strokeWidth={1.5} /> Stop Scanner
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white disabled:opacity-50 text-[#172033] text-sm font-semibold cursor-pointer transition-colors duration-150"
+              className="gap-2"
             >
               <ImageUp className="w-4 h-4 text-[#475569]" strokeWidth={1.5} /> Upload QR Image
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -580,14 +580,16 @@ export default function VolunteerCheckinPage() {
               required
             />
 
-            <button
+            <Button
               type="submit"
-              disabled={loading || liveEvents.length === 0}
-              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+              variant="primary"
+              size="md"
+              loading={loading}
+              disabled={liveEvents.length === 0}
+              className="w-full"
             >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? 'Checking in...' : 'Submit Check-in'}
-            </button>
+            </Button>
           </form>
         </div>
       </div>
@@ -628,7 +630,7 @@ export default function VolunteerCheckinPage() {
                 {a.geofence_verified &&
                   a.checkin_distance_m !== null &&
                   a.checkin_distance_m !== undefined && (
-                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 mt-0.5 tabular-nums">
                       <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
                       GPS Verified ({a.checkin_distance_m}m)
                     </div>
@@ -662,7 +664,7 @@ export default function VolunteerCheckinPage() {
                   {a.geofence_verified &&
                     a.checkin_distance_m !== null &&
                     a.checkin_distance_m !== undefined && (
-                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                         <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
                         GPS {a.checkin_distance_m}m
                       </span>

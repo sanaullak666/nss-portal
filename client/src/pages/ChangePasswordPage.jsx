@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, Loader2, Lock, LogOut } from 'lucide-react';
+import { KeyRound, Lock, LogOut } from 'lucide-react';
 import api from '../api/client';
 import { getHomePathForRole, getLoginPathForRole, useAuth } from '../context/AuthContext';
 import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
 import FloatingInput from '../components/ui/FloatingInput';
+import { Button } from '@/components/ui/button';
 
 export default function ChangePasswordPage() {
   const { user, setUser, logout } = useAuth();
@@ -60,7 +61,7 @@ export default function ChangePasswordPage() {
       <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] overflow-hidden">
         <div className="bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] px-6 py-5 text-white flex items-center justify-between gap-3">
           <div>
-            <span className="inline-block font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
+            <span className="inline-block font-mono text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
               Account Security
             </span>
             <h1 className="text-lg font-bold text-white">
@@ -119,35 +120,34 @@ export default function ChangePasswordPage() {
               required
             />
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            <Button type="submit" variant="primary" size="md" loading={loading} className="w-full">
               {loading ? 'Updating...' : 'Update Password'}
-            </button>
+            </Button>
           </form>
 
-          <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
+          <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
             {!user?.mustChangePassword ? (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => navigate(getHomePathForRole(user?.role))}
-                className="font-semibold text-[#0F1F5C] hover:underline cursor-pointer"
+                className="font-semibold text-[#0F1F5C]"
               >
                 &larr; Back to Dashboard
-              </button>
+              </Button>
             ) : (
               <span className="text-[#64748B]">Required on first login</span>
             )}
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 font-semibold text-[#C81E2B] hover:underline cursor-pointer"
+              className="gap-1.5 font-semibold text-[#C81E2B]"
             >
               <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} /> Sign Out
-            </button>
+            </Button>
           </div>
         </div>
       </div>

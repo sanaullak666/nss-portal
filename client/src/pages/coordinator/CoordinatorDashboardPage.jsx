@@ -134,7 +134,7 @@ export default function CoordinatorDashboardPage() {
               subtext={`${attSummary.totalAttendedInstances || 0} / ${attSummary.totalAttendanceRecords || 0} finalized events`}
               statusPill={
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                     attSummary.hasAttendanceData && attSummary.overallAttendancePercentage >= 75
                       ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
                       : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
@@ -148,13 +148,13 @@ export default function CoordinatorDashboardPage() {
               footer={
                 <div className="grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Present</div>
+                    <div className="text-xs font-semibold uppercase text-[#64748B]">Present</div>
                     <div className="text-sm font-bold tabular-nums text-[#15803D]">
                       {attSummary.totalAttendedInstances || 0}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Missed</div>
+                    <div className="text-xs font-semibold uppercase text-[#64748B]">Missed</div>
                     <div className="text-sm font-bold tabular-nums text-[#DC2626]">
                       {attSummary.totalMissedInstances || 0}
                     </div>
@@ -199,9 +199,9 @@ export default function CoordinatorDashboardPage() {
               <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">
                 {chartTab === 'overview' ? 'Unit Activity' : 'Events by Month'}
               </h2>
-              <p className="text-[11px] text-[#646D67]">Scoped to {user?.unit_number}</p>
+              <p className="text-xs text-[#646D67]">Scoped to {user?.unit_number}</p>
             </div>
-            <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
+            <div className="inline-flex p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
                 { key: 'overview', label: 'Overview' },
                 { key: 'monthly', label: 'Monthly' }
@@ -210,7 +210,7 @@ export default function CoordinatorDashboardPage() {
                   key={t.key}
                   type="button"
                   onClick={() => setChartTab(t.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`px-3 min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                     chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
@@ -304,7 +304,7 @@ export default function CoordinatorDashboardPage() {
             </div>
             <Link
               to="/coordinator/applicants"
-              className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
+              className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               Review
             </Link>
@@ -369,7 +369,7 @@ export default function CoordinatorDashboardPage() {
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-[#172033] truncate">{v.name}</div>
-                        <div className="text-[11px] text-[#646D67] truncate">
+                        <div className="text-xs text-[#646D67] truncate">
                           <span className="font-mono">{v.reg_code}</span>
                           {v.department ? ` · ${v.department}` : ''}
                         </div>
@@ -381,7 +381,7 @@ export default function CoordinatorDashboardPage() {
                         {v.attendedEvents} / {v.totalEvents}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
                       >
                         {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
                       </span>

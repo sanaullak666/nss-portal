@@ -39,6 +39,7 @@ import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import { Button } from '@/components/ui/button';
 
 const WINDOW_STATUS_STYLES = {
   draft: 'bg-slate-100 text-[#475569] border-[#E2E8F0]',
@@ -635,13 +636,9 @@ export default function AdminOdPage() {
         title="On-Duty (OD) Management"
         subtitle="Configure OD application windows directly from existing NSS events, verify PRESENT attendance eligibility, and review volunteer applications."
         actions={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-          >
+          <Button type="button" variant="primary" size="md" onClick={openCreateModal}>
             <Plus className="w-4 h-4" strokeWidth={1.75} /> Create OD Application Window
-          </button>
+          </Button>
         }
       />
 
@@ -710,21 +707,13 @@ export default function AdminOdPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {activeTab === 'applications' && (
-            <button
-              type="button"
-              onClick={openCreateAppModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer transition-colors"
-            >
+            <Button type="button" variant="secondary" size="sm" onClick={openCreateAppModal}>
               <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} /> Add OD Application
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FEF2F2] hover:bg-red-100 text-[#991B1B] border border-[#FECACA] text-xs font-semibold cursor-pointer transition-colors"
-          >
+          <Button type="button" variant="primary" size="sm" onClick={openCreateModal}>
             <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> New Window
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -742,13 +731,9 @@ export default function AdminOdPage() {
                 title="No OD Application Windows Configured"
                 description="Select an existing NSS event to configure opening and closing schedules for eligible PRESENT volunteers."
                 action={
-                  <button
-                    type="button"
-                    onClick={openCreateModal}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors"
-                  >
+                  <Button type="button" variant="primary" size="sm" onClick={openCreateModal}>
                     <Plus className="w-4 h-4" /> Create OD Application Window
-                  </button>
+                  </Button>
                 }
               />
             </div>
@@ -816,64 +801,70 @@ export default function AdminOdPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E2E8F0]">
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="sm"
                       onClick={() => {
                         setAppFilters((prev) => ({ ...prev, eventId: String(win.event_id) }));
                         setActiveTab('applications');
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[34px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer transition-colors"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" /> View Applications ({win.total_applications})
-                    </button>
+                    </Button>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => openEditModal(win)}
-                        className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" /> Edit
-                      </button>
+                      </Button>
 
                       {win.effective_status === 'draft' && (
-                        <button
+                        <Button
                           type="button"
+                          variant="primary"
+                          size="sm"
                           onClick={() => requestStatusChange(win, 'publish')}
-                          className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                         >
                           Publish
-                        </button>
+                        </Button>
                       )}
 
                       {(win.effective_status === 'open' || win.effective_status === 'scheduled') && (
-                        <button
+                        <Button
                           type="button"
+                          variant="danger"
+                          size="sm"
                           onClick={() => requestStatusChange(win, 'manually_closed')}
-                          className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                         >
                           <Lock className="w-3.5 h-3.5" /> Manual Close
-                        </button>
+                        </Button>
                       )}
 
                       {win.effective_status === 'manually_closed' && (
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => requestStatusChange(win, 'reopen')}
-                          className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563EB] border border-blue-200 text-xs font-semibold cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" /> Reopen
-                        </button>
+                        </Button>
                       )}
 
-                      <button
+                      <Button
                         type="button"
+                        variant="danger"
+                        size="sm"
                         onClick={() => requestDeleteWindow(win)}
-                        className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded-xl lg:rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                         title="Delete OD Window"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Delete
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -940,23 +931,25 @@ export default function AdminOdPage() {
                 />
 
                 {pendingVisibleIds.length > 0 && pendingVisibleIds.length < applications.length && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={selectPendingVisible}
-                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-[#B45309] border border-amber-200 text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Select Pending ({pendingVisibleIds.length})
-                  </button>
+                  </Button>
                 )}
 
                 {selectedAppIds.length > 0 && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={clearAppSelection}
-                    className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Clear Selection
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -965,27 +958,30 @@ export default function AdminOdPage() {
                   <span className="px-2.5 py-1 rounded-full bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] text-xs font-semibold tabular-nums">
                     {selectedApps.length} selected
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => openDecisionDialog(selectedApps, 'approved')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-colors"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" /> Approve Selected ({selectedApps.length})
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="sm"
                     onClick={() => openDecisionDialog(selectedApps, 'rejected')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
                   >
                     <XCircle className="w-3.5 h-3.5" /> Reject Selected ({selectedApps.length})
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="sm"
                     onClick={() => requestDeleteApplications(selectedApps)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Delete Selected ({selectedApps.length})
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -1010,13 +1006,9 @@ export default function AdminOdPage() {
                   description="Eligible volunteers with verified PRESENT attendance will appear here once they submit OD applications or are added by an admin."
                   action={
                     windows.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={openCreateAppModal}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] text-white text-xs font-semibold cursor-pointer transition-colors"
-                      >
+                      <Button type="button" variant="primary" size="sm" onClick={openCreateAppModal}>
                         <UserPlus className="w-4 h-4" /> Add OD Application
-                      </button>
+                      </Button>
                     ) : null
                   }
                 />
@@ -1055,7 +1047,7 @@ export default function AdminOdPage() {
                             {group.event_unit_number || 'ALL UNITS'}
                           </span>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                               WINDOW_STATUS_STYLES[group.effective_window_status] ||
                               WINDOW_STATUS_STYLES.closed
                             }`}
@@ -1074,27 +1066,30 @@ export default function AdminOdPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       {groupSelectedApps.length > 0 && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            variant="primary"
+                            size="sm"
                             onClick={() => openDecisionDialog(groupSelectedApps, 'approved')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-colors"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Approve ({groupSelectedApps.length})
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
                             onClick={() => openDecisionDialog(groupSelectedApps, 'rejected')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Reject ({groupSelectedApps.length})
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
                             onClick={() => requestDeleteApplications(groupSelectedApps)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Delete ({groupSelectedApps.length})
-                          </button>
+                          </Button>
                         </>
                       )}
                       <span className="text-xs font-mono font-semibold text-[#475569] tabular-nums">
@@ -1179,34 +1174,40 @@ export default function AdminOdPage() {
                         </div>
 
                         <div className="flex flex-wrap gap-2">
-                          <button
+                          <Button
                             type="button"
+                            variant="primary"
+                            size="sm"
+                            className="flex-1"
                             onClick={() => openDecisionDialog(app, 'approved')}
-                            className="flex-1 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
+                            className="flex-1"
                             onClick={() => openDecisionDialog(app, 'rejected')}
-                            className="flex-1 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Reject
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => openEditAppModal(app)}
-                            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" /> Edit
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
                             onClick={() => requestDeleteApplications(app)}
-                            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Delete
-                          </button>
+                          </Button>
                         </div>
                       </div>
                       );
@@ -1315,36 +1316,40 @@ export default function AdminOdPage() {
                             </td>
                             <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                <button
+                                <Button
                                   type="button"
+                                  variant="primary"
+                                  size="sm"
                                   onClick={() => openDecisionDialog(app, 'approved')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() => openDecisionDialog(app, 'rejected')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
                                 >
                                   <XCircle className="w-3.5 h-3.5" /> Reject
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => openEditAppModal(app)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-semibold cursor-pointer"
                                   title="Edit Application"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" /> Edit
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() => requestDeleteApplications(app)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 text-xs font-semibold cursor-pointer"
                                   title="Delete Application"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" /> Delete
-                                </button>
+                                </Button>
                               </div>
                             </td>
                           </tr>
@@ -1375,31 +1380,32 @@ export default function AdminOdPage() {
         size="2xl"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               disabled={savingWindow}
               onClick={() => setWindowModal(null)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               form="od-window-form"
+              variant="primary"
+              size="md"
+              loading={savingWindow}
               disabled={
-                savingWindow ||
-                (windowModal?.mode === 'create' &&
-                  (!selectedEventId || Boolean(eventEligibility?.existingWindow)))
+                windowModal?.mode === 'create' &&
+                (!selectedEventId || Boolean(eventEligibility?.existingWindow))
               }
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
             >
-              {savingWindow && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {savingWindow
                 ? 'Saving...'
                 : windowModal?.mode === 'create'
                 ? 'Create OD Window'
                 : 'Save OD Window'}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -1435,7 +1441,7 @@ export default function AdminOdPage() {
                   <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#991B1B]">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[#991B1B]">
                           Existing Event (Read-Only)
                         </span>
                         <h3 className="text-base font-bold text-[#172033]">
@@ -1498,7 +1504,7 @@ export default function AdminOdPage() {
                                 <span className="font-mono text-[#64748B]">({rec.reg_code})</span>
                               </div>
                               <span
-                                className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${
                                   rec.eligible
                                     ? 'bg-emerald-50 text-[#15803D]'
                                     : rec.attendance_status === 'UNVERIFIED'
@@ -1617,25 +1623,22 @@ export default function AdminOdPage() {
         footer={
           decisionModal ? (
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
                 disabled={decidingBusy}
                 onClick={() => setDecisionModal(null)}
-                className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
                 form="od-decision-form"
-                disabled={decidingBusy}
-                className={`inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl text-white text-xs font-semibold cursor-pointer disabled:opacity-60 ${
-                  decisionModal.decision === 'approved'
-                    ? 'bg-[#15803D] hover:bg-emerald-800'
-                    : 'bg-[#DC2626] hover:bg-red-700'
-                }`}
+                variant={decisionModal.decision === 'approved' ? 'primary' : 'danger'}
+                size="md"
+                loading={decidingBusy}
               >
-                {decidingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {decisionModal.apps.length > 1
                   ? decisionModal.decision === 'approved'
                     ? `Confirm Bulk Approval (${decisionModal.apps.length})`
@@ -1643,7 +1646,7 @@ export default function AdminOdPage() {
                   : decisionModal.decision === 'approved'
                   ? 'Confirm Approval'
                   : 'Confirm Rejection'}
-              </button>
+              </Button>
             </div>
           ) : null
         }
@@ -1685,7 +1688,7 @@ export default function AdminOdPage() {
                         {app.volunteer_name}{' '}
                         <span className="font-mono text-[#64748B]">({app.reg_code})</span>
                       </span>
-                      <span className="text-[11px] capitalize text-[#64748B] shrink-0">
+                      <span className="text-xs capitalize text-[#64748B] shrink-0">
                         {app.status}
                       </span>
                     </div>
@@ -1728,23 +1731,25 @@ export default function AdminOdPage() {
         size="lg"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               disabled={savingCreateApp}
               onClick={() => setCreateAppModal(false)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               form="od-create-app-form"
-              disabled={savingCreateApp || !createAppForm.volunteer_id}
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#0F1F5C] hover:bg-[#172E7C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+              variant="primary"
+              size="md"
+              loading={savingCreateApp}
+              disabled={!createAppForm.volunteer_id}
             >
-              {savingCreateApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {savingCreateApp ? 'Saving...' : 'Create Application'}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -1852,23 +1857,24 @@ export default function AdminOdPage() {
         size="md"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               disabled={savingEditApp}
               onClick={() => setEditAppModal(null)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               form="od-edit-app-form"
-              disabled={savingEditApp}
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+              variant="primary"
+              size="md"
+              loading={savingEditApp}
             >
-              {savingEditApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {savingEditApp ? 'Saving...' : 'Save Changes'}
-            </button>
+            </Button>
           </div>
         }
       >

@@ -18,6 +18,7 @@ import {
   Users
 } from 'lucide-react';
 import api from '../api/client';
+import { Button } from '@/components/ui/button';
 
 const FAQS = [
   {
@@ -177,29 +178,47 @@ export default function HomePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  to="/register"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-sm font-semibold transition-colors duration-150 shadow-sm"
-                >
-                  {acceptingRegistrations ? 'Register as Volunteer' : 'View Registration Status'}
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-                </Link>
+                {acceptingRegistrations ? (
+                  <>
+                    <Button asChild variant="primary" size="md" className="gap-2">
+                      <Link to="/register">
+                        Register as Volunteer
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                      </Link>
+                    </Button>
 
-                <Link
-                  to="/track-registration"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 text-sm font-semibold transition-colors duration-150"
-                >
-                  <Search className="w-4 h-4" strokeWidth={1.75} />
-                  Track Application
-                </Link>
+                    <Button
+                      asChild
+                      variant="secondary"
+                      size="md"
+                      className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/20"
+                    >
+                      <Link to="/track-registration">
+                        <Search className="w-4 h-4" strokeWidth={1.75} />
+                        Track Application
+                      </Link>
+                    </Button>
+                  </>
+                ) : (
+                  <Button asChild variant="primary" size="md" className="gap-2">
+                    <Link to="/track-registration">
+                      <Search className="w-4 h-4" strokeWidth={1.75} />
+                      Track Application
+                    </Link>
+                  </Button>
+                )}
 
-                <Link
-                  to="/login"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 text-sm font-semibold transition-colors duration-150"
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="md"
+                  className="gap-2 text-slate-200 hover:text-white hover:bg-white/10"
                 >
-                  <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
-                  Portal Login
-                </Link>
+                  <Link to="/login">
+                    <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
+                    Portal Login
+                  </Link>
+                </Button>
               </div>
             </div>
 
@@ -210,7 +229,7 @@ export default function HomePage() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Campus Wing Overview
                   </span>
-                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
+                  <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
                     Not Me, But You
                   </span>
                 </div>
@@ -220,19 +239,19 @@ export default function HomePage() {
                     <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">
                       {units.length}
                     </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5">NSS Units</div>
+                    <div className="text-xs text-slate-300 mt-0.5">NSS Units</div>
                   </div>
                   <div className="rounded-xl bg-white/[0.07] border border-white/10 p-3">
                     <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">
                       {totalDepartments || '--'}
                     </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5">Departments</div>
+                    <div className="text-xs text-slate-300 mt-0.5">Departments</div>
                   </div>
                   <div className="rounded-xl bg-white/[0.07] border border-white/10 p-3">
                     <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">
                       {totalCourses || '--'}
                     </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5">Programmes</div>
+                    <div className="text-xs text-slate-300 mt-0.5">Programmes</div>
                   </div>
                 </div>
 
@@ -248,15 +267,17 @@ export default function HomePage() {
                       onChange={(e) => setVerifyCode(e.target.value)}
                       placeholder="Enter certificate code..."
                       aria-label="Certificate verification code"
-                      className="flex-1 min-w-0 h-10 rounded-xl bg-white/10 border border-white/20 px-3 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-white/50 focus:bg-white/15"
+                      className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] rounded-full bg-white/10 border border-white/20 px-4 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-white/50 focus:bg-white/15"
                     />
-                    <button
+                    <Button
                       type="submit"
+                      variant="secondary"
+                      size="sm"
                       disabled={!verifyCode.trim()}
-                      className="shrink-0 h-10 px-3.5 rounded-xl bg-white text-[#091442] hover:bg-slate-100 disabled:opacity-50 text-xs font-semibold cursor-pointer transition-colors"
+                      className="shrink-0 text-[#091442] border-white"
                     >
                       Verify
-                    </button>
+                    </Button>
                   </form>
                 </div>
               </div>
@@ -397,7 +418,7 @@ export default function HomePage() {
                     key={unit}
                     type="button"
                     onClick={() => setActiveUnit(unit)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors border ${
+                    className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-colors border ${
                       isActive
                         ? 'bg-[#091442] text-white border-[#091442]'
                         : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#172033]'
@@ -406,7 +427,7 @@ export default function HomePage() {
                     {unit}
                     {count > 0 && (
                       <span
-                        className={`ml-1.5 font-mono text-[11px] ${
+                        className={`ml-1.5 font-mono text-xs ${
                           isActive ? 'text-slate-300' : 'text-[#64748B]'
                         }`}
                       >
@@ -552,18 +573,14 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-sm font-semibold transition-colors"
-            >
-              Register Now <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#091442] hover:bg-[#172E7C] text-white text-sm font-semibold transition-colors"
-            >
-              Portal Login
-            </Link>
+            <Button asChild variant="primary" size="md" className="gap-2">
+              <Link to="/register">
+                Register Now <ArrowRight className="w-4 h-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="md">
+              <Link to="/login">Portal Login</Link>
+            </Button>
           </div>
         </div>
       </section>

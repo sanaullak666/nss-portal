@@ -24,6 +24,7 @@ import StatCard from '../../components/ui/StatCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import FacetDataTable from '@/components/ui/facet-data-table';
+import { Button } from '@/components/ui/button';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -347,14 +348,15 @@ export default function CoordinatorsPage() {
                 required
               />
             </div>
-            <button
+            <Button
               type="submit"
-              disabled={submitting}
-              className="min-h-[50px] inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors duration-150 shadow-sm"
+              variant="primary"
+              size="md"
+              loading={submitting}
+              className="min-h-[50px] shrink-0"
             >
-              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {submitting ? 'Adding...' : 'Create'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -401,43 +403,44 @@ export default function CoordinatorsPage() {
                   Last Login: {c.last_login ? new Date(c.last_login).toLocaleString('en-IN') : 'Never'}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="flex-1"
                     onClick={() => handleResetPassword(c)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
                   >
                     <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} /> Reset Password
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant={c.status === 'active' ? 'danger' : 'primary'}
+                    size="sm"
                     onClick={() => handleToggleStatus(c)}
-                    className={`inline-flex items-center justify-center gap-1 px-3 min-h-[44px] rounded-xl text-xs font-semibold cursor-pointer ${
-                      c.status === 'active'
-                        ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    }`}
                   >
                     <Power className="w-3.5 h-3.5" strokeWidth={1.5} />
                     {c.status === 'active' ? 'Deactivate' : 'Activate'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="icon"
                     onClick={() => openEditModal(c)}
                     aria-label={`Edit ${c.name}`}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
                     title="Edit Unit Leader"
                   >
                     <Edit3 className="w-4 h-4" strokeWidth={1.5} />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="icon"
                     onClick={() => handleDelete(c)}
                     aria-label={`Delete ${c.name}`}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
                     title="Delete Unit Leader"
                   >
                     <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))
@@ -518,41 +521,43 @@ export default function CoordinatorsPage() {
                   align: 'right',
                   cell: (c) => (
                     <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleResetPassword(c)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       >
-                        <KeyRound className="w-4 h-4" strokeWidth={1.5} /> Reset Password
-                      </button>
-                      <button
+                        <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} /> Reset Password
+                      </Button>
+                      <Button
                         type="button"
+                        variant={c.status === 'active' ? 'danger' : 'primary'}
+                        size="sm"
                         onClick={() => handleToggleStatus(c)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors duration-150 ${
-                          c.status === 'active'
-                            ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        }`}
                       >
-                        <Power className="w-4 h-4" strokeWidth={1.5} />
+                        <Power className="w-3.5 h-3.5" strokeWidth={1.5} />
                         {c.status === 'active' ? 'Deactivate' : 'Activate'}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => openEditModal(c)}
-                        className="p-1.5 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer align-middle transition-colors duration-150"
                         title="Edit Unit Leader"
+                        aria-label={`Edit ${c.name}`}
                       >
-                        <Edit3 className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
-                      <button
+                        <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </Button>
+                      <Button
                         type="button"
+                        variant="danger"
+                        size="sm"
                         onClick={() => handleDelete(c)}
-                        className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer align-middle transition-colors duration-150"
                         title="Delete Unit Leader"
+                        aria-label={`Delete ${c.name}`}
                       >
-                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </Button>
                     </div>
                   )
                 }
@@ -571,23 +576,24 @@ export default function CoordinatorsPage() {
         size="md"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               disabled={savingEdit}
               onClick={() => setEditingCoord(null)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               form="edit-coord-form"
-              disabled={savingEdit}
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+              variant="primary"
+              size="md"
+              loading={savingEdit}
             >
-              {savingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {savingEdit ? 'Saving...' : 'Save Changes'}
-            </button>
+            </Button>
           </div>
         }
       >

@@ -37,6 +37,7 @@ import NoSearchResults from '../../components/ui/NoSearchResults';
 import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
+import { Button } from '@/components/ui/button';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 const STATUSES = ['draft', 'scheduled', 'open', 'live', 'closed', 'cancelled'];
@@ -335,13 +336,9 @@ export default function EventsManagePage() {
             : `Create, review sign-ups, and run live attendance events for ${user?.unit_number}.`
         }
         actions={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-          >
+          <Button type="button" variant="primary" size="md" onClick={openCreateModal} className="gap-2">
             <Plus className="w-4 h-4" strokeWidth={1.5} /> Create Event
-          </button>
+          </Button>
         }
       />
 
@@ -385,7 +382,7 @@ export default function EventsManagePage() {
           <button
             type="button"
             onClick={() => setStatusFilter('')}
-            className={`px-3.5 min-h-[34px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
               statusFilter === ''
                 ? 'bg-[#172033] text-white shadow-xs'
                 : 'text-[#475569] hover:text-[#172033]'
@@ -398,7 +395,7 @@ export default function EventsManagePage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3.5 min-h-[34px] rounded-full text-xs font-semibold capitalize transition-all cursor-pointer ${
+              className={`px-3.5 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold capitalize transition-all cursor-pointer ${
                 statusFilter === st
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'
@@ -476,20 +473,12 @@ export default function EventsManagePage() {
         size="lg"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] cursor-pointer"
-            >
+            <Button type="button" variant="secondary" size="md" onClick={() => setShowModal(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              form="nss-event-form"
-              className="px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer transition-colors"
-            >
+            </Button>
+            <Button type="submit" variant="primary" size="md" form="nss-event-form">
               {editingId ? 'Save Event' : 'Create Event'}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -565,7 +554,7 @@ export default function EventsManagePage() {
                       <ShieldCheck className="w-4 h-4 text-[#991B1B]" strokeWidth={1.75} />
                       <span>Geo-Fenced Smart Attendance (Anti-Proxy)</span>
                     </div>
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-xs text-[#64748B]">
                       Verify volunteers are physically within range of this venue when scanning QR or entering the 6-digit code.
                     </p>
                   </div>
@@ -587,22 +576,20 @@ export default function EventsManagePage() {
                 {form.geofence_enabled && (
                   <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="sm"
                         onClick={handleUseMyLocation}
-                        disabled={locatingVenue}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
+                        loading={locatingVenue}
+                        className="gap-1.5"
                       >
-                        {locatingVenue ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <LocateFixed className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        )}
+                        {!locatingVenue && <LocateFixed className="w-3.5 h-3.5" strokeWidth={1.75} />}
                         {locatingVenue ? 'Getting GPS...' : 'Use My Current Location'}
-                      </button>
+                      </Button>
 
                       {venueGpsAccuracy !== null && (
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold tabular-nums">
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
                           GPS accuracy &plusmn;{venueGpsAccuracy}m
                         </span>
                       )}
@@ -611,16 +598,17 @@ export default function EventsManagePage() {
                         form.venue_lng !== '' &&
                         Number.isFinite(Number(form.venue_lat)) &&
                         Number.isFinite(Number(form.venue_lng)) && (
-                          <a
-                            href={`https://www.google.com/maps?q=${encodeURIComponent(
-                              `${form.venue_lat},${form.venue_lng}`
-                            )}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-3 min-h-[40px] rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#172033] text-xs font-semibold transition-colors"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" /> Verify on Maps
-                          </a>
+                          <Button asChild variant="secondary" size="sm" className="gap-1">
+                            <a
+                              href={`https://www.google.com/maps?q=${encodeURIComponent(
+                                `${form.venue_lat},${form.venue_lng}`
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" /> Verify on Maps
+                            </a>
+                          </Button>
                         )}
                     </div>
 
@@ -652,7 +640,7 @@ export default function EventsManagePage() {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <FieldLabel label="Allowed Check-In Radius (meters)" />
-                        <span className="text-[11px] font-mono text-[#64748B] tabular-nums">
+                        <span className="text-xs font-mono text-[#64748B] tabular-nums">
                           30m &ndash; 5000m
                         </span>
                       </div>
@@ -664,7 +652,7 @@ export default function EventsManagePage() {
                               key={preset}
                               type="button"
                               onClick={() => setForm({ ...form, geofence_radius_m: preset })}
-                              className={`px-3 min-h-[34px] rounded-full text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
+                              className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
                                 active
                                   ? 'bg-[#991B1B] text-white border-[#991B1B]'
                                   : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#991B1B]/40 hover:text-[#172033]'
@@ -696,7 +684,7 @@ export default function EventsManagePage() {
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-3">
                 <div>
                   <FieldLabel label="Sign-Up Opening Schedule (IST)" />
-                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                  <p className="text-xs text-[#64748B] mt-0.5">
                     Events automatically move to Live at Start Time and Closed at End Time (Asia/Kolkata IST).
                   </p>
                 </div>

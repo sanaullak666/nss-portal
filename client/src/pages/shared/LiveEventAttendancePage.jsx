@@ -20,6 +20,7 @@ import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import ScrambleText from '@/components/ui/scramble-text';
 import SlidingTabTable from '@/components/ui/sliding-tab-table';
+import { Button } from '@/components/ui/button';
 
 export default function LiveEventAttendancePage() {
   const { id } = useParams();
@@ -234,28 +235,31 @@ export default function LiveEventAttendancePage() {
         actions={
           <>
             {event?.status !== 'live' ? (
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={() => toggleLiveStatus('live')}
-                className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] lg:min-h-[40px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+                className="gap-1.5"
               >
                 <Play className="w-4 h-4" strokeWidth={1.5} /> Go Live for Check-in
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={() => toggleLiveStatus('closed')}
-                className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] lg:min-h-[40px] rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+                className="gap-1.5"
               >
                 <Square className="w-4 h-4" strokeWidth={1.5} /> Close Event
-              </button>
+              </Button>
             )}
-            <a
-              href={`/api/events/${id}/attendance/export`}
-              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] lg:min-h-[40px] rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs sm:text-sm font-semibold transition-colors duration-150 shadow-xs"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-700" strokeWidth={1.5} /> Export Attendance Excel
-            </a>
+            <Button asChild variant="secondary" size="md" className="gap-1.5">
+              <a href={`/api/events/${id}/attendance/export`}>
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700" strokeWidth={1.5} /> Export Attendance Excel
+              </a>
+            </Button>
           </>
         }
       />
@@ -300,15 +304,17 @@ export default function LiveEventAttendancePage() {
             </div>
           </div>
           <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleRefreshCodeAndList}
-              disabled={regenerating}
-              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] lg:min-h-[36px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#172033] hover:bg-white disabled:opacity-60 cursor-pointer transition-colors duration-150"
+              loading={regenerating}
+              className="gap-1.5"
             >
-              <RefreshCw className={`w-4 h-4 ${regenerating ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+              {!regenerating && <RefreshCw className="w-4 h-4" strokeWidth={1.5} />}
               {regenerating ? 'Generating...' : 'Refresh Code & List'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -379,36 +385,39 @@ export default function LiveEventAttendancePage() {
                       : 'Not checked in'}
                   </div>
                   {r.geofence_verified && r.checkin_distance_m !== null && r.checkin_distance_m !== undefined && (
-                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                       <ShieldCheck className="w-3 h-3" strokeWidth={1.75} />
                       GPS Verified ({r.checkin_distance_m}m)
                     </div>
                   )}
                 </div>
                 {!r.attendance_id ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => handleManualMark(r.volunteer_id)}
-                    className="px-3.5 min-h-[44px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold cursor-pointer"
                   >
                     Mark &amp; Verify
-                  </button>
+                  </Button>
                 ) : r.verified ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="sm"
                     onClick={() => handleVerifyToggle(r.attendance_id, false)}
-                    className="px-3.5 min-h-[44px] rounded-xl bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold cursor-pointer"
                   >
                     Unverify
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => handleVerifyToggle(r.attendance_id, true)}
-                    className="px-3.5 min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
                   >
                     Verify Hours
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -445,7 +454,7 @@ export default function LiveEventAttendancePage() {
                       {r.geofence_verified &&
                         r.checkin_distance_m !== null &&
                         r.checkin_distance_m !== undefined && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                             GPS {r.checkin_distance_m}m
                           </span>
                         )}
@@ -482,29 +491,32 @@ export default function LiveEventAttendancePage() {
               align: 'right',
               cell: (r) =>
                 !r.attendance_id ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => handleManualMark(r.volunteer_id)}
-                    className="px-3.5 py-1.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-medium cursor-pointer transition-colors duration-150"
                   >
                     Mark &amp; Verify
-                  </button>
+                  </Button>
                 ) : r.verified ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="sm"
                     onClick={() => handleVerifyToggle(r.attendance_id, false)}
-                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-medium cursor-pointer transition-colors duration-150"
                   >
                     Unverify
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => handleVerifyToggle(r.attendance_id, true)}
-                    className="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer transition-colors duration-150"
                   >
                     Verify Hours
-                  </button>
+                  </Button>
                 )
             }
           ]}

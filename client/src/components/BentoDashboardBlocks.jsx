@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 export function getTimeGreeting() {
   const hour = new Date().getHours();
@@ -21,7 +22,7 @@ export function BentoGreetingHeader({
             {badges.map((b, i) => (
               <span
                 key={i}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                   b.tone === 'success'
                     ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
                     : b.tone === 'danger'
@@ -85,22 +86,20 @@ export function BentoHeroMetricCard({
         {(primaryAction || secondaryAction) && (
           <div className="flex flex-wrap items-center gap-2">
             {primaryAction && (
-              <Link
-                to={primaryAction.to}
-                className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
-              >
-                {primaryAction.icon && <primaryAction.icon className="w-3.5 h-3.5" strokeWidth={1.75} />}
-                {primaryAction.label}
-              </Link>
+              <Button asChild variant="primary" size="sm" className="flex-1 min-w-[120px] gap-1.5">
+                <Link to={primaryAction.to}>
+                  {primaryAction.icon && <primaryAction.icon className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                  {primaryAction.label}
+                </Link>
+              </Button>
             )}
             {secondaryAction && (
-              <Link
-                to={secondaryAction.to}
-                className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#172033] text-xs font-semibold transition-colors"
-              >
-                {secondaryAction.icon && <secondaryAction.icon className="w-3.5 h-3.5" strokeWidth={1.75} />}
-                {secondaryAction.label}
-              </Link>
+              <Button asChild variant="secondary" size="sm" className="flex-1 min-w-[120px] gap-1.5">
+                <Link to={secondaryAction.to}>
+                  {secondaryAction.icon && <secondaryAction.icon className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                  {secondaryAction.label}
+                </Link>
+              </Button>
             )}
           </div>
         )}
@@ -161,7 +160,7 @@ export function BentoMiniStatCard({
         {badgeText && (
           <div className="mt-1.5">
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
                 isCrimson
                   ? 'bg-white/15 text-white'
                   : 'bg-[#F5F6F5] text-[#475569] border border-[#E3E7E4]/70'

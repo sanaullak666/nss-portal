@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Download, ExternalLink, Loader2 } from 'lucide-react';
+import { Award, Download, ExternalLink } from 'lucide-react';
 import api from '../../api/client';
 import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
@@ -10,6 +10,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import ScrambleText from '@/components/ui/scramble-text';
 import SlidingTabTable from '@/components/ui/sliding-tab-table';
+import { Button } from '@/components/ui/button';
 
 export default function VolunteerCertificatesPage() {
   const [data, setData] = useState({
@@ -124,15 +125,16 @@ export default function VolunteerCertificatesPage() {
             </div>
           </div>
           {data.completionEligible && (
-            <button
+            <Button
               type="button"
-              disabled={claimingCompletion}
+              variant="secondary"
+              size="md"
+              loading={claimingCompletion}
               onClick={claimCompletionCert}
-              className="inline-flex items-center gap-1.5 px-5 min-h-[42px] rounded-full bg-white hover:bg-slate-100 disabled:opacity-60 text-[#991B1B] text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+              className="border-white text-[#991B1B] shadow-sm"
             >
-              {claimingCompletion && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {claimingCompletion ? 'Generating...' : 'Generate Completion Certificate'}
-            </button>
+            </Button>
           )}
         </div>
         <div className="w-full h-3 rounded-full bg-white/25 overflow-hidden">
@@ -161,15 +163,16 @@ export default function VolunteerCertificatesPage() {
                     {String(ev.event_date).slice(0, 10)}
                   </div>
                 </div>
-                <button
+                <Button
                   type="button"
-                  disabled={claimingEventId === ev.id}
+                  variant="primary"
+                  size="sm"
+                  loading={claimingEventId === ev.id}
                   onClick={() => claimEventCert(ev.id)}
-                  className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors duration-150"
+                  className="shrink-0"
                 >
-                  {claimingEventId === ev.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {claimingEventId === ev.id ? 'Generating...' : 'Generate'}
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -230,18 +233,16 @@ export default function VolunteerCertificatesPage() {
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Link
-                  to={`/verify/${cert.verification_code}`}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-3.5 min-h-[40px] rounded-full border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors"
-                >
-                  Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </Link>
-                <a
-                  href={`/api/certificates/${cert.id}/download`}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Download PDF
-                </a>
+                <Button asChild variant="secondary" size="sm" className="flex-1 sm:flex-initial gap-1">
+                  <Link to={`/verify/${cert.verification_code}`}>
+                    Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </Link>
+                </Button>
+                <Button asChild variant="primary" size="sm" className="flex-1 sm:flex-initial gap-1.5">
+                  <a href={`/api/certificates/${cert.id}/download`}>
+                    <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Download PDF
+                  </a>
+                </Button>
               </div>
             </div>
           )}
@@ -287,18 +288,16 @@ export default function VolunteerCertificatesPage() {
               align: 'right',
               cell: (cert) => (
                 <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
-                  <Link
-                    to={`/verify/${cert.verification_code}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors"
-                  >
-                    Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  </Link>
-                  <a
-                    href={`/api/certificates/${cert.id}/download`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
-                  >
-                    <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
-                  </a>
+                  <Button asChild variant="secondary" size="sm" className="gap-1">
+                    <Link to={`/verify/${cert.verification_code}`}>
+                      Verify <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="primary" size="sm" className="gap-1.5">
+                    <a href={`/api/certificates/${cert.id}/download`}>
+                      <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
+                    </a>
+                  </Button>
                 </div>
               )
             }

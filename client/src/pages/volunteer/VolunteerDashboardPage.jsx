@@ -17,6 +17,7 @@ import {
   UserCircle,
   XCircle
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   CartesianGrid,
   Legend,
@@ -162,19 +163,17 @@ export default function VolunteerDashboardPage() {
         ]}
         actions={
           <>
-            <Link
-              to="/volunteer/certificates"
-              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] text-xs font-semibold transition-colors tabular-nums"
-            >
-              <Award className="w-3.5 h-3.5 text-[#991B1B]" strokeWidth={1.75} /> Certificates (
-              {data?.certificates?.length || 0})
-            </Link>
-            <Link
-              to="/volunteer/checkin"
-              className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
-            >
-              <QrCode className="w-3.5 h-3.5" strokeWidth={1.75} /> QR Check-In
-            </Link>
+            <Button asChild variant="secondary" size="sm" className="gap-1.5 tabular-nums">
+              <Link to="/volunteer/certificates">
+                <Award className="w-3.5 h-3.5 text-[#991B1B]" strokeWidth={1.75} /> Certificates (
+                {data?.certificates?.length || 0})
+              </Link>
+            </Button>
+            <Button asChild variant="primary" size="sm" className="gap-1.5">
+              <Link to="/volunteer/checkin">
+                <QrCode className="w-3.5 h-3.5" strokeWidth={1.75} /> QR Check-In
+              </Link>
+            </Button>
           </>
         }
       />
@@ -190,7 +189,7 @@ export default function VolunteerDashboardPage() {
               subtext={`${attReport.attendedEvents} / ${attReport.totalEvents} finalized events attended`}
               statusPill={
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${attTone.bg} ${attTone.text} ${attTone.border}`}
                 >
                   {attTone.label}
                 </span>
@@ -215,7 +214,7 @@ export default function VolunteerDashboardPage() {
                     />
                   </div>
                   {attReport.notMarkedEvents > 0 && (
-                    <div className="text-[11px] text-[#D97706]">
+                    <div className="text-xs text-[#D97706]">
                       {attReport.notMarkedEvents} open/unmarked event
                       {attReport.notMarkedEvents === 1 ? '' : 's'} pending finalization
                     </div>
@@ -262,9 +261,9 @@ export default function VolunteerDashboardPage() {
               <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">
                 {chartTab === 'trend' ? 'Attendance Trend' : 'By Academic Year'}
               </h2>
-              <p className="text-[11px] text-[#646D67]">Chronological outcome</p>
+              <p className="text-xs text-[#646D67]">Chronological outcome</p>
             </div>
-            <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
+            <div className="inline-flex p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
                 { key: 'trend', label: 'Trend' },
                 { key: 'yearly', label: 'Yearly' }
@@ -273,7 +272,7 @@ export default function VolunteerDashboardPage() {
                   key={t.key}
                   type="button"
                   onClick={() => setChartTab(t.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`px-3 min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                     chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
@@ -334,7 +333,7 @@ export default function VolunteerDashboardPage() {
             <div className="overflow-x-auto max-h-56 overflow-y-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B]">
+                  <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B]">
                     <th className="py-2 pr-2">Year</th>
                     <th className="py-2 px-2 text-center">Att</th>
                     <th className="py-2 px-2 text-center">Miss</th>
@@ -350,7 +349,7 @@ export default function VolunteerDashboardPage() {
                         <td className="py-2.5 px-2 text-center font-mono text-[#15803D]">{row.attended}</td>
                         <td className="py-2.5 px-2 text-center font-mono text-[#DC2626]">{row.missed}</td>
                         <td className="py-2.5 pl-2 text-right">
-                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold font-mono border ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono border ${rowTone.bg} ${rowTone.text} ${rowTone.border}`}>
                             {row.hasAttendanceData ? `${row.attendancePercentage}%` : '—'}
                           </span>
                         </td>
@@ -400,13 +399,15 @@ export default function VolunteerDashboardPage() {
             <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Filter Attendance by Academic Year &amp; Dates</h2>
           </div>
           {hasAttFilters && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => setAttFilters({ academicYear: '', startDate: '', endDate: '' })}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#475569] cursor-pointer"
+              className="gap-1"
             >
               <RotateCcw className="w-3 h-3" /> Reset Filters
-            </button>
+            </Button>
           )}
         </div>
 
@@ -525,15 +526,17 @@ export default function VolunteerDashboardPage() {
                       <CheckCircle2 className="w-3.5 h-3.5" /> {item.application.status}
                     </span>
                   ) : (
-                    <button
+                    <Button
                       type="button"
-                      disabled={applyingWindowId === item.window_id}
+                      variant="primary"
+                      size="sm"
+                      loading={applyingWindowId === item.window_id}
                       onClick={() => handleQuickOdApply(item.window_id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
+                      className="gap-1.5 shrink-0"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      {applyingWindowId !== item.window_id && <Send className="w-3.5 h-3.5" />}
                       {applyingWindowId === item.window_id ? 'Applying...' : 'Apply for OD'}
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))
@@ -557,12 +560,12 @@ export default function VolunteerDashboardPage() {
                 <div key={a.id} className="px-5 py-3.5 space-y-1 hover:bg-[#F5F6F5]/60 transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-semibold text-[#172033] text-sm">{a.title}</div>
-                    <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
+                    <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] shrink-0">
                       {a.unit_number || 'All Units'}
                     </span>
                   </div>
                   <p className="text-xs text-[#475569] whitespace-pre-line">{a.body}</p>
-                  <div className="text-[11px] text-[#646D67] tabular-nums">
+                  <div className="text-xs text-[#646D67] tabular-nums">
                     {new Date(a.created_at).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -581,7 +584,7 @@ export default function VolunteerDashboardPage() {
             </h2>
             <Link
               to="/volunteer/events"
-              className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
+              className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
             >
               View All
             </Link>
@@ -605,7 +608,7 @@ export default function VolunteerDashboardPage() {
                       {String(ev.event_date).slice(0, 10)} &middot; {ev.venue}
                     </div>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-[11px] font-semibold capitalize shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#0F1F5C] text-xs font-semibold capitalize shrink-0">
                     {ev.signup_status || ev.status}
                   </span>
                 </div>
@@ -620,7 +623,7 @@ export default function VolunteerDashboardPage() {
               <h2 className="font-semibold tracking-[-0.02em] text-[#172033] text-sm">
                 Event-Wise Attendance History ({(attReport.eventHistory || []).length})
               </h2>
-              <p className="text-[11px] text-[#646D67]">
+              <p className="text-xs text-[#646D67]">
                 Present / Absent counts are based on finalized events
               </p>
             </div>
@@ -658,12 +661,12 @@ export default function VolunteerDashboardPage() {
                   >
                     <div className="min-w-0">
                       <div className="font-semibold text-[#172033] text-xs sm:text-sm truncate">{ev.title}</div>
-                      <div className="text-[11px] text-[#646D67] font-mono tabular-nums mt-0.5">
+                      <div className="text-xs text-[#646D67] font-mono tabular-nums mt-0.5">
                         {ev.event_date} &middot; {ev.unit_number || 'ALL UNITS'} &middot; {ev.academicYear}
                         {ev.method ? ` · ${ev.method.toUpperCase()}` : ''}
                       </div>
                     </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badge.cls}`}>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}`}>
                       {badge.label}
                     </span>
                   </div>

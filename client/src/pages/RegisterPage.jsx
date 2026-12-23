@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, CheckCircle2, Loader2, Lock, Search, UserCheck } from 'lucide-react';
+import { Check, CheckCircle2, Lock, Search, UserCheck } from 'lucide-react';
 import api, { fetchCsrfToken } from '../api/client';
 import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
@@ -14,6 +14,7 @@ import ModernCheckbox from '../components/ui/ModernCheckbox';
 import ModernDatePicker from '../components/ui/ModernDatePicker';
 import ModernSelect from '../components/ui/ModernSelect';
 import ModernTextarea from '../components/ui/ModernTextarea';
+import { Button } from '@/components/ui/button';
 
 const INITIAL_FORM = {
   applicant_name: '',
@@ -319,7 +320,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-semibold tracking-wide uppercase">
+              <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-xs font-semibold tracking-wide uppercase">
                 National Service Scheme &middot; Pondicherry University Wing
               </span>
             </div>
@@ -379,7 +380,7 @@ export default function RegisterPage() {
                         : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
                     }`}
                   >
-                    <span className="font-mono text-[11px] opacity-80">{num}</span>
+                    <span className="font-mono text-xs opacity-80">{num}</span>
                     <span>{label}</span>
                   </a>
                 ))}
@@ -391,12 +392,11 @@ export default function RegisterPage() {
               <p className="text-xs text-[#475569] leading-relaxed">
                 Check your selection status or download your registration slip anytime.
               </p>
-              <Link
-                to="/track-registration"
-                className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-xs font-semibold text-[#0F1F5C] hover:bg-[#EEF2FF] transition-colors"
-              >
-                Track Application Status &rarr;
-              </Link>
+              <Button asChild variant="secondary" size="sm" className="w-full">
+                <Link to="/track-registration">
+                  Track Application Status &rarr;
+                </Link>
+              </Button>
             </div>
           </aside>
         )}
@@ -475,13 +475,12 @@ export default function RegisterPage() {
                 The NSS Volunteer Registration Portal is currently not accepting new applications.
                 For any queries, please contact your respective NSS Programme Officer.
               </p>
-              <Link
-                to="/track-registration"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-medium hover:bg-[#172E7C] transition-colors duration-150"
-              >
-                <Search className="w-4 h-4" strokeWidth={1.5} />
-                Track Existing Application
-              </Link>
+              <Button asChild variant="primary" size="md" className="gap-2">
+                <Link to="/track-registration">
+                  <Search className="w-4 h-4" strokeWidth={1.5} />
+                  Track Existing Application
+                </Link>
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -974,18 +973,16 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <button
+                <Button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full min-h-[52px] flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white font-semibold text-sm transition-colors duration-150 cursor-pointer shadow-sm"
+                  variant="primary"
+                  size="md"
+                  loading={submitting}
+                  className="w-full gap-2"
                 >
-                  {submitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
-                  )}
+                  {!submitting && <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />}
                   {submitting ? 'Submitting Application...' : 'Submit NSS Volunteer Application'}
-                </button>
+                </Button>
               </section>
             </form>
           )}

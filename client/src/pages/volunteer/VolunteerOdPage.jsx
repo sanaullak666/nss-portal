@@ -20,6 +20,7 @@ import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import SlidingTabTable from '@/components/ui/sliding-tab-table';
+import { Button } from '@/components/ui/button';
 
 const APP_STATUS_STYLES = {
   pending: 'bg-amber-50 text-[#D97706] border-amber-200',
@@ -187,13 +188,15 @@ export default function VolunteerOdPage() {
                       <CheckCircle2 className="w-4 h-4" /> Status: {item.application.status}
                     </span>
                   ) : (
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="md"
                       onClick={() => openApplyModal(item)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs"
+                      className="w-full sm:w-auto gap-2"
                     >
                       <Send className="w-4 h-4" /> Apply for OD
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -360,23 +363,24 @@ export default function VolunteerOdPage() {
         size="md"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               disabled={submitting}
               onClick={() => setApplyTarget(null)}
-              className="px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
               form="vol-od-apply-form"
-              disabled={submitting}
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              loading={submitting}
             >
-              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {submitting ? 'Submitting...' : 'Submit OD Application'}
-            </button>
+            </Button>
           </div>
         }
       >

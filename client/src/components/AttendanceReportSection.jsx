@@ -38,6 +38,7 @@ import GlassModal from './ui/GlassModal';
 import ModernDatePicker from './ui/ModernDatePicker';
 import ModernSelect from './ui/ModernSelect';
 import TableSkeleton from './ui/TableSkeleton';
+import { Button } from '@/components/ui/button';
 
 export function getAttendanceTone(percentage, hasData = true) {
   if (!hasData) {
@@ -460,7 +461,7 @@ export default function AttendanceReportSection({
                 ? `${summary.overallAttendancePercentage}%`
                 : 'No attendance data'}
             </div>
-            <div className="text-[11px] text-[#646D67] mt-0.5 tabular-nums">
+            <div className="text-xs text-[#646D67] mt-0.5 tabular-nums">
               {summary.totalAttendedInstances} / {summary.totalAttendanceRecords} finalized marks
             </div>
           </div>
@@ -483,7 +484,7 @@ export default function AttendanceReportSection({
           <div className="relative text-2xl font-semibold tracking-[-0.03em] tabular-nums text-white mt-1.5">
             {summary.totalEventsConducted}
           </div>
-          <div className="relative text-[11px] text-red-100/90 mt-0.5 tabular-nums">
+          <div className="relative text-xs text-red-100/90 mt-0.5 tabular-nums">
             {summary.totalVolunteers} volunteer{summary.totalVolunteers === 1 ? '' : 's'}
           </div>
         </div>
@@ -496,7 +497,7 @@ export default function AttendanceReportSection({
           <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#172033] mt-1.5">
             {summary.totalAttendanceRecords}
           </div>
-          <div className="text-[11px] text-[#D97706] mt-0.5 tabular-nums">
+          <div className="text-xs text-[#D97706] mt-0.5 tabular-nums">
             {summary.totalUnmarkedInstances} unmarked excluded
           </div>
         </div>
@@ -509,7 +510,7 @@ export default function AttendanceReportSection({
           <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#15803D] mt-1.5">
             {summary.totalAttendedInstances}
           </div>
-          <div className="text-[11px] text-[#646D67] mt-0.5">Verified PRESENT</div>
+          <div className="text-xs text-[#646D67] mt-0.5">Verified PRESENT</div>
         </div>
 
         <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-4 sm:p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
@@ -520,7 +521,7 @@ export default function AttendanceReportSection({
           <div className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-[#DC2626] mt-1.5">
             {summary.totalMissedInstances}
           </div>
-          <div className="text-[11px] text-[#646D67] mt-0.5">Finalized ABSENT</div>
+          <div className="text-xs text-[#646D67] mt-0.5">Finalized ABSENT</div>
         </div>
       </div>
 
@@ -543,13 +544,15 @@ export default function AttendanceReportSection({
           </div>
 
           {hasActiveFilters && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] cursor-pointer shrink-0 transition-colors"
+              className="gap-1.5 shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
-            </button>
+            </Button>
           )}
         </div>
 
@@ -834,7 +837,7 @@ export default function AttendanceReportSection({
             <button
               type="button"
               onClick={() => setActiveReportTab('volunteers')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition-all ${
+              className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-all ${
                 activeReportTab === 'volunteers'
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'
@@ -846,7 +849,7 @@ export default function AttendanceReportSection({
             <button
               type="button"
               onClick={() => setActiveReportTab('events')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition-all ${
+              className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-all ${
                 activeReportTab === 'events'
                   ? 'bg-[#172033] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#172033]'
@@ -879,8 +882,10 @@ export default function AttendanceReportSection({
               />
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 if (activeReportTab === 'volunteers') {
                   setVolSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }));
@@ -888,7 +893,7 @@ export default function AttendanceReportSection({
                   setEvSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }));
                 }
               }}
-              className="inline-flex items-center gap-1 h-[42px] px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white text-xs font-semibold text-[#172033] cursor-pointer"
+              className="gap-1"
               title="Toggle sort direction"
             >
               {(activeReportTab === 'volunteers' ? volSort.dir : evSort.dir) === 'asc' ? (
@@ -900,20 +905,22 @@ export default function AttendanceReportSection({
                   <ArrowDown className="w-3.5 h-3.5 text-[#991B1B]" /> Desc
                 </>
               )}
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="sm"
               onClick={downloadCsvReport}
               disabled={
                 activeReportTab === 'volunteers'
                   ? sortedVolunteerReports.length === 0
                   : sortedEventReports.length === 0
               }
-              className="inline-flex items-center gap-1.5 h-[42px] px-4 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+              className="gap-1.5"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -976,13 +983,15 @@ export default function AttendanceReportSection({
                               style={{ width: `${v.hasAttendanceData ? v.attendancePercentage : 0}%` }}
                             />
                           </div>
-                          <button
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => openVolunteerDetails(v)}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F1F5C] cursor-pointer"
+                            className="gap-1.5"
                           >
                             <Eye className="w-3.5 h-3.5" /> Details
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     );
@@ -1098,13 +1107,15 @@ export default function AttendanceReportSection({
                               </div>
                             </td>
                             <td className="py-3.5 px-4 text-right">
-                              <button
+                              <Button
                                 type="button"
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => openVolunteerDetails(v)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-white text-xs font-semibold text-[#0F1F5C] cursor-pointer"
+                                className="gap-1"
                               >
                                 <Eye className="w-3.5 h-3.5" /> View
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         );
@@ -1151,7 +1162,7 @@ export default function AttendanceReportSection({
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-4 gap-1.5 text-center bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-2 text-[11px] tabular-nums">
+                        <div className="grid grid-cols-4 gap-1.5 text-center bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-2 text-xs tabular-nums">
                           <div>
                             <span className="text-[#64748B] block">Eligible</span>
                             <strong className="text-[#172033]">{ev.expectedVolunteers}</strong>
@@ -1321,25 +1332,25 @@ export default function AttendanceReportSection({
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
-                <div className="text-[11px] font-semibold text-[#64748B]">Finalized Events</div>
+                <div className="text-xs font-semibold text-[#64748B]">Finalized Events</div>
                 <div className="text-xl font-bold tabular-nums text-[#172033]">
                   {detailModal.volunteerRow?.totalEvents ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-                <div className="text-[11px] font-semibold text-[#15803D]">Attended</div>
+                <div className="text-xs font-semibold text-[#15803D]">Attended</div>
                 <div className="text-xl font-bold tabular-nums text-[#15803D]">
                   {detailModal.volunteerRow?.attendedEvents ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-red-50 border border-red-200 p-3">
-                <div className="text-[11px] font-semibold text-[#DC2626]">Missed</div>
+                <div className="text-xs font-semibold text-[#DC2626]">Missed</div>
                 <div className="text-xl font-bold tabular-nums text-[#DC2626]">
                   {detailModal.volunteerRow?.missedEvents ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] p-3">
-                <div className="text-[11px] font-semibold text-[#0F1F5C]">Attendance %</div>
+                <div className="text-xs font-semibold text-[#0F1F5C]">Attendance %</div>
                 <div className="text-xl font-bold tabular-nums text-[#0F1F5C]">
                   {detailModal.volunteerRow?.hasAttendanceData
                     ? `${detailModal.volunteerRow.attendancePercentage}%`

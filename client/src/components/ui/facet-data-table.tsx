@@ -131,7 +131,7 @@ export default function FacetDataTable<T extends { id: string | number }>({
                     reset();
                   }}
                   className={cn(
-                    "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border px-3 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -224,7 +224,7 @@ export default function FacetDataTable<T extends { id: string | number }>({
             onClick={() => setPage(current - 1)}
             disabled={current === 0}
             aria-label="Previous page"
-            className="grid size-8 place-items-center rounded-lg border border-border cursor-pointer hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid size-11 sm:size-9 place-items-center rounded-full border border-border cursor-pointer hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
@@ -236,7 +236,7 @@ export default function FacetDataTable<T extends { id: string | number }>({
             onClick={() => setPage(current + 1)}
             disabled={current >= pages - 1}
             aria-label="Next page"
-            className="grid size-8 place-items-center rounded-lg border border-border cursor-pointer hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid size-11 sm:size-9 place-items-center rounded-full border border-border cursor-pointer hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>

@@ -148,14 +148,14 @@ export default function SlidingTabTable<
                 onClick={() => select(t.value)}
                 onKeyDown={(e) => onKey(e, i)}
                 className={cn(
-                  "relative inline-flex shrink-0 items-center gap-2 rounded-t-md px-3 py-2.5 text-xs sm:text-sm font-medium cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
+                  "relative inline-flex shrink-0 min-h-[44px] sm:min-h-[36px] items-center gap-2 rounded-t-md px-3 py-2 text-xs sm:text-sm font-medium cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
                   selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {t.label}
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-px text-[11px] tabular-nums transition-colors",
+                    "rounded-full px-1.5 py-px text-xs tabular-nums transition-colors",
                     selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
                   )}
                 >

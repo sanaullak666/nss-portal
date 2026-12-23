@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Users, X } from 'lucide-react';
 import ModernCheckbox from '../ui/ModernCheckbox';
+import { Button } from '@/components/ui/button';
 
 export default function SignupsModal({
   open = false,
@@ -73,7 +74,7 @@ export default function SignupsModal({
             type="button"
             onClick={onClose}
             aria-label="Close signups modal"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A] cursor-pointer transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A] cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -87,22 +88,26 @@ export default function SignupsModal({
                 {selectedIds.length} selected:
               </span>
               {onBulkApprove && (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   onClick={() => onBulkApprove(selectedIds)}
-                  className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors"
+                  className="gap-1"
                 >
                   <Check className="w-3.5 h-3.5" /> Bulk Approve
-                </button>
+                </Button>
               )}
               {onBulkReject && (
-                <button
+                <Button
                   type="button"
+                  variant="danger"
+                  size="sm"
                   onClick={() => onBulkReject(selectedIds)}
-                  className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
+                  className="gap-1"
                 >
                   <X className="w-3.5 h-3.5" /> Bulk Reject
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -147,7 +152,7 @@ export default function SignupsModal({
                         </div>
                       </div>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize shrink-0 ${
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize shrink-0 ${
                           s.status === 'approved'
                             ? 'bg-emerald-100 text-emerald-800'
                             : s.status === 'rejected'
@@ -161,22 +166,26 @@ export default function SignupsModal({
 
                     <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
                       {s.status !== 'approved' && (
-                        <button
+                        <Button
                           type="button"
+                          variant="primary"
+                          size="sm"
                           onClick={() => onApprove?.(s.id)}
-                          className="flex-1 min-h-[42px] px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors"
+                          className="flex-1"
                         >
                           Approve
-                        </button>
+                        </Button>
                       )}
                       {s.status !== 'rejected' && (
-                        <button
+                        <Button
                           type="button"
+                          variant="danger"
+                          size="sm"
                           onClick={() => onReject?.(s.id)}
-                          className="flex-1 min-h-[42px] px-3 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
+                          className="flex-1"
                         >
                           Reject
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -245,22 +254,24 @@ export default function SignupsModal({
                       </td>
                       <td className="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
                         {s.status !== 'approved' && (
-                          <button
+                          <Button
                             type="button"
+                            variant="primary"
+                            size="sm"
                             onClick={() => onApprove?.(s.id)}
-                            className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors"
                           >
                             Approve
-                          </button>
+                          </Button>
                         )}
                         {s.status !== 'rejected' && (
-                          <button
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
                             onClick={() => onReject?.(s.id)}
-                            className="px-3 py-1 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer transition-colors"
                           >
                             Reject
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>

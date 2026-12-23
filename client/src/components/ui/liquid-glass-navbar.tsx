@@ -28,10 +28,14 @@ export type LiquidNavbarProps = {
   defaultActive?: number
   active?: number
   onChange?: (index: number, item: LiquidNavItem) => void
-  /** "light" water for bright backgrounds, "dark" for dark ones */
+  /** "light" surface for bright backgrounds, "dark" for dark ones */
   tone?: "light" | "dark"
   /** icons only */
   compact?: boolean
+  /** stack label underneath each icon (for mobile bottom bars) */
+  stacked?: boolean
+  /** solid opaque white bar instead of blurred glass */
+  solid?: boolean
   /** soft synthesized "plip" on tap (no audio files) */
   sound?: boolean
   className?: string
@@ -72,6 +76,14 @@ const NIMBUS_CSS = `
   -webkit-backdrop-filter:blur(10px) saturate(1.2) brightness(1.08);backdrop-filter:blur(10px) saturate(1.2) brightness(1.08);
   box-shadow:inset 0 1px 1px var(--n-rim),inset 0 0 0 1px rgba(255,255,255,.2),0 12px 32px -14px rgba(0,40,90,.5),0 2px 6px rgba(0,40,90,.1)}
 .nimbus-nav[data-refract="on"] .nimbus-glass{-webkit-backdrop-filter:url(#nimbus-refract) blur(2px) saturate(1.2) brightness(1.08);backdrop-filter:url(#nimbus-refract) blur(2px) saturate(1.2) brightness(1.08)}
+.nimbus-nav[data-solid="true"] .nimbus-glass{background:#ffffff;border:1px solid #E2E8F0;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 8px 24px -6px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06)}
+.nimbus-nav[data-solid="true"]{--n-fg:#991B1B;--n-fg-soft:#475569;padding:5px 6px}
+.nimbus-nav[data-solid="true"] .nimbus-water{display:none}
+.nimbus-nav[data-solid="true"] .nimbus-drop{display:block;top:5px;bottom:5px;background:rgba(153,27,27,.09);box-shadow:inset 0 0 0 1px rgba(153,27,27,.16)}
+.nimbus-nav[data-stacked="true"]{display:flex;width:100%;max-width:440px;justify-content:space-between;gap:2px}
+.nimbus-nav[data-stacked="true"] .nimbus-item{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:3px;height:52px;padding:6px 4px;font-size:12px;line-height:1.1}
+.nimbus-nav[data-stacked="true"] .nimbus-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
 .nimbus-water{position:absolute;left:${-PAD}px;top:${-PAD}px;z-index:-1;pointer-events:none}
 .nimbus-nav[data-gl="off"] .nimbus-water{display:none}
 .nimbus-drop{display:none;position:absolute;top:6px;bottom:6px;left:0;border-radius:999px;z-index:-1;pointer-events:none;will-change:transform,width;
@@ -110,7 +122,7 @@ const NIMBUS_CSS = `
 @keyframes nvWave{0%{transform:none}20%{transform:rotate(-15deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(4deg)}100%{transform:translateY(-1px) scale(1.08)}}
 .nimbus-nav[data-compact="true"] .nimbus-item{padding:0 13px}
 .nimbus-nav[data-compact="true"] .nimbus-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:520px){.nimbus-nav:not([data-compact="false"]) .nimbus-item{padding:0 13px}.nimbus-nav:not([data-compact="false"]) .nimbus-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:520px){.nimbus-nav:not([data-compact="false"]):not([data-stacked="true"]) .nimbus-item{padding:0 13px}.nimbus-nav:not([data-compact="false"]):not([data-stacked="true"]) .nimbus-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.nv-ico svg,.nv-ico::before,.nv-ico::after,.nv-door{animation:none!important;transition:none}}
 `
 
@@ -233,6 +245,8 @@ export function LiquidNavbar({
   onChange,
   tone = "light",
   compact,
+  stacked = false,
+  solid = false,
   sound = false,
   className,
   style,
@@ -435,9 +449,9 @@ export function LiquidNavbar({
   React.useEffect(() => {
     setRefract(supportsRefraction())
     const s = st.current
-    s.reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    s.reduce = solid || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     const cv = canvasRef.current
-    s.glc = cv ? initGL(cv) : null
+    s.glc = !solid && cv ? initGL(cv) : null
     if (!s.glc) setGl("off")
     const lost = (e: Event) => { e.preventDefault(); s.glc = null; setGl("off") }
     cv?.addEventListener("webglcontextlost", lost)
@@ -452,9 +466,9 @@ export function LiquidNavbar({
       cancelAnimationFrame(s.raf)
       s.raf = 0
     }
-  }, [loop])
+  }, [loop, solid])
 
-  React.useLayoutEffect(() => { measure() }, [measure, items.length, compact])
+  React.useLayoutEffect(() => { measure() }, [measure, items.length, compact, stacked, solid])
   const measureRef = React.useRef(measure)
   measureRef.current = measure
   React.useEffect(() => {
@@ -542,9 +556,11 @@ export function LiquidNavbar({
       ref={navRef as any}
       className={cn("nimbus-nav", className)}
       data-tone={tone}
-      data-gl={gl}
+      data-gl={solid ? "off" : gl}
       data-compact={compact === undefined ? undefined : String(compact)}
-      data-refract={refract ? "on" : "off"}
+      data-stacked={stacked ? "true" : undefined}
+      data-solid={solid ? "true" : undefined}
+      data-refract={!solid && refract ? "on" : "off"}
       aria-label="Main"
       onKeyDown={onKeyDown}
       onPointerMove={onMove}

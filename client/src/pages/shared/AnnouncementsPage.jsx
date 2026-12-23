@@ -11,6 +11,7 @@ import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernSelect from '../../components/ui/ModernSelect';
 import ModernTextarea from '../../components/ui/ModernTextarea';
 import PageHero from '../../components/ui/PageHero';
+import { Button } from '@/components/ui/button';
 
 const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 
@@ -182,14 +183,10 @@ export default function AnnouncementsPage() {
               label={`Also email active volunteers (${recipientInfo.recipientCount} recipients)`}
             />
 
-            <button
-              type="submit"
-              disabled={sending}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-            >
-              <Send className="w-4 h-4" strokeWidth={1.5} />
+            <Button type="submit" variant="primary" size="md" loading={sending} className="gap-2">
+              {!sending && <Send className="w-4 h-4" strokeWidth={1.5} />}
               {sending ? 'Sending...' : 'Publish Announcement'}
-            </button>
+            </Button>
           </div>
 
           {sendEmail && recipientInfo.exceedsDailyWarning && (

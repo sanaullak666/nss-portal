@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import api from '../api/client';
 import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
 import AnimatedOtpInput from '../components/ui/AnimatedOtpInput';
 import FloatingInput from '../components/ui/FloatingInput';
+import { Button } from '@/components/ui/button';
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState(1);
@@ -63,7 +64,7 @@ export default function ForgotPasswordPage() {
       <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] overflow-hidden">
         <div className="bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] px-6 py-5 text-white flex items-center justify-between gap-3">
           <div>
-            <span className="inline-block font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
+            <span className="inline-block font-mono text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white mb-1.5">
               {step === 1 ? 'Step 1 of 2' : step === 2 ? 'Step 2 of 2' : 'Completed'}
             </span>
             <h1 className="text-lg font-bold text-white">Reset Account Password</h1>
@@ -94,14 +95,9 @@ export default function ForgotPasswordPage() {
                 icon={Mail}
                 required
               />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-              >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <Button type="submit" variant="primary" size="md" loading={loading} className="w-full">
                 {loading ? 'Sending OTP...' : 'Send Reset OTP'}
-              </button>
+              </Button>
             </form>
           )}
 
@@ -144,14 +140,16 @@ export default function ForgotPasswordPage() {
                 minLength={8}
                 required
               />
-              <button
+              <Button
                 type="submit"
-                disabled={loading || otpCode.length < 6}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+                variant="primary"
+                size="md"
+                loading={loading}
+                disabled={otpCode.length < 6}
+                className="w-full"
               >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Resetting...' : 'Verify OTP & Reset Password'}
-              </button>
+              </Button>
             </form>
           )}
 
@@ -161,17 +159,17 @@ export default function ForgotPasswordPage() {
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={1.5} />
                 <span>Your credentials have been updated. Use your new password to sign in.</span>
               </div>
-              <Link
-                to="/login"
-                className="flex items-center justify-center w-full min-h-[50px] py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-sm font-semibold transition-colors duration-150"
-              >
-                Proceed to Login
-              </Link>
+              <Button asChild variant="primary" size="md" className="w-full">
+                <Link to="/login">Proceed to Login</Link>
+              </Button>
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#E2E8F0] text-center text-xs">
-            <Link to="/login" className="text-[#0F1F5C] font-semibold hover:underline">
+          <div className="pt-2 border-t border-[#E2E8F0] text-center text-xs">
+            <Link
+              to="/login"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-[#0F1F5C] font-semibold hover:underline"
+            >
               &larr; Back to Portal Login
             </Link>
           </div>

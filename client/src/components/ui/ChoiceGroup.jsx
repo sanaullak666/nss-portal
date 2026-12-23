@@ -46,7 +46,7 @@ export default function ChoiceGroup({
                     target: { name, value: opt.value, type: 'radio' }
                   })
                 }
-                className={`flex-1 min-h-[40px] px-3 py-2 rounded-[9px] text-xs sm:text-sm transition-all duration-150 cursor-pointer focus:outline-none ${
+                className={`flex-1 min-h-[40px] px-3 py-2 rounded-[9px] text-xs sm:text-sm transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]/60 focus-visible:ring-offset-1 ${
                   selected
                     ? 'bg-[#991B1B] text-white font-semibold shadow-sm'
                     : 'text-[#64748B] font-medium hover:text-[#172033] hover:bg-white/70'
@@ -94,7 +94,7 @@ export default function ChoiceGroup({
                   target: { name, value: opt.value, type: 'radio' }
                 })
               }
-              className={`flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all duration-150 cursor-pointer focus:outline-none ${
+              className={`flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]/60 focus-visible:ring-offset-2 ${
                 layout === 'wrap' ? 'flex-1 min-w-[120px]' : ''
               } ${
                 selected

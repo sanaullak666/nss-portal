@@ -4,6 +4,7 @@ import { CheckCircle2, Download, ExternalLink, Search, ArrowLeft } from 'lucide-
 import api from '../api/client';
 import ProfileSkeleton from '../components/ui/ProfileSkeleton';
 import ScrambleText from '@/components/ui/scramble-text';
+import { Button } from '@/components/ui/button';
 
 export default function SuccessPage() {
   const { registrationId } = useParams();
@@ -48,12 +49,11 @@ export default function SuccessPage() {
         <div className="bg-white rounded-2xl shadow-[0_12px_32px_-4px_rgba(15,23,42,0.08)] border border-[#E2E8F0] p-8">
           <h1 className="text-xl font-bold text-[#0F172A] mb-2">Registration Not Found</h1>
           <p className="text-sm text-[#475569] mb-6">{error}</p>
-          <Link
-            to="/register"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1F5C] text-white text-sm font-semibold hover:bg-[#172E7C] transition-colors duration-150"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Registration Form
-          </Link>
+          <Button asChild variant="primary" size="md" className="gap-2">
+            <Link to="/register">
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back to Registration Form
+            </Link>
+          </Button>
         </div>
       </div>
     );
@@ -118,46 +118,44 @@ export default function SuccessPage() {
 
         <div className="flex flex-col gap-3 items-center mb-6">
           {canDownloadPdf ? (
-            <a
-              href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}
-              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white font-semibold text-sm transition-colors duration-150 shadow-sm"
-            >
-              <Download className="w-4 h-4" strokeWidth={1.5} />
-              Download / Print Application Form Receipt (PDF)
-            </a>
+            <Button asChild variant="primary" size="md" className="w-full max-w-md gap-2">
+              <a href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}>
+                <Download className="w-4 h-4" strokeWidth={1.5} />
+                Download / Print Application Form Receipt (PDF)
+              </a>
+            </Button>
           ) : (
-            <Link
-              to="/track-registration"
-              className="w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white font-semibold text-sm transition-colors duration-150 shadow-sm"
-            >
-              <Search className="w-4 h-4" strokeWidth={1.5} />
-              Verify on Track Page to Download PDF Receipt
-            </Link>
+            <Button asChild variant="primary" size="md" className="w-full max-w-md gap-2">
+              <Link to="/track-registration">
+                <Search className="w-4 h-4" strokeWidth={1.5} />
+                Verify on Track Page to Download PDF Receipt
+              </Link>
+            </Button>
           )}
 
-          <a
-            href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full max-w-md inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#15803D] hover:bg-emerald-800 text-white font-semibold text-sm transition-colors duration-150 shadow-sm"
+          <Button
+            asChild
+            variant="secondary"
+            size="md"
+            className="w-full max-w-md gap-2 border-emerald-300 text-emerald-800 hover:bg-emerald-50"
           >
-            Join Selection WhatsApp Group <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
-          </a>
+            <a
+              href="https://chat.whatsapp.com/C9CDzrf616b9VgzbayKWF3?s=qt&p=a&ilr=1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Join Selection WhatsApp Group <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
+            </a>
+          </Button>
         </div>
 
         <div className="flex items-center justify-center gap-3 flex-wrap">
-          <Link
-            to="/track-registration"
-            className="px-5 py-2 rounded-full border border-[#E2E8F0] text-sm font-semibold text-[#172033] hover:bg-[#F8FAFC] transition-colors duration-150"
-          >
-            Track Status
-          </Link>
-          <Link
-            to="/"
-            className="px-5 py-2 rounded-full text-sm font-semibold text-[#991B1B] hover:bg-red-50 transition-colors duration-150"
-          >
-            Back to Home
-          </Link>
+          <Button asChild variant="secondary" size="md">
+            <Link to="/track-registration">Track Status</Link>
+          </Button>
+          <Button asChild variant="ghost" size="md" className="text-[#991B1B] hover:bg-red-50">
+            <Link to="/">Back to Home</Link>
+          </Button>
         </div>
       </div>
     </div>

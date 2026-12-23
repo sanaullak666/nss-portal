@@ -115,7 +115,7 @@ function NssIslandInner({
           <button
             type="button"
             onClick={() => setSize("medium")}
-            className="flex h-full w-full items-center justify-between gap-2 text-left text-white cursor-pointer focus:outline-none"
+            className="flex h-full w-full items-center justify-between gap-2 rounded-full text-left text-white cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             aria-label="Expand NSS Live Status Island"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -160,7 +160,7 @@ function NssIslandInner({
               type="button"
               onClick={collapse}
               aria-label="Collapse Live Status Island"
-              className="relative z-10 grid h-7 w-7 place-items-center rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
+              className="relative z-10 grid h-7 w-7 place-items-center rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <X className="h-3.5 w-3.5" />
             </button>

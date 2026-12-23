@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, LogOut } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import { getRoleDisplayLabel } from '../utils/pwa';
+import { Button } from '@/components/ui/button';
 
 export default function ForbiddenPage({ expectedRole = null }) {
   const { user, logout } = useAuth();
@@ -34,23 +35,24 @@ export default function ForbiddenPage({ expectedRole = null }) {
             : 'You do not have permission to access this page with your current role.'}
         </p>
         <div className="flex flex-col gap-2.5">
-          <Link
-            to={backPath}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-sm font-semibold transition-colors duration-150 shadow-sm"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            {user ? 'Return to My Dashboard' : 'Return to Home'}
-          </Link>
+          <Button asChild variant="primary" size="md" className="gap-2">
+            <Link to={backPath}>
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+              {user ? 'Return to My Dashboard' : 'Return to Home'}
+            </Link>
+          </Button>
           {user && (
-            <button
+            <Button
               type="button"
-              disabled={switching}
+              variant="secondary"
+              size="md"
+              loading={switching}
               onClick={handleSwitchAccount}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-[#172033] text-sm font-semibold cursor-pointer transition-colors"
+              className="gap-2"
             >
-              <LogOut className="w-4 h-4 text-[#991B1B]" strokeWidth={1.5} />
+              {!switching && <LogOut className="w-4 h-4 text-[#991B1B]" strokeWidth={1.5} />}
               {switching ? 'Signing out...' : 'Sign Out & Switch Account'}
-            </button>
+            </Button>
           )}
         </div>
       </div>

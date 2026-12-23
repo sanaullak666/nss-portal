@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../context/AuthContext';
 import notify from '../lib/toast';
 import { NSS_PU_APP } from '../utils/pwa';
@@ -8,6 +8,7 @@ import { PwaInstallBanner } from '../components/pwa/PwaInstallControl';
 import AlertBanner from '../components/ui/AlertBanner';
 import AnimatedOtpInput from '../components/ui/AnimatedOtpInput';
 import FloatingInput from '../components/ui/FloatingInput';
+import { Button } from '@/components/ui/button';
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp } = useAuth();
@@ -171,20 +172,21 @@ export default function LoginPage() {
                 required
               />
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-              >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <Button type="submit" variant="primary" size="md" loading={loading} className="w-full">
                 {loading ? 'Signing in...' : 'Sign In to NSS PU'}
-              </button>
+              </Button>
 
-              <div className="flex items-center justify-between text-xs pt-2">
-                <Link to="/forgot-password" className="font-semibold text-[#991B1B] hover:underline">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                <Link
+                  to="/forgot-password"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2 -mx-2 rounded-lg font-semibold text-[#991B1B] hover:underline"
+                >
                   Forgot password?
                 </Link>
-                <Link to="/register" className="text-[#475569] hover:text-[#172033] font-medium">
+                <Link
+                  to="/register"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2 -mx-2 rounded-lg text-[#475569] hover:text-[#172033] font-medium"
+                >
                   New volunteer? Register &rarr;
                 </Link>
               </div>
@@ -204,35 +206,40 @@ export default function LoginPage() {
                 autoFocus
               />
 
-              <button
+              <Button
                 type="submit"
-                disabled={loading || otpCode.length < 6}
-                className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+                variant="primary"
+                size="md"
+                loading={loading}
+                disabled={otpCode.length < 6}
+                className="w-full"
               >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? 'Verifying...' : 'Verify OTP & Sign In'}
-              </button>
+              </Button>
 
-              <div className="flex items-center justify-between text-xs pt-1">
-                <button
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={handleResendOtp}
                   disabled={loading}
-                  className="inline-flex items-center gap-1 font-semibold text-[#991B1B] hover:underline cursor-pointer"
+                  className="gap-1.5 font-semibold text-[#991B1B]"
                 >
                   <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} /> Resend OTP
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setOtpStep(false);
                     setOtpCode('');
                     setError('');
                   }}
-                  className="text-[#475569] hover:text-[#172033] cursor-pointer"
                 >
                   Use another account
-                </button>
+                </Button>
               </div>
             </form>
           )}

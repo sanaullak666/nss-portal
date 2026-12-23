@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Droplets, QrCode, RotateCw, ShieldCheck } from 'lucide-react';
 import ScrambleText from '@/components/ui/scramble-text';
+import { Button } from '@/components/ui/button';
 
 export default function VolunteerIdCard({ profile }) {
   const [flipped, setFlipped] = useState(false);
@@ -22,7 +23,7 @@ export default function VolunteerIdCard({ profile }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <img src="/images/pondilogo.png" alt="PU" className="h-7 w-auto object-contain bg-white rounded p-0.5 shrink-0" />
             <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#FCA5A5] truncate">
+              <div className="text-xs font-bold uppercase tracking-widest text-[#FCA5A5] truncate">
                 Pondicherry University
               </div>
               <div className="text-xs font-bold text-white truncate">
@@ -33,7 +34,7 @@ export default function VolunteerIdCard({ profile }) {
           <button
             type="button"
             onClick={() => setFlipped((f) => !f)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-white cursor-pointer transition-colors shrink-0"
+            className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold text-white cursor-pointer transition-colors shrink-0"
           >
             <RotateCw className="w-3 h-3" /> {flipped ? 'Front' : 'QR / Back'}
           </button>
@@ -56,29 +57,29 @@ export default function VolunteerIdCard({ profile }) {
                   {profile.department}
                 </div>
               </div>
-              <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] font-mono font-bold text-[#091442]">
+              <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-xs font-mono font-bold text-[#091442]">
                 {profile.unit_number}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-3">
               <div>
-                <span className="text-[#64748B] block text-[11px]">Course &amp; Year</span>
+                <span className="text-[#64748B] block text-xs">Course &amp; Year</span>
                 <span className="font-semibold text-[#172033]">
                   {profile.course} ({profile.year_of_study})
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[#64748B] block text-[11px]">Univ Reg No</span>
+                <span className="text-[#64748B] block text-xs">Univ Reg No</span>
                 <span className="font-mono font-semibold text-[#172033]">{profile.univ_reg_no}</span>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-[#991B1B] text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-[#991B1B] text-xs font-bold">
                 <Droplets className="w-3 h-3" /> Blood: {profile.blood_group || 'N/A'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#15803D] text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#15803D] text-xs font-bold">
                 <ShieldCheck className="w-3 h-3" /> ACTIVE VOLUNTEER
               </span>
             </div>
@@ -96,10 +97,10 @@ export default function VolunteerIdCard({ profile }) {
               <div className="inline-flex items-center gap-1 text-xs font-bold text-[#091442]">
                 <QrCode className="w-3.5 h-3.5 text-[#991B1B]" /> Scan to Verify Volunteer
               </div>
-              <p className="text-[11px] text-[#64748B] leading-relaxed">
+              <p className="text-xs text-[#64748B] leading-relaxed">
                 Coordinators and officials can scan this QR code to verify your active Pondicherry University NSS enrollment.
               </p>
-              <div className="text-[11px] font-semibold text-[#991B1B] pt-1">
+              <div className="text-xs font-semibold text-[#991B1B] pt-1">
                 &ldquo;Not Me, But You&rdquo;
               </div>
             </div>
@@ -107,13 +108,12 @@ export default function VolunteerIdCard({ profile }) {
         )}
 
         <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#64748B]">Official Digital ID</span>
-          <a
-            href="/api/volunteer/profile/id-card/pdf"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" /> Download ID Card (PDF)
-          </a>
+          <span className="text-xs text-[#64748B]">Official Digital ID</span>
+          <Button asChild variant="primary" size="sm" className="gap-1.5">
+            <a href="/api/volunteer/profile/id-card/pdf">
+              <Download className="w-3.5 h-3.5" /> Download ID Card (PDF)
+            </a>
+          </Button>
         </div>
       </div>
     </div>

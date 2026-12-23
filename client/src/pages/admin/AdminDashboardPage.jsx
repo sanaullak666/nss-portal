@@ -35,6 +35,7 @@ import {
 } from '../../components/BentoDashboardBlocks';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
+import { Button } from '@/components/ui/button';
 
 const SELECTION_TONES = {
   Selected: 'bg-[#15803D]',
@@ -159,7 +160,7 @@ export default function AdminDashboardPage() {
               subtext={`${attSummary.totalAttendedInstances || 0} / ${attSummary.totalAttendanceRecords || 0} finalized eligible instances`}
               statusPill={
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                     attSummary.hasAttendanceData && attSummary.overallAttendancePercentage >= 75
                       ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
                       : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
@@ -173,19 +174,19 @@ export default function AdminDashboardPage() {
               footer={
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Present</div>
+                    <div className="text-xs font-semibold uppercase text-[#64748B]">Present</div>
                     <div className="text-sm font-bold tabular-nums text-[#15803D]">
                       {attSummary.totalAttendedInstances || 0}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Missed</div>
+                    <div className="text-xs font-semibold uppercase text-[#64748B]">Missed</div>
                     <div className="text-sm font-bold tabular-nums text-[#DC2626]">
                       {attSummary.totalMissedInstances || 0}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] px-2 py-2">
-                    <div className="text-[10px] font-semibold uppercase text-[#64748B]">Units</div>
+                    <div className="text-xs font-semibold uppercase text-[#64748B]">Units</div>
                     <div className="text-sm font-bold tabular-nums text-[#172033]">
                       {unitMetrics.length || 4}
                     </div>
@@ -236,9 +237,9 @@ export default function AdminDashboardPage() {
                   ? 'Registrations by Unit'
                   : 'Events by Month'}
               </h2>
-              <p className="text-[11px] text-[#646D67]">Live portal metrics</p>
+              <p className="text-xs text-[#646D67]">Live portal metrics</p>
             </div>
-            <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
+            <div className="inline-flex p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
               {[
                 { key: 'units', label: 'Units' },
                 { key: 'registrations', label: 'Regs' },
@@ -248,7 +249,7 @@ export default function AdminDashboardPage() {
                   key={t.key}
                   type="button"
                   onClick={() => setChartTab(t.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 min-h-[36px] rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                     chartTab === t.key ? 'bg-[#172033] text-white' : 'text-[#646D67] hover:text-[#172033]'
                   }`}
                 >
@@ -330,11 +331,9 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Quick Admin Tasks Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {[
           { to: '/admin/applicants', label: 'Review Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
-          { to: '/admin/events', label: 'Manage Events', icon: CalendarDays, tone: 'bg-emerald-50 text-[#15803D]' },
-          { to: '/admin/attendance-report', label: 'Attendance Report', icon: ClipboardCheck, tone: 'bg-[#FEF2F2] text-[#991B1B]' },
           { to: '/admin/coordinators', label: 'Unit Leaders', icon: Users, tone: 'bg-sky-50 text-sky-700' },
           { to: '/admin/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
           { to: '/admin/announcements', label: 'Send Notice', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
@@ -370,7 +369,7 @@ export default function AdminDashboardPage() {
               </div>
               <Link
                 to="/admin/applicants"
-                className="inline-flex items-center min-h-[32px] px-3 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
+                className="inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4] text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
               >
                 View All
               </Link>
@@ -399,7 +398,7 @@ export default function AdminDashboardPage() {
 
             {unitMetrics.length > 0 && (
               <div className="pt-4 border-t border-[#ECEEEB] space-y-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#646D67]">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#646D67]">
                   Unit Attendance %
                 </div>
                 {unitMetrics.map((u) => {
@@ -443,25 +442,25 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#646D67]">Open</div>
+                <div className="text-xs font-semibold text-[#646D67]">Open</div>
                 <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#15803D]">
                   {data?.odSummary?.openWindows || 0}
                 </div>
               </div>
               <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#646D67]">Scheduled</div>
+                <div className="text-xs font-semibold text-[#646D67]">Scheduled</div>
                 <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#2563EB]">
                   {data?.odSummary?.scheduledWindows || 0}
                 </div>
               </div>
               <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#646D67]">Pending</div>
+                <div className="text-xs font-semibold text-[#646D67]">Pending</div>
                 <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#D97706]">
                   {data?.odSummary?.pendingApplications || 0}
                 </div>
               </div>
               <div className="rounded-2xl bg-[#F5F6F5] border border-[#E3E7E4]/80 px-3 py-2.5">
-                <div className="text-[11px] font-semibold text-[#646D67]">Approved</div>
+                <div className="text-xs font-semibold text-[#646D67]">Approved</div>
                 <div className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-[#172033]">
                   {data?.odSummary?.approvedApplications || 0}
                 </div>
@@ -469,18 +468,16 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Link
-                to="/admin/od?tab=applications"
-                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-full border border-[#E3E7E4] bg-[#F5F6F5] hover:bg-white text-xs font-semibold text-[#172033] transition-colors"
-              >
-                <ClipboardCheck className="w-3.5 h-3.5 text-[#0F1F5C]" /> Review Requests ({data?.odSummary?.pendingApplications || 0})
-              </Link>
-              <Link
-                to="/admin/od?action=create"
-                className="flex-1 min-w-[150px] inline-flex items-center justify-center gap-1.5 px-4 min-h-[38px] rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Create OD Application Window
-              </Link>
+              <Button asChild variant="secondary" size="sm" className="flex-1 min-w-[140px] gap-1.5">
+                <Link to="/admin/od?tab=applications">
+                  <ClipboardCheck className="w-3.5 h-3.5 text-[#0F1F5C]" /> Review Requests ({data?.odSummary?.pendingApplications || 0})
+                </Link>
+              </Button>
+              <Button asChild variant="primary" size="sm" className="flex-1 min-w-[150px] gap-1.5">
+                <Link to="/admin/od?action=create">
+                  <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Create OD Application Window
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
@@ -490,11 +487,11 @@ export default function AdminDashboardPage() {
           <div className="px-5 py-4 border-b border-[#ECEEEB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#172033]">Recent Activities &amp; Rankings</h2>
-              <div className="inline-flex p-0.5 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
+              <div className="inline-flex p-1 rounded-full bg-[#F5F6F5] border border-[#E3E7E4]">
                 <button
                   type="button"
                   onClick={() => setActivityTab('volunteers')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`px-3 min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                     activityTab === 'volunteers' ? 'bg-[#172033] text-white' : 'text-[#646D67]'
                   }`}
                 >
@@ -503,7 +500,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setActivityTab('audit')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`px-3 min-h-[36px] rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                     activityTab === 'audit' ? 'bg-[#172033] text-white' : 'text-[#646D67]'
                   }`}
                 >
@@ -547,7 +544,7 @@ export default function AdminDashboardPage() {
                         </span>
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-[#172033] truncate">{v.name}</div>
-                          <div className="text-[11px] text-[#646D67] truncate">
+                          <div className="text-xs text-[#646D67] truncate">
                             <span className="font-mono text-[#0F1F5C] font-semibold">{v.unit_number}</span>
                             {v.reg_code ? ` · ${v.reg_code}` : ''}
                             {v.department ? ` · ${v.department}` : ''}
@@ -560,7 +557,7 @@ export default function AdminDashboardPage() {
                           {v.attendedEvents} / {v.totalEvents}
                         </span>
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${tone.bg} ${tone.text} ${tone.border}`}
                         >
                           {v.hasAttendanceData ? `${v.attendancePercentage}%` : 'No data'}
                         </span>
@@ -583,13 +580,13 @@ export default function AdminDashboardPage() {
                   className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 hover:bg-[#F5F6F5]/75 transition-colors text-xs"
                 >
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] font-semibold text-[11px] text-[#0F1F5C] shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] font-semibold text-xs text-[#0F1F5C] shrink-0">
                       {log.action.replaceAll('_', ' ')}
                     </span>
                     <span className="font-semibold text-[#172033] truncate">{log.performed_by}</span>
                     <span className="text-[#475569] truncate">{log.details}</span>
                   </div>
-                  <span className="text-[11px] text-[#64748B] font-mono tabular-nums shrink-0">
+                  <span className="text-xs text-[#64748B] font-mono tabular-nums shrink-0">
                     {new Date(log.created_at).toLocaleString('en-IN')}
                   </span>
                 </div>

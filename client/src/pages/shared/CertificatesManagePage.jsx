@@ -14,6 +14,7 @@ import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import FacetDataTable from '@/components/ui/facet-data-table';
+import { Button } from '@/components/ui/button';
 
 export default function CertificatesManagePage() {
   const { user } = useAuth();
@@ -30,6 +31,7 @@ export default function CertificatesManagePage() {
   const [reqPctInput, setReqPctInput] = useState('75');
   const [loading, setLoading] = useState(true);
   const [issuing, setIssuing] = useState(false);
+  const [emailingCertId, setEmailingCertId] = useState(null);
   const [confirmKind, setConfirmKind] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -141,6 +143,8 @@ export default function CertificatesManagePage() {
   };
 
   const handleEmailSingle = async (certId) => {
+    if (emailingCertId) return;
+    setEmailingCertId(certId);
     setError('');
     setNotice('');
     try {
@@ -152,6 +156,8 @@ export default function CertificatesManagePage() {
       const msg = err.response?.data?.error || 'Failed to email certificate.';
       setError(msg);
       notify.error(msg);
+    } finally {
+      setEmailingCertId(null);
     }
   };
 
@@ -228,15 +234,17 @@ export default function CertificatesManagePage() {
             onChange={(e) => setSendEmail(e.target.checked)}
             label="Email PDF certificates to volunteers in batches"
           />
-          <button
+          <Button
             type="button"
-            disabled={issuing || !selectedEventId}
+            variant="primary"
+            size="md"
+            loading={issuing}
+            disabled={!selectedEventId}
             onClick={handleBulkIssueEvent}
-            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full bg-[#172033] hover:bg-[#091442] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+            className="w-full"
           >
-            {issuing && <Loader2 className="w-4 h-4 animate-spin" />}
             {issuing ? 'Processing...' : 'Issue Event Certificates (Verified Attendees)'}
-          </button>
+          </Button>
         </div>
 
         {/* Completion Certificates + Admin Hours Setting */}
@@ -258,14 +266,16 @@ export default function CertificatesManagePage() {
             </strong>{' '}
             across finalized events qualify for the official completion certificate.
           </p>
-          <button
+          <Button
             type="button"
-            disabled={issuing}
+            variant="primary"
+            size="md"
+            loading={issuing}
             onClick={handleBulkIssueCompletion}
-            className="w-full min-h-[46px] py-2.5 px-5 rounded-full bg-[#15803D] hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
+            className="w-full"
           >
             {issuing ? 'Processing...' : 'Issue Eligible Completion Certificates'}
-          </button>
+          </Button>
 
           {isAdmin && (
             <form
@@ -286,12 +296,14 @@ export default function CertificatesManagePage() {
                   inputClassName="font-mono tabular-nums"
                 />
               </div>
-              <button
+              <Button
                 type="submit"
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 shrink-0 shadow-xs"
+                variant="secondary"
+                size="md"
+                className="shrink-0"
               >
                 Save Target %
-              </button>
+              </Button>
             </form>
           )}
         </div>
@@ -334,19 +346,21 @@ export default function CertificatesManagePage() {
                     Issued: {String(c.issued_on).slice(0, 10)}
                   </span>
                   <div className="flex items-center gap-2">
-                    <a
-                      href={`/api/certificates/${c.id}/download`}
-                      className="inline-flex items-center justify-center gap-1 px-3.5 min-h-[44px] rounded-full bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-semibold"
-                    >
-                      <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
-                    </a>
-                    <button
+                    <Button asChild variant="primary" size="sm">
+                      <a href={`/api/certificates/${c.id}/download`}>
+                        <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
+                      </a>
+                    </Button>
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
+                      loading={emailingCertId === c.id}
                       onClick={() => handleEmailSingle(c.id)}
-                      className="inline-flex items-center justify-center gap-1 px-3.5 min-h-[44px] rounded-full border border-[#E2E8F0] text-xs font-semibold text-[#172033] hover:bg-[#F8FAFC] cursor-pointer"
                     >
-                      <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
-                    </button>
+                      {emailingCertId !== c.id && <Mail className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                      {emailingCertId === c.id ? 'Sending...' : 'Email'}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -430,19 +444,21 @@ export default function CertificatesManagePage() {
                   align: 'right',
                   cell: (c) => (
                     <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
-                      <a
-                        href={`/api/certificates/${c.id}/download`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#C81E2B] hover:bg-[#991B1B] text-white text-xs font-semibold transition-colors duration-150"
-                      >
-                        <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
-                      </a>
-                      <button
+                      <Button asChild variant="primary" size="sm">
+                        <a href={`/api/certificates/${c.id}/download`}>
+                          <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> PDF
+                        </a>
+                      </Button>
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
+                        loading={emailingCertId === c.id}
                         onClick={() => handleEmailSingle(c.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer transition-colors duration-150"
                       >
-                        <Mail className="w-3.5 h-3.5" strokeWidth={1.5} /> Email
-                      </button>
+                        {emailingCertId !== c.id && <Mail className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                        {emailingCertId === c.id ? 'Sending...' : 'Email'}
+                      </Button>
                     </div>
                   )
                 }

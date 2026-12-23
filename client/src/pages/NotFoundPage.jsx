@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Home, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function NotFoundPage() {
   return (
@@ -11,18 +12,16 @@ export default function NotFoundPage() {
           The page you are looking for does not exist or has been moved
         </p>
         <div className="flex items-center justify-center gap-3 flex-wrap">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-sm font-semibold transition-colors duration-150 shadow-sm"
-          >
-            <Home className="w-4 h-4" strokeWidth={1.5} /> PU NSS Home
-          </Link>
-          <Link
-            to="/track-registration"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E2E8F0] text-[#172033] hover:bg-[#F8FAFC] text-sm font-semibold transition-colors duration-150"
-          >
-            <Search className="w-4 h-4" strokeWidth={1.5} /> Track Status
-          </Link>
+          <Button asChild variant="primary" size="md" className="gap-2">
+            <Link to="/">
+              <Home className="w-4 h-4" strokeWidth={1.5} /> PU NSS Home
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size="md" className="gap-2">
+            <Link to="/track-registration">
+              <Search className="w-4 h-4" strokeWidth={1.5} /> Track Status
+            </Link>
+          </Button>
         </div>
       </div>
     </div>

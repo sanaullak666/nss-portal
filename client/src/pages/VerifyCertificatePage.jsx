@@ -5,6 +5,7 @@ import api from '../api/client';
 import LoadingIndicator from '../components/ui/LoadingIndicator';
 import StatusBadge from '../components/ui/StatusBadge';
 import ScrambleText from '@/components/ui/scramble-text';
+import { Button } from '@/components/ui/button';
 
 export default function VerifyCertificatePage() {
   const { code } = useParams();
@@ -93,12 +94,11 @@ export default function VerifyCertificatePage() {
         )}
 
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs sm:text-sm font-semibold transition-colors duration-150 shadow-sm"
-          >
-            <Home className="w-4 h-4" strokeWidth={1.5} /> PU NSS Home
-          </Link>
+          <Button asChild variant="primary" size="md" className="gap-2">
+            <Link to="/">
+              <Home className="w-4 h-4" strokeWidth={1.5} /> PU NSS Home
+            </Link>
+          </Button>
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@ import {
   Users
 } from 'lucide-react';
 import ModernSelect from '../ui/ModernSelect';
+import { Button } from '@/components/ui/button';
 
 function getTodayIstYmd() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -68,7 +69,7 @@ export default function EventRow({
               : 'bg-slate-100 border-slate-200 text-slate-500'
           }`}
         >
-          <span className="text-[10px] font-bold tracking-wider uppercase leading-none">
+          <span className="text-xs font-bold tracking-wider uppercase leading-none">
             {month}
           </span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums leading-tight mt-0.5">
@@ -85,7 +86,7 @@ export default function EventRow({
 
             {countdown && (
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                   countdown === 'Today'
                     ? 'bg-violet-100 text-violet-800 border border-violet-200'
                     : 'bg-slate-100 text-slate-700 border border-slate-200'
@@ -96,14 +97,14 @@ export default function EventRow({
             )}
 
             {event.status === 'live' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                 Live
               </span>
             )}
 
             {event.geofence_enabled && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                 <ShieldCheck className="w-3 h-3" strokeWidth={1.8} />
                 {event.geofence_radius_m || 150}m
               </span>
@@ -136,16 +137,18 @@ export default function EventRow({
       {/* Right: Actions */}
       {event.canManage && (
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#E2E8F0]">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => onOpenSignups(event)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] lg:min-h-[36px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-violet-50 hover:border-violet-200 hover:text-violet-800 text-[#0F172A] text-xs font-semibold cursor-pointer transition-colors tabular-nums"
+            className="gap-1.5 tabular-nums"
           >
             <Users className="w-3.5 h-3.5 text-violet-600" strokeWidth={1.6} />
             <span>
               {event.approved_signups}/{event.approved_signups + event.pending_signups} Signups
             </span>
-          </button>
+          </Button>
 
           <div className="min-w-[130px] lg:min-w-0 lg:w-[114px]">
             <ModernSelect
@@ -161,33 +164,34 @@ export default function EventRow({
             />
           </div>
 
-          <Link
-            to={`${rolePrefix}/events/${event.id}/live`}
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] lg:min-h-[36px] rounded-full bg-[#172033] hover:bg-[#091442] text-white text-xs font-semibold transition-colors"
-          >
-            <QrCode className="w-3.5 h-3.5" strokeWidth={1.6} />
-            Live &amp; Attendance
-          </Link>
+          <Button asChild variant="primary" size="sm" className="gap-1.5">
+            <Link to={`${rolePrefix}/events/${event.id}/live`}>
+              <QrCode className="w-3.5 h-3.5" strokeWidth={1.6} />
+              Live &amp; Attendance
+            </Link>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="icon"
             onClick={() => onEdit(event)}
             aria-label={`Edit ${event.title}`}
             title="Edit"
-            className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-full border border-[#E2E8F0] text-[#475569] hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200 cursor-pointer transition-colors"
           >
             <Edit3 className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="danger"
+            size="icon"
             onClick={() => onDelete(event)}
             aria-label={`Delete ${event.title}`}
             title="Delete"
-            className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-full border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
           >
             <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
       )}
     </div>
