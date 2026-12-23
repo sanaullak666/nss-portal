@@ -225,11 +225,11 @@ export default function HomePage() {
             {/* Right Bento Panel: Institutional Snapshot & Quick Certificate Check */}
             <div className="space-y-4">
               <div className="rounded-2xl bg-white/[0.07] border border-white/15 p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-medium uppercase tracking-wider text-slate-300">
                     Campus Wing Overview
                   </span>
-                  <span className="text-[13px] font-medium px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
+                  <span className="text-[13px] font-medium px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 whitespace-nowrap shrink-0">
                     Not Me, But You
                   </span>
                 </div>
