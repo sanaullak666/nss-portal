@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import api from '../api/client';
+import api, { clearCsrfTokenCache } from '../api/client';
 import useAutoRefresh from '../hooks/useAutoRefresh';
 
 const AuthContext = createContext(null);
@@ -24,8 +24,11 @@ export function AuthProvider({ children }) {
       const res = await api.get('/auth/me', { background: silent });
       setUser(res.data?.user || null);
       return res.data?.user || null;
-    } catch {
-      setUser(null);
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        setUser(null);
+      }
       return null;
     } finally {
       setLoading(false);
@@ -87,6 +90,7 @@ export function AuthProvider({ children }) {
       }
       await api.post('/auth/logout');
     } finally {
+      clearCsrfTokenCache();
       setUser(null);
     }
   };

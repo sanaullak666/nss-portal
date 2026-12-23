@@ -112,12 +112,12 @@ class UserModel {
     return result.affectedRows > 0;
   }
 
-  static async invalidateOtherSessions(currentSid, userId, username) {
-    if (!currentSid) return;
+  static async invalidateOtherSessions(currentSid, userId) {
+    if (!currentSid || !userId) return;
     try {
       await db.query(
-        'DELETE FROM session WHERE sid != ? AND (sess::text LIKE ? OR sess::text LIKE ?)',
-        [currentSid, `%"id":${userId}%`, `%"username":"${username || ''}"%`]
+        "DELETE FROM session WHERE sid != ? AND (sess::jsonb -> 'user' ->> 'id') = ?",
+        [currentSid, String(userId)]
       );
     } catch (err) {
       // Do not wipe unrelated sessions on error

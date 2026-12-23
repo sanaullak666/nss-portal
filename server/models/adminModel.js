@@ -91,11 +91,11 @@ class AdminModel {
   }
 
   static async invalidateOtherSessions(currentSid, username) {
-    if (!currentSid) return;
+    if (!currentSid || !username) return;
     try {
       await db.query(
-        'DELETE FROM session WHERE sid != ? AND (sess::text LIKE ? OR sess::text LIKE ?)',
-        [currentSid, `%"username":"${username}"%`, `%"admin":%`]
+        "DELETE FROM session WHERE sid != ? AND ((sess::jsonb -> 'user' ->> 'username') = ? OR (sess::jsonb -> 'admin' ->> 'username') = ?)",
+        [currentSid, String(username), String(username)]
       );
     } catch (err) {}
   }

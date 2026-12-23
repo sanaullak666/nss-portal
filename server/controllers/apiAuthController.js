@@ -126,6 +126,7 @@ exports.login = async (req, res) => {
       const sessionUser = toSessionUser(user);
       req.session.user = sessionUser;
       req.session.lastActivity = Date.now();
+      delete req.session.admin;
       delete req.session.pendingAuth;
 
       return req.session.save(async (err) => {
@@ -162,7 +163,6 @@ exports.login = async (req, res) => {
         }
         try {
           await UserModel.updateLastLogin(user.id);
-          await UserModel.invalidateOtherSessions(req.sessionID, user.id, user.username);
           await logAudit(
             'LOGIN_TRUSTED_DEVICE',
             user.username || user.email,
@@ -303,7 +303,6 @@ exports.verifyLoginOtp = async (req, res) => {
 
       try {
         await UserModel.updateLastLogin(pending.userId);
-        await UserModel.invalidateOtherSessions(req.sessionID, pending.userId, pending.username);
         await logAudit('LOGIN_2FA_SUCCESS', pending.username || pending.email, `${pending.role} logged in via 2FA Email OTP`);
         sendLoginNotificationEmail(pending.otpEmail || getOtpRecipient(pending.email), {
           username: pending.username || pending.name,
@@ -458,6 +457,7 @@ exports.changePassword = async (req, res) => {
     syncLegacyAdminSession(req, req.session.user);
 
     try {
+      await UserModel.invalidateOtherSessions(req.sessionID, userRecord.id);
       await logAudit('PASSWORD_CHANGE', userRecord.email, `${userRecord.role} updated password`);
     } catch (e) {}
 

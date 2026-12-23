@@ -4,7 +4,7 @@
 
 const UserModel = require('../models/userModel');
 
-const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 Minutes Inactivity Timeout
+const IDLE_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 Hours Inactivity Timeout
 
 function clearAuthCookies(res) {
   const cookieOptions = {
