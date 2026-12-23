@@ -9,16 +9,16 @@ export default function PageHero({
   actions = null
 }) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-1">
+    <div className="rounded-[22px] bg-[#FDFDFC] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] flex flex-col lg:flex-row lg:items-end justify-between gap-4">
       <div className="space-y-2 min-w-0">
         {(backLink || badges.length > 0) && (
           <div className="flex flex-wrap items-center gap-2">
             {backLink && (
               <Link
                 to={backLink.to}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#172033] transition-colors shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F6F5] hover:bg-[#EAECEB] border border-[#E3E7E4] text-xs font-semibold text-[#172033] transition-colors"
               >
-                <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" strokeWidth={1.75} />
+                <ArrowLeft className="w-3.5 h-3.5 text-[#646D67]" strokeWidth={1.75} />
                 {backLink.label}
               </Link>
             )}
@@ -32,7 +32,7 @@ export default function PageHero({
                     ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                     : badge.tone === 'warning'
                     ? 'bg-amber-50 text-[#D97706] border-amber-200'
-                    : 'bg-white text-[#475569] border-[#E2E8F0]'
+                    : 'bg-[#F5F6F5] text-[#475569] border-[#E3E7E4]'
                 }`}
               >
                 {badge.dot && (
@@ -52,17 +52,17 @@ export default function PageHero({
           </div>
         )}
 
-        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#172033] leading-tight">
+        <h1 className="text-2xl sm:text-[30px] font-semibold tracking-[-0.03em] text-[#172033] leading-[1.15]">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed max-w-3xl">
+          <p className="text-xs sm:text-sm text-[#646D67] leading-relaxed max-w-3xl">
             {subtitle}
           </p>
         )}
       </div>
 
-      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
     </div>
   );
 }

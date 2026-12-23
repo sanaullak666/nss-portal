@@ -26,30 +26,36 @@ export default function StatCard({
 
   return (
     <div
-      className={`rounded-2xl p-5 flex items-start justify-between gap-4 transition-all ${
+      className={`relative overflow-hidden rounded-[22px] p-5 flex items-start justify-between gap-4 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 ${
         isCrimsonHero
-          ? 'bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white shadow-[0_12px_28px_-6px_rgba(153,27,27,0.38)]'
-          : 'bg-white border border-[#E2E8F0] shadow-[0_2px_12px_rgba(15,23,42,0.04)]'
+          ? 'bg-gradient-to-br from-[#991B1B] via-[#7F1D1D] to-[#450A0A] text-white shadow-[0_14px_30px_-14px_rgba(153,27,27,0.55)]'
+          : 'bg-[#FDFDFC] border border-[#E3E7E4] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]'
       }`}
     >
-      <div className="min-w-0">
-        <div className={`text-xs font-semibold ${isCrimsonHero ? 'text-red-100' : 'text-[#64748B]'}`}>
+      {isCrimsonHero && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_100%_100%,rgba(248,113,113,0.22),transparent_60%)]"
+        />
+      )}
+      <div className="relative min-w-0">
+        <div className={`text-xs font-semibold tracking-[-0.01em] ${isCrimsonHero ? 'text-red-100' : 'text-[#646D67]'}`}>
           {label}
         </div>
         <div
-          className={`text-2xl sm:text-3xl font-bold tabular-nums mt-2 ${
+          className={`text-3xl sm:text-[34px] font-semibold leading-none tracking-[-0.04em] tabular-nums mt-3 ${
             isCrimsonHero ? 'text-white' : VALUE_TONES[tone] || VALUE_TONES.navy
           }`}
         >
           {value}
         </div>
         {subtext && (
-          <div className="mt-2">
+          <div className="mt-2.5">
             <span
-              className={`inline-block max-w-full px-2.5 py-1 rounded-xl text-[11px] font-medium leading-snug tabular-nums ${
+              className={`inline-block max-w-full px-2.5 py-1 rounded-full text-[11px] font-medium leading-snug tabular-nums ${
                 isCrimsonHero
                   ? 'bg-white/15 text-white'
-                  : 'bg-[#F1F5F9] text-[#475569]'
+                  : 'bg-[#F5F6F5] text-[#475569] border border-[#E3E7E4]/70'
               }`}
             >
               {subtext}
@@ -59,7 +65,7 @@ export default function StatCard({
       </div>
       {Icon && (
         <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+          className={`relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-300 ${
             isCrimsonHero ? ICON_TONES.crimsonGradient : ICON_TONES[tone] || ICON_TONES.navy
           }`}
         >

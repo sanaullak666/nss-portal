@@ -41,7 +41,7 @@ export function BentoGreetingHeader({
             ))}
           </div>
         )}
-        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#172033] leading-tight truncate">
+        <h1 className="text-2xl sm:text-[30px] font-semibold tracking-[-0.03em] text-[#172033] leading-tight truncate">
           {getTimeGreeting()}, {name}
         </h1>
         {subtitle && <p className="text-xs sm:text-sm text-[#64748B]">{subtitle}</p>}
@@ -63,19 +63,19 @@ export function BentoHeroMetricCard({
   footer = null
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-5">
+    <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 sm:p-6 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between gap-5">
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#64748B]">{eyebrow}</span>
+          <span className="text-xs font-semibold text-[#646D67] tracking-[-0.01em]">{eyebrow}</span>
           {statusPill}
         </div>
 
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-[#172033]">
+            <div className="text-3xl sm:text-[38px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[#172033]">
               {value}
             </div>
-            {subtext && <div className="text-xs text-[#64748B] mt-1 tabular-nums">{subtext}</div>}
+            {subtext && <div className="text-xs text-[#646D67] mt-1.5 tabular-nums">{subtext}</div>}
           </div>
           {rightSlot && <div className="shrink-0">{rightSlot}</div>}
         </div>
@@ -121,26 +121,32 @@ export function BentoMiniStatCard({
 
   return (
     <div
-      className={`rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 transition-transform duration-150 ${
+      className={`relative overflow-hidden rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 ${
         isCrimson
-          ? 'bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#DC2626] text-white shadow-[0_12px_28px_-6px_rgba(153,27,27,0.42)]'
-          : 'bg-white border border-[#E2E8F0] text-[#172033] shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
+          ? 'bg-gradient-to-br from-[#991B1B] via-[#7F1D1D] to-[#450A0A] text-white shadow-[0_14px_30px_-14px_rgba(153,27,27,0.55)]'
+          : 'bg-[#FDFDFC] border border-[#E3E7E4] text-[#172033] shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)]'
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
+      {isCrimson && (
         <span
-          className={`text-xs font-semibold ${
-            isCrimson ? 'text-red-100' : 'text-[#64748B]'
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_100%_100%,rgba(248,113,113,0.22),transparent_60%)]"
+        />
+      )}
+      <div className="relative flex items-center justify-between gap-2">
+        <span
+          className={`text-xs font-semibold tracking-[-0.01em] ${
+            isCrimson ? 'text-red-100' : 'text-[#646D67]'
           }`}
         >
           {label}
         </span>
         {Icon && (
           <span
-            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
               isCrimson
                 ? 'bg-white/15 text-white border border-white/20'
-                : 'bg-[#F8FAFC] text-[#172033] border border-[#E2E8F0]'
+                : 'bg-[#F5F6F5] text-[#172033] border border-[#E3E7E4]'
             }`}
           >
             <Icon className="w-4 h-4" strokeWidth={1.75} />
@@ -148,17 +154,17 @@ export function BentoMiniStatCard({
         )}
       </div>
 
-      <div>
-        <div className="text-2xl sm:text-[26px] font-bold tabular-nums leading-tight">
+      <div className="relative">
+        <div className="text-2xl sm:text-[28px] font-semibold tracking-[-0.035em] tabular-nums leading-tight">
           {value}
         </div>
         {badgeText && (
           <div className="mt-1.5">
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
                 isCrimson
                   ? 'bg-white/15 text-white'
-                  : 'bg-[#F1F5F9] text-[#475569]'
+                  : 'bg-[#F5F6F5] text-[#475569] border border-[#E3E7E4]/70'
               }`}
             >
               {badgeText}
