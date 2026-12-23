@@ -118,17 +118,27 @@ export default function SuccessPage() {
 
         <div className="flex flex-col gap-3 items-center mb-6">
           {canDownloadPdf ? (
-            <Button asChild variant="primary" size="md" className="w-full max-w-md gap-2">
+            <Button
+              asChild
+              variant="primary"
+              size="md"
+              className="w-full max-w-md h-auto min-h-[44px] py-2.5 px-4 whitespace-normal text-center leading-snug gap-2"
+            >
               <a href={`/api/track/${encodeURIComponent(registration.registration_id)}/pdf`}>
-                <Download className="w-4 h-4" strokeWidth={1.5} />
-                Download / Print Application Form Receipt (PDF)
+                <Download className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>Download / Print Application Form Receipt (PDF)</span>
               </a>
             </Button>
           ) : (
-            <Button asChild variant="primary" size="md" className="w-full max-w-md gap-2">
+            <Button
+              asChild
+              variant="primary"
+              size="md"
+              className="w-full max-w-md h-auto min-h-[44px] py-2.5 px-4 whitespace-normal text-center leading-snug gap-2"
+            >
               <Link to="/track-registration">
-                <Search className="w-4 h-4" strokeWidth={1.5} />
-                Verify on Track Page to Download PDF Receipt
+                <Search className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>Verify on Track Page to Download PDF Receipt</span>
               </Link>
             </Button>
           )}
