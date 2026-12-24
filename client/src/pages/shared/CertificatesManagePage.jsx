@@ -96,8 +96,11 @@ export default function CertificatesManagePage() {
         enabled: nextEnabled
       });
       const updated = Boolean(res.data?.completionCertEnabled);
+      const notifiedCount = Number(res.data?.notifiedCount || 0);
       setData((prev) => ({ ...prev, completionCertEnabled: updated }));
-      const msg = `Volunteer completion certificate generation ${updated ? 'enabled' : 'disabled'}.`;
+      const msg = updated
+        ? `Volunteer completion certificate generation enabled${notifiedCount > 0 ? ` and ${notifiedCount} volunteer(s) notified.` : '.'}`
+        : 'Volunteer completion certificate generation disabled.';
       setNotice(msg);
       notify.success(msg);
     } catch (err) {

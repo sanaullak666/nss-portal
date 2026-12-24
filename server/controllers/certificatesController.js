@@ -178,6 +178,7 @@ exports.updateCompletionCertEnabled = async (req, res) => {
     });
   }
   const enabled = raw === true || raw === 'true' || raw === 1;
+  const wasEnabled = await isCompletionCertEnabled();
   const ok = await SettingsModel.setSetting('completion_cert_enabled', String(enabled));
   if (!ok) {
     return res.status(500).json({ success: false, error: 'Failed to update setting.' });
@@ -187,7 +188,29 @@ exports.updateCompletionCertEnabled = async (req, res) => {
     req.user.username || req.user.email,
     `${enabled ? 'Enabled' : 'Disabled'} volunteer completion certificate generation`
   );
-  return res.json({ success: true, completionCertEnabled: enabled });
+
+  let notifiedCount = 0;
+  if (enabled && !wasEnabled) {
+    try {
+      const volUserIds = await NotificationModel.getActiveVolunteerUserIds(null);
+      if (volUserIds.length > 0) {
+        const pushRes = await notifyUsers({
+          userIds: volUserIds,
+          category: 'certificate',
+          title: 'NSS Completion Certificate Available',
+          body: 'All NSS events for the year are completed. You can now generate your NSS Completion Certificate.',
+          url: '/volunteer/certificates',
+          tag: 'cert-completion-enabled',
+          urgency: 'high'
+        });
+        notifiedCount = Number(pushRes?.savedCount || 0);
+      }
+    } catch (pushErr) {
+      console.error('Completion Cert Enable Notification Error:', pushErr.message);
+    }
+  }
+
+  return res.json({ success: true, completionCertEnabled: enabled, notifiedCount });
 };
 
 exports.listMyCertificates = async (req, res) => {
