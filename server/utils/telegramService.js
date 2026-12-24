@@ -124,7 +124,11 @@ function resolvePortalUrl(relativeOrFullUrl) {
   return `${base}${raw.startsWith('/') ? raw : `/${raw}`}`;
 }
 
-async function sendTelegramMessage(chatId, htmlText, { buttonText = null, buttonUrl = null } = {}) {
+async function sendTelegramMessage(
+  chatId,
+  htmlText,
+  { buttonText = null, buttonUrl = null, replyMarkup = null } = {}
+) {
   const { configured, botToken } = getTelegramConfig();
   if (!configured || !chatId) {
     return { ok: false, skipped: true };
@@ -139,7 +143,9 @@ async function sendTelegramMessage(chatId, htmlText, { buttonText = null, button
     disable_web_page_preview: true
   };
 
-  if (buttonText && buttonUrl) {
+  if (replyMarkup && typeof replyMarkup === 'object') {
+    payload.reply_markup = replyMarkup;
+  } else if (buttonText && buttonUrl) {
     payload.reply_markup = {
       inline_keyboard: [[{ text: buttonText, url: resolvePortalUrl(buttonUrl) }]]
     };

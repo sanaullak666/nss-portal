@@ -249,12 +249,52 @@ exports.handleTelegramWebhook = async (req, res) => {
   const msg = req.body?.message;
   const chatId = msg?.chat?.id;
   const text = typeof msg?.text === 'string' ? msg.text.trim() : '';
+  const contact = msg?.contact;
 
-  if (!chatId || !text) {
+  if (!chatId || (!text && !contact)) {
     return res.json({ ok: true });
   }
 
   try {
+    if (contact?.phone_number) {
+      if (!contact.user_id || !msg.from?.id || Number(contact.user_id) !== Number(msg.from.id)) {
+        await sendTelegramMessage(
+          chatId,
+          '⚠️ Please tap the <b>Share My Mobile Number</b> button below to share your own Telegram phone number.',
+          {
+            replyMarkup: {
+              keyboard: [[{ text: '📱 Share My Mobile Number', request_contact: true }]],
+              resize_keyboard: true,
+              one_time_keyboard: true
+            }
+          }
+        );
+        return res.json({ ok: true });
+      }
+
+      const volUser = await NotificationModel.findActiveVolunteerUserByPhone(contact.phone_number);
+      if (!volUser) {
+        await sendTelegramMessage(
+          chatId,
+          '❌ This mobile number is not registered as an active NSS Volunteer.\n\nIf you registered with a different mobile number, log in to the portal and click <b>Connect Telegram</b> from the Notification Bell.',
+          { replyMarkup: { remove_keyboard: true } }
+        );
+        return res.json({ ok: true });
+      }
+
+      const username = msg.from?.username || msg.chat?.username || null;
+      await NotificationModel.linkTelegramChat(volUser.id, { chatId, username });
+
+      await sendTelegramMessage(
+        chatId,
+        `✅ <b>Connected to NSS PU Portal!</b>\n\nVolunteer: <b>${escapeHtml(volUser.name || 'NSS Volunteer')}</b>${
+          volUser.unit_number ? ` (${escapeHtml(volUser.unit_number)})` : ''
+        }\n\nYou will now receive instant NSS event, OD, attendance, and certificate alerts right here.\nSend /stop anytime to disconnect.`,
+        { replyMarkup: { remove_keyboard: true } }
+      );
+      return res.json({ ok: true });
+    }
+
     if (/^\/start(?:\s+|$)/i.test(text)) {
       const parts = text.split(/\s+/);
       const token = parts[1] || '';
@@ -262,8 +302,14 @@ exports.handleTelegramWebhook = async (req, res) => {
       if (!token) {
         await sendTelegramMessage(
           chatId,
-          'Welcome to <b>Pondicherry University NSS Alerts</b>!\n\nTo connect your account, open the portal, log in, open the <b>Notification Bell</b>, and click <b>Connect Telegram</b>.',
-          { buttonText: 'Open NSS PU Portal', buttonUrl: '/login' }
+          'Welcome to <b>Pondicherry University NSS Alerts</b>!\n\nTap <b>📱 Share My Mobile Number</b> below to automatically link your active NSS Volunteer account using your registered applicant mobile number.\n\n<i>(Unit Leaders &amp; Admins: log in to the portal and click Connect Telegram from the Notification Bell.)</i>',
+          {
+            replyMarkup: {
+              keyboard: [[{ text: '📱 Share My Mobile Number', request_contact: true }]],
+              resize_keyboard: true,
+              one_time_keyboard: true
+            }
+          }
         );
         return res.json({ ok: true });
       }

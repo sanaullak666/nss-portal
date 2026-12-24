@@ -135,6 +135,26 @@ class NotificationModel {
     };
   }
 
+  static async findActiveVolunteerUserByPhone(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (digits.length < 10) return null;
+    const last10 = digits.slice(-10);
+
+    const [rows] = await db.query(
+      `SELECT u.id, u.name, u.role, v.unit_number
+       FROM volunteers v
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       WHERE v.status = 'active'
+         AND u.status = 'active'
+         AND RIGHT(REGEXP_REPLACE(COALESCE(r.contact_number, ''), '[^0-9]', '', 'g'), 10) = ?
+       ORDER BY v.id DESC
+       LIMIT 1`,
+      [last10]
+    );
+    return rows && rows[0] ? rows[0] : null;
+  }
+
   static async linkTelegramChat(userId, { chatId, username = null }) {
     const cleanChatId = Number(chatId);
     if (!Number.isFinite(cleanChatId) || cleanChatId === 0) return false;
