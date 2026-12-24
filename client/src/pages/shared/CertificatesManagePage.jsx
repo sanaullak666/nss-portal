@@ -22,6 +22,7 @@ export default function CertificatesManagePage() {
 
   const [data, setData] = useState({
     requiredAttendancePct: 75,
+    completionCertEnabled: false,
     completionEligibleCount: 0,
     events: [],
     certificates: []
@@ -31,6 +32,7 @@ export default function CertificatesManagePage() {
   const [reqPctInput, setReqPctInput] = useState('75');
   const [loading, setLoading] = useState(true);
   const [issuing, setIssuing] = useState(false);
+  const [togglingCompletion, setTogglingCompletion] = useState(false);
   const [emailingCertId, setEmailingCertId] = useState(null);
   const [confirmKind, setConfirmKind] = useState(null);
   const [error, setError] = useState('');
@@ -81,6 +83,30 @@ export default function CertificatesManagePage() {
       const msg = err.response?.data?.error || 'Failed to update required attendance percentage.';
       setError(msg);
       notify.error(msg);
+    }
+  };
+
+  const handleToggleCompletionCert = async () => {
+    const nextEnabled = !data.completionCertEnabled;
+    setError('');
+    setNotice('');
+    setTogglingCompletion(true);
+    try {
+      const res = await api.patch('/portal-settings/completion-certificate', {
+        enabled: nextEnabled
+      });
+      const updated = Boolean(res.data?.completionCertEnabled);
+      setData((prev) => ({ ...prev, completionCertEnabled: updated }));
+      const msg = `Volunteer completion certificate generation ${updated ? 'enabled' : 'disabled'}.`;
+      setNotice(msg);
+      notify.success(msg);
+    } catch (err) {
+      const msg =
+        err.response?.data?.error || 'Failed to update completion certificate setting.';
+      setError(msg);
+      notify.error(msg);
+    } finally {
+      setTogglingCompletion(false);
     }
   };
 
@@ -258,6 +284,15 @@ export default function CertificatesManagePage() {
                 Completion Certificates ({data.completionEligibleCount} Eligible)
               </h2>
             </div>
+            <span
+              className={`shrink-0 px-2.5 py-0.5 rounded-full text-[13px] font-medium border whitespace-nowrap ${
+                data.completionCertEnabled
+                  ? 'bg-emerald-50 border-emerald-200 text-[#15803D]'
+                  : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'
+              }`}
+            >
+              {data.completionCertEnabled ? 'Volunteer Access: Enabled' : 'Volunteer Access: Disabled'}
+            </span>
           </div>
           <p className="text-[15px] text-[#475569]">
             Volunteers achieving{' '}
@@ -266,6 +301,19 @@ export default function CertificatesManagePage() {
             </strong>{' '}
             across finalized events qualify for the official completion certificate.
           </p>
+          {isAdmin && (
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-3">
+              <ModernCheckbox
+                id="completion_cert_toggle"
+                name="completion_cert_enabled"
+                variant="switch"
+                checked={Boolean(data.completionCertEnabled)}
+                disabled={togglingCompletion}
+                onChange={handleToggleCompletionCert}
+                label="Enable Completion Certificate Generation for Volunteers"
+              />
+            </div>
+          )}
           <Button
             type="button"
             variant="primary"

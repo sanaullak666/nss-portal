@@ -19,6 +19,7 @@ export default function VolunteerCertificatesPage() {
     totalEvents: 0,
     hasAttendanceData: false,
     requiredAttendancePct: 75,
+    completionCertEnabled: false,
     completionEligible: false,
     certificates: [],
     eligibleEvents: []
@@ -124,7 +125,7 @@ export default function VolunteerCertificatesPage() {
               </span>
             </div>
           </div>
-          {data.completionEligible && (
+          {data.completionCertEnabled && data.completionEligible && (
             <Button
               type="button"
               variant="secondary"

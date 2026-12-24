@@ -11,5 +11,6 @@ router.get('/', applicantsController.getPortalSettings);
 router.patch('/registrations', csrfProtection, applicantsController.updateAcceptingRegistrations);
 router.patch('/required-hours', requireRole('admin'), csrfProtection, certificatesController.updateRequiredAttendancePct);
 router.patch('/required-attendance', requireRole('admin'), csrfProtection, certificatesController.updateRequiredAttendancePct);
+router.patch('/completion-certificate', requireRole('admin'), csrfProtection, certificatesController.updateCompletionCertEnabled);
 
 module.exports = router;

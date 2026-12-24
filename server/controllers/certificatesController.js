@@ -20,6 +20,11 @@ async function getRequiredAttendancePct() {
   return Number.isNaN(num) || num <= 0 || num > 100 ? 75 : num;
 }
 
+async function isCompletionCertEnabled() {
+  const val = await SettingsModel.getSetting('completion_cert_enabled', 'false');
+  return val === 'true' || val === '1' || val === true;
+}
+
 async function getVolunteerAttendanceStats(volunteerId) {
   const report = await AttendanceReportModel.buildReport({
     singleVolunteerScopeId: volunteerId
@@ -164,6 +169,27 @@ exports.updateRequiredAttendancePct = async (req, res) => {
   return res.json({ success: true, requiredAttendancePct: pct });
 };
 
+exports.updateCompletionCertEnabled = async (req, res) => {
+  const raw = req.body?.enabled;
+  if (typeof raw !== 'boolean' && raw !== 'true' && raw !== 'false' && raw !== 1 && raw !== 0) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid value for completion certificate setting.'
+    });
+  }
+  const enabled = raw === true || raw === 'true' || raw === 1;
+  const ok = await SettingsModel.setSetting('completion_cert_enabled', String(enabled));
+  if (!ok) {
+    return res.status(500).json({ success: false, error: 'Failed to update setting.' });
+  }
+  await logAudit(
+    'UPDATE_COMPLETION_CERT_ENABLED',
+    req.user.username || req.user.email,
+    `${enabled ? 'Enabled' : 'Disabled'} volunteer completion certificate generation`
+  );
+  return res.json({ success: true, completionCertEnabled: enabled });
+};
+
 exports.listMyCertificates = async (req, res) => {
   try {
     const volunteer = await VolunteerModel.findByUserId(req.user.id);
@@ -171,8 +197,9 @@ exports.listMyCertificates = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
 
-    const [requiredAttendancePct, volStats] = await Promise.all([
+    const [requiredAttendancePct, completionCertEnabled, volStats] = await Promise.all([
       getRequiredAttendancePct(),
+      isCompletionCertEnabled(),
       getVolunteerAttendanceStats(volunteer.id)
     ]);
 
@@ -204,7 +231,9 @@ exports.listMyCertificates = async (req, res) => {
       totalEvents: volStats.totalEvents || 0,
       hasAttendanceData: Boolean(volStats.hasAttendanceData),
       requiredAttendancePct,
+      completionCertEnabled,
       completionEligible:
+        completionCertEnabled &&
         Boolean(volStats.hasAttendanceData) &&
         volStats.attendancePercentage >= requiredAttendancePct &&
         !hasCompletionCert,
@@ -263,10 +292,17 @@ exports.claimCompletionCertificate = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
 
-    const [requiredAttendancePct, volStats] = await Promise.all([
+    const [requiredAttendancePct, completionCertEnabled, volStats] = await Promise.all([
       getRequiredAttendancePct(),
+      isCompletionCertEnabled(),
       getVolunteerAttendanceStats(volunteer.id)
     ]);
+    if (!completionCertEnabled) {
+      return res.status(403).json({
+        success: false,
+        error: 'Completion certificate generation is currently disabled by the NSS Admin.'
+      });
+    }
     const currentPct = volStats.hasAttendanceData ? volStats.attendancePercentage : 0;
     if (!volStats.hasAttendanceData || currentPct < requiredAttendancePct) {
       return res.status(403).json({
@@ -330,8 +366,9 @@ exports.downloadCertificatePdf = async (req, res) => {
 
 exports.manageCertificates = async (req, res) => {
   try {
-    const [requiredAttendancePct, report] = await Promise.all([
+    const [requiredAttendancePct, completionCertEnabled, report] = await Promise.all([
       getRequiredAttendancePct(),
+      isCompletionCertEnabled(),
       AttendanceReportModel.buildReport({ scopedUnit: req.scopedUnit || '' })
     ]);
     const unitWhere = req.scopedUnit ? 'WHERE v.unit_number = ?' : '';
@@ -376,6 +413,7 @@ exports.manageCertificates = async (req, res) => {
     return res.json({
       success: true,
       requiredAttendancePct,
+      completionCertEnabled,
       completionEligibleCount,
       events: manageableEvents,
       certificates
