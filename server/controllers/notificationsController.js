@@ -257,10 +257,20 @@ exports.handleTelegramWebhook = async (req, res) => {
 
   try {
     if (contact?.phone_number) {
+      const volUser = await NotificationModel.findActiveVolunteerUserByPhone(contact.phone_number);
+      if (!volUser) {
+        await sendTelegramMessage(
+          chatId,
+          '❌ This mobile number is not registered as an active NSS Volunteer.\n\nIf you registered with a different mobile number, log in to the portal and click <b>Connect Telegram</b> from the Notification Bell.',
+          { replyMarkup: { remove_keyboard: true } }
+        );
+        return res.json({ ok: true });
+      }
+
       if (!contact.user_id || !msg.from?.id || Number(contact.user_id) !== Number(msg.from.id)) {
         await sendTelegramMessage(
           chatId,
-          '⚠️ Please tap the <b>Share My Mobile Number</b> button below to share your own Telegram phone number.',
+          '⚠️ Please tap the <b>📱 Share My Mobile Number</b> button below to share your own Telegram phone number.',
           {
             replyMarkup: {
               keyboard: [[{ text: '📱 Share My Mobile Number', request_contact: true }]],
@@ -268,16 +278,6 @@ exports.handleTelegramWebhook = async (req, res) => {
               one_time_keyboard: true
             }
           }
-        );
-        return res.json({ ok: true });
-      }
-
-      const volUser = await NotificationModel.findActiveVolunteerUserByPhone(contact.phone_number);
-      if (!volUser) {
-        await sendTelegramMessage(
-          chatId,
-          '❌ This mobile number is not registered as an active NSS Volunteer.\n\nIf you registered with a different mobile number, log in to the portal and click <b>Connect Telegram</b> from the Notification Bell.',
-          { replyMarkup: { remove_keyboard: true } }
         );
         return res.json({ ok: true });
       }
@@ -291,6 +291,31 @@ exports.handleTelegramWebhook = async (req, res) => {
           volUser.unit_number ? ` (${escapeHtml(volUser.unit_number)})` : ''
         }\n\nYou will now receive instant NSS event, OD, attendance, and certificate alerts right here.\nSend /stop anytime to disconnect.`,
         { replyMarkup: { remove_keyboard: true } }
+      );
+      return res.json({ ok: true });
+    }
+
+    if (text && /^[\d\s+\-()]{10,16}$/.test(text) && text.replace(/\D/g, '').length >= 10) {
+      const volUser = await NotificationModel.findActiveVolunteerUserByPhone(text);
+      if (!volUser) {
+        await sendTelegramMessage(
+          chatId,
+          '❌ This mobile number is not registered as an active NSS Volunteer.\n\nIf you registered with a different mobile number, log in to the portal and click <b>Connect Telegram</b> from the Notification Bell.',
+          { replyMarkup: { remove_keyboard: true } }
+        );
+        return res.json({ ok: true });
+      }
+
+      await sendTelegramMessage(
+        chatId,
+        '🔒 Mobile number found! To confirm ownership of this Telegram account, please tap <b>📱 Share My Mobile Number</b> below.',
+        {
+          replyMarkup: {
+            keyboard: [[{ text: '📱 Share My Mobile Number', request_contact: true }]],
+            resize_keyboard: true,
+            one_time_keyboard: true
+          }
+        }
       );
       return res.json({ ok: true });
     }
