@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  Award,
+  CheckCircle2,
   Download,
   Eye,
   FileSpreadsheet,
   KeyRound,
   MailCheck,
   Search,
-  UserCheck,
   Users
 } from 'lucide-react';
 import api from '../../api/client';
@@ -59,7 +58,7 @@ export default function VolunteersPage() {
 
   const [constants, setConstants] = useState(null);
   const [volunteers, setVolunteers] = useState([]);
-  const [availableBatches, setAvailableBatches] = useState(['2026-2028', '2027-2029']);
+  const [availableBatches, setAvailableBatches] = useState([]);
   const [attendanceByRegCode, setAttendanceByRegCode] = useState({});
   const [totalSelectedCount, setTotalSelectedCount] = useState(0);
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalCount: 0 });
@@ -115,11 +114,8 @@ export default function VolunteersPage() {
         setTotalSelectedCount(appRes.data?.selectionStats?.totalSelected || 0);
         setPagination(appRes.data?.pagination || { currentPage: 1, totalPages: 1, totalCount: 0 });
 
-        const serverBatches = appRes.data?.batches || [];
-        const mergedBatches = Array.from(
-          new Set(['2026-2028', '2027-2029', ...serverBatches])
-        ).sort();
-        setAvailableBatches(mergedBatches);
+        const serverBatches = Array.isArray(appRes.data?.batches) ? appRes.data.batches : [];
+        setAvailableBatches(serverBatches);
 
         if (repRes?.data?.volunteerReports) {
           const map = {};
@@ -179,16 +175,6 @@ export default function VolunteersPage() {
       filters.course ||
       filters.year_of_study
   );
-
-  const batchCounts = useMemo(() => {
-    let b2026 = 0;
-    let b2027 = 0;
-    volunteers.forEach((v) => {
-      if (v.batch === '2026-2028') b2026 += 1;
-      else if (v.batch === '2027-2029') b2027 += 1;
-    });
-    return { b2026, b2027 };
-  }, [volunteers]);
 
   const openDetails = async (reg) => {
     try {
@@ -253,7 +239,7 @@ export default function VolunteersPage() {
           { label: 'Approved & Active Volunteers', tone: 'success', dot: true }
         ]}
         title={isAdmin ? 'Selected NSS Volunteers' : `${user?.unit_number} Volunteers`}
-        subtitle="Manage approved volunteers across the 2026–2028 and 2027–2029 batches, monitor attendance standing, and export rosters."
+        subtitle="Manage approved and active NSS volunteers across all enrollment batches, monitor attendance standing, and export rosters."
         actions={
           <>
             <Button asChild variant="secondary" size="sm">
@@ -271,7 +257,7 @@ export default function VolunteersPage() {
       />
 
       {/* Stats Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <StatCard
           label="Total Approved Volunteers"
           value={totalSelectedCount}
@@ -280,17 +266,10 @@ export default function VolunteersPage() {
           tone="emerald"
         />
         <StatCard
-          label="2026–2028 Batch (Shown)"
-          value={batchCounts.b2026}
-          subtext="Claimed & approved UID batch"
-          icon={Award}
-          accent="crimson"
-        />
-        <StatCard
-          label="2027–2029 Batch (Shown)"
-          value={batchCounts.b2027}
-          subtext="2027 intake volunteer batch"
-          icon={UserCheck}
+          label="Matching Roster Results"
+          value={pagination.totalCount}
+          subtext={hasActiveFilters ? 'Filtered volunteer count' : 'Across all units & batches'}
+          icon={CheckCircle2}
           tone="navy"
         />
       </div>

@@ -229,8 +229,9 @@ async function runTests() {
     assert.strictEqual(approveRes.body.status, 'Selected');
     assert.ok(mailLog.approval && mailLog.approval.tempPassword, 'Approval temp password MUST be sent on Admin approval');
 
-    // Verify batch helper (2027 intake -> 2027-2029, legacy -> 2026-2028)
+    // Verify batch helper (2027 -> 2027-2029, 2028 -> 2028-2030, legacy -> 2026-2028)
     assert.strictEqual(computeVolunteerBatch(new Date('2027-06-15T10:00:00Z'), false), '2027-2029');
+    assert.strictEqual(computeVolunteerBatch(new Date('2028-06-15T10:00:00Z'), false), '2028-2030');
     assert.strictEqual(computeVolunteerBatch(new Date('2027-06-15T10:00:00Z'), true), '2026-2028');
 
     // Verify DB state & batch ('2026-2028') & excludeSelected vs Volunteers list
