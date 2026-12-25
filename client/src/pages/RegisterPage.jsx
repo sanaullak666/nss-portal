@@ -60,6 +60,7 @@ export default function RegisterPage() {
   }, [searchParams]);
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
+  const [legacyClaimOpen, setLegacyClaimOpen] = useState(true);
   const [loadingConstants, setLoadingConstants] = useState(true);
   const [form, setForm] = useState(INITIAL_FORM);
   const [certificateFile, setCertificateFile] = useState(null);
@@ -78,6 +79,11 @@ export default function RegisterPage() {
         if (!active) return;
         setConstants(res.data.constants);
         setAcceptingRegistrations(Boolean(res.data.acceptingRegistrations));
+        const claimOpen = res.data?.legacyClaimOpen !== false;
+        setLegacyClaimOpen(claimOpen);
+        if (!claimOpen && registrationMode === 'legacy') {
+          setRegistrationMode('new');
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -368,32 +374,34 @@ export default function RegisterPage() {
       </div>
 
       {/* Main Content Layout */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
-            <Award className="w-5 h-5" strokeWidth={1.75} />
-          </div>
-          <div>
-            <div className="text-[16px] font-semibold text-[#172033]">
-              Already have a PU NSS UID? (2026–2028 Batch)
+      {legacyClaimOpen && (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
+              <Award className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <p className="text-[13px] font-medium text-[#64748B]">
-              Existing 2026–2028 volunteers can verify their UID and activate portal access anytime — even if new applications are closed.
-            </p>
+            <div>
+              <div className="text-[16px] font-semibold text-[#172033]">
+                Already have a PU NSS UID? (2026–2028 Batch)
+              </div>
+              <p className="text-[13px] font-medium text-[#64748B]">
+                Existing 2026–2028 volunteers can verify their UID and apply for portal access anytime — even if new applications are closed.
+              </p>
+            </div>
           </div>
+          <Button
+            type="button"
+            variant={registrationMode === 'legacy' ? 'secondary' : 'primary'}
+            size="md"
+            onClick={() => setRegistrationMode((prev) => (prev === 'legacy' ? 'new' : 'legacy'))}
+            className="shrink-0"
+          >
+            {registrationMode === 'legacy' ? 'Back to New Application' : 'Already Have a PU NSS UID?'}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant={registrationMode === 'legacy' ? 'secondary' : 'primary'}
-          size="md"
-          onClick={() => setRegistrationMode((prev) => (prev === 'legacy' ? 'new' : 'legacy'))}
-          className="shrink-0"
-        >
-          {registrationMode === 'legacy' ? 'Back to New Application' : 'Already Have a PU NSS UID?'}
-        </Button>
-      </div>
+      )}
 
-      {registrationMode === 'legacy' ? (
+      {registrationMode === 'legacy' && legacyClaimOpen ? (
         <LegacyUidClaimFlow
           constants={constants}
           initialUid={initialUidParam}

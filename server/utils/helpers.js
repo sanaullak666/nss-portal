@@ -58,7 +58,20 @@ function calculateAge(dobString) {
   return age >= 0 ? age : 0;
 }
 
+function computeVolunteerBatch(createdAt = new Date(), isLegacy = false) {
+  if (isLegacy) return '2026-2028';
+  const dt = createdAt instanceof Date ? createdAt : new Date(createdAt || Date.now());
+  const validDate = Number.isNaN(dt.getTime()) ? new Date() : dt;
+  const yearStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric'
+  }).format(validDate);
+  const startYear = parseInt(yearStr, 10) || new Date().getFullYear();
+  return `${startYear}-${startYear + 2}`;
+}
+
 module.exports = {
   generateRegistrationId,
-  calculateAge
+  calculateAge,
+  computeVolunteerBatch
 };

@@ -6,6 +6,7 @@ const RegistrationModel = require('../models/registrationModel');
 const VolunteerModel = require('../models/volunteerModel');
 const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
+const { computeVolunteerBatch } = require('../utils/helpers');
 const { collectRegistrationValidation } = require('../middleware/validationMiddleware');
 const {
   createRegistrationFromRequest,
@@ -77,12 +78,24 @@ async function provisionVolunteerForRegistration(client, reg) {
     newlyCreatedAccount = true;
   }
 
+  const { rows: legBatchRows } = await client.query(
+    'SELECT 1 FROM legacy_volunteers WHERE uid = $1 LIMIT 1',
+    [reg.registration_id]
+  );
+  const isLegacyBatch = legBatchRows.length > 0 || reg.batch === '2026-2028';
+  const assignedBatch = computeVolunteerBatch(reg.created_at || new Date(), isLegacyBatch);
+
+  await client.query(
+    'UPDATE registrations SET batch = $1 WHERE id = $2 AND (batch IS NULL OR batch != $1)',
+    [assignedBatch, reg.id]
+  );
+
   const { rows: createdVol } = await client.query(
-    `INSERT INTO volunteers (user_id, registration_id, unit_number, department, year_of_study, total_hours, status, credentials_email_sent)
-     VALUES ($1, $2, $3, $4, $5, 0, 'active', FALSE)
+    `INSERT INTO volunteers (user_id, registration_id, unit_number, department, year_of_study, batch, total_hours, status, credentials_email_sent)
+     VALUES ($1, $2, $3, $4, $5, $6, 0, 'active', FALSE)
      ON CONFLICT (registration_id) DO NOTHING
      RETURNING id`,
-    [userId, reg.id, reg.unit_number, reg.department, reg.year_of_study]
+    [userId, reg.id, reg.unit_number, reg.department, reg.year_of_study, assignedBatch]
   );
 
   return {
@@ -230,6 +243,7 @@ async function applySelectionStatusTransition({
     await client.query('COMMIT');
     await Promise.allSettled([
       existingVol?.user_id ? invalidateUserCache(existingVol.user_id) : Promise.resolve(),
+      cacheDel('nss:public:legacy_claim_open'),
       cacheBumpVersion('applications'),
       cacheBumpVersion('attendance'),
       cacheBumpVersion('dash')
@@ -327,6 +341,8 @@ exports.listApplicants = async (req, res) => {
     const unit = getEffectiveUnitFilter(req);
     const {
       statusFilter,
+      excludeSelected,
+      batch,
       department,
       course,
       year_of_study,
@@ -341,6 +357,8 @@ exports.listApplicants = async (req, res) => {
 
     const result = await RegistrationModel.findAllFiltered({
       statusFilter,
+      excludeSelected,
+      batch,
       unit,
       department,
       course,
@@ -358,6 +376,7 @@ exports.listApplicants = async (req, res) => {
       success: true,
       scopedUnit: req.scopedUnit,
       registrations: result.registrations,
+      batches: result.batches || [],
       selectionStats: result.selectionStats,
       pagination: {
         currentPage: result.currentPage,
@@ -963,12 +982,37 @@ exports.exportExcel = async (req, res) => {
 
 exports.getPortalSettings = async (req, res) => {
   try {
-    const acceptingRegistrations = await SettingsModel.isAcceptingRegistrations();
-    const requiredHoursRaw = await SettingsModel.getSetting('required_hours', '120');
+    const [acceptingRegistrations, requiredHoursRaw, legacyRows] = await Promise.all([
+      SettingsModel.isAcceptingRegistrations(),
+      SettingsModel.getSetting('required_hours', '120'),
+      db.pool.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE lv.claimed_at IS NULL AND r.id IS NULL)::int AS unclaimed,
+           COUNT(*) FILTER (WHERE (lv.claimed_at IS NOT NULL OR r.id IS NOT NULL) AND COALESCE(r.status, 'Active') = 'Active')::int AS pending,
+           COUNT(*) FILTER (WHERE r.status = 'Selected')::int AS approved
+         FROM legacy_volunteers lv
+         LEFT JOIN registrations r ON r.registration_id = lv.uid`
+      ).catch(() => ({ rows: [{ total: 0, unclaimed: 0, pending: 0, approved: 0 }] }))
+    ]);
+    const leg = legacyRows.rows[0] || { total: 0, unclaimed: 0, pending: 0, approved: 0 };
+    const total = Number(leg.total || 0);
+    const unclaimed = Number(leg.unclaimed || 0);
+    const pending = Number(leg.pending || 0);
+    const approved = Number(leg.approved || 0);
+
     return res.json({
       success: true,
       acceptingRegistrations,
-      requiredHours: parseInt(requiredHoursRaw, 10) || 120
+      requiredHours: parseInt(requiredHoursRaw, 10) || 120,
+      legacySummary: {
+        total,
+        unclaimed,
+        pending,
+        approved,
+        allClaimed: total > 0 && unclaimed === 0,
+        allCompleted: total > 0 && unclaimed === 0 && pending === 0
+      }
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Failed to load portal settings.' });

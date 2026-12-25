@@ -11,7 +11,7 @@ const {
 const { applySelectionStatusTransition } = require('./applicantsController');
 const { sendLegacyClaimOtpEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
-const { cacheBumpVersion, invalidateUserCache } = require('../config/redis');
+const { cacheBumpVersion, cacheDel, invalidateUserCache } = require('../config/redis');
 const { computeAdjustedPercentage } = require('../utils/attendanceReportHelper');
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -508,6 +508,7 @@ exports.claimLegacyUid = async (req, res) => {
     registrationData.applicant_name = legacy.name;
     registrationData.unit_number = legacy.unit_number;
     registrationData.department = legacy.department;
+    registrationData.batch = '2026-2028';
 
     // Submit as Pending ('Active') until NSS Admin approves and triggers login provisioning
     insertedReg = await RegistrationModel.create(registrationData, {
@@ -558,6 +559,7 @@ exports.claimLegacyUid = async (req, res) => {
   }
 
   await Promise.all([
+    cacheDel('nss:public:legacy_claim_open'),
     cacheBumpVersion('applications'),
     cacheBumpVersion('dash'),
     logAudit(
@@ -649,12 +651,19 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
       };
     });
 
+    const total = enriched.length;
+    const pending = enriched.filter((r) => r.claim_state === 'pending').length;
+    const approved = enriched.filter((r) => r.claim_state === 'approved').length;
+    const unclaimed = enriched.filter((r) => r.claim_state === 'unclaimed').length;
+
     const summary = {
-      total: enriched.length,
+      total,
       claimed: enriched.filter((r) => r.claim_state !== 'unclaimed').length,
-      pending: enriched.filter((r) => r.claim_state === 'pending').length,
-      approved: enriched.filter((r) => r.claim_state === 'approved').length,
-      unclaimed: enriched.filter((r) => r.claim_state === 'unclaimed').length
+      pending,
+      approved,
+      unclaimed,
+      allClaimed: total > 0 && unclaimed === 0,
+      allCompleted: total > 0 && unclaimed === 0 && pending === 0
     };
 
     const filtered = enriched.filter((r) => {
@@ -855,6 +864,7 @@ exports.createAdminLegacyVolunteer = async (req, res) => {
     const attendance = buildLegacyAttendanceSummary(created, postCutoffClosedCount);
 
     await Promise.all([
+      cacheDel('nss:public:legacy_claim_open'),
       cacheBumpVersion('applications'),
       cacheBumpVersion('dash'),
       cacheBumpVersion('attendance'),
@@ -1035,6 +1045,7 @@ exports.resetLegacyClaim = async (req, res) => {
   }
 
   await Promise.all([
+    cacheDel('nss:public:legacy_claim_open'),
     cacheBumpVersion('applications'),
     cacheBumpVersion('users'),
     cacheBumpVersion('attendance'),

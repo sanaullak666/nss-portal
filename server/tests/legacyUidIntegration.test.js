@@ -4,7 +4,8 @@ const db = require('../config/database');
 const constants = require('../config/constants');
 const SettingsModel = require('../models/settingsModel');
 const AttendanceReportModel = require('../models/attendanceReportModel');
-const { generateRegistrationId } = require('../utils/helpers');
+const { generateRegistrationId, computeVolunteerBatch } = require('../utils/helpers');
+const RegistrationModel = require('../models/registrationModel');
 const { computeAttendanceReport } = require('../utils/attendanceReportHelper');
 const legacyController = require('../controllers/legacyController');
 
@@ -228,9 +229,13 @@ async function runTests() {
     assert.strictEqual(approveRes.body.status, 'Selected');
     assert.ok(mailLog.approval && mailLog.approval.tempPassword, 'Approval temp password MUST be sent on Admin approval');
 
-    // Verify DB state & live AttendanceReportModel shows exact 83.33% baseline after Admin approval
+    // Verify batch helper (2027 intake -> 2027-2029, legacy -> 2026-2028)
+    assert.strictEqual(computeVolunteerBatch(new Date('2027-06-15T10:00:00Z'), false), '2027-2029');
+    assert.strictEqual(computeVolunteerBatch(new Date('2027-06-15T10:00:00Z'), true), '2026-2028');
+
+    // Verify DB state & batch ('2026-2028') & excludeSelected vs Volunteers list
     const { rows: volRows } = await db.pool.query(
-      `SELECT v.id, r.status, lv.claimed_at
+      `SELECT v.id, v.batch AS vol_batch, r.batch AS reg_batch, r.status, lv.claimed_at
        FROM registrations r
        JOIN volunteers v ON v.registration_id = r.id
        JOIN legacy_volunteers lv ON lv.uid = r.registration_id
@@ -239,7 +244,20 @@ async function runTests() {
     );
     assert.strictEqual(volRows.length, 1);
     assert.strictEqual(volRows[0].status, 'Selected');
+    assert.strictEqual(volRows[0].vol_batch, '2026-2028');
+    assert.strictEqual(volRows[0].reg_batch, '2026-2028');
     assert.ok(volRows[0].claimed_at, 'claimed_at should remain set');
+
+    const unselectedSearch = await RegistrationModel.findAllFiltered({ excludeSelected: true, search: uid });
+    assert.strictEqual(unselectedSearch.registrations.length, 0, 'Selected volunteers must not appear in Applicants page');
+
+    const volunteersSearch = await RegistrationModel.findAllFiltered({
+      statusFilter: 'Selected',
+      batch: '2026-2028',
+      search: uid
+    });
+    assert.strictEqual(volunteersSearch.registrations.length, 1, 'Selected volunteer must appear in Volunteers page');
+    assert.strictEqual(volunteersSearch.registrations[0].batch, '2026-2028');
 
     // Verify DB state & live AttendanceReportModel reflects baseline (83.33% before new post-cutoff events)
     const preNewEventBaseline = computeAttendanceReport({

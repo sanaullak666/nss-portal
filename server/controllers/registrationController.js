@@ -2,7 +2,7 @@ const path = require('path');
 const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
-const { generateRegistrationId } = require('../utils/helpers');
+const { generateRegistrationId, computeVolunteerBatch } = require('../utils/helpers');
 const { logAudit } = require('../utils/auditLogger');
 
 function parseListField(val) {
@@ -136,6 +136,7 @@ function buildRegistrationPayload(formData, { assignedUnit, registrationId, cert
     media_roles: formData.interested_in_media === 'Yes' ? mediaRoles : [],
     extra_curricular_skills: formData.extra_curricular_skills ? formData.extra_curricular_skills.trim() : null,
     interested_in_leadership: formData.interested_in_leadership || 'No',
+    batch: formData.batch || computeVolunteerBatch(new Date(), false),
     declaration_accepted:
       formData.declaration_accepted === 'on' ||
       formData.declaration_accepted === '1' ||

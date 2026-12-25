@@ -68,6 +68,7 @@ export default function HomePage() {
 
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
+  const [legacyClaimOpen, setLegacyClaimOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [activeUnit, setActiveUnit] = useState('UNIT 1');
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
@@ -82,6 +83,7 @@ export default function HomePage() {
         const dataConstants = res.data?.constants || null;
         setConstants(dataConstants);
         setAcceptingRegistrations(Boolean(res.data?.acceptingRegistrations));
+        setLegacyClaimOpen(res.data?.legacyClaimOpen !== false);
         if (dataConstants?.UNITS?.length) {
           setActiveUnit(dataConstants.UNITS[0]);
         }
@@ -187,17 +189,19 @@ export default function HomePage() {
                       </Link>
                     </Button>
 
-                    <Button
-                      asChild
-                      variant="secondary"
-                      size="md"
-                      className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/25"
-                    >
-                      <Link to="/register?mode=legacy">
-                        <Award className="w-4 h-4" strokeWidth={1.75} />
-                        Already have NSS PU UID
-                      </Link>
-                    </Button>
+                    {legacyClaimOpen && (
+                      <Button
+                        asChild
+                        variant="secondary"
+                        size="md"
+                        className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/25"
+                      >
+                        <Link to="/register?mode=legacy">
+                          <Award className="w-4 h-4" strokeWidth={1.75} />
+                          Already have NSS PU UID
+                        </Link>
+                      </Button>
+                    )}
 
                     <Button
                       asChild
@@ -220,17 +224,19 @@ export default function HomePage() {
                       </Link>
                     </Button>
 
-                    <Button
-                      asChild
-                      variant="secondary"
-                      size="md"
-                      className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/25"
-                    >
-                      <Link to="/register?mode=legacy">
-                        <Award className="w-4 h-4" strokeWidth={1.75} />
-                        Already have NSS PU UID
-                      </Link>
-                    </Button>
+                    {legacyClaimOpen && (
+                      <Button
+                        asChild
+                        variant="secondary"
+                        size="md"
+                        className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/25"
+                      >
+                        <Link to="/register?mode=legacy">
+                          <Award className="w-4 h-4" strokeWidth={1.75} />
+                          Already have NSS PU UID
+                        </Link>
+                      </Button>
+                    )}
                   </>
                 )}
 
@@ -606,17 +612,19 @@ export default function HomePage() {
                 </Link>
               </Button>
             )}
-            <Button
-              asChild
-              variant={acceptingRegistrations ? 'secondary' : 'primary'}
-              size="md"
-              className="gap-2"
-            >
-              <Link to="/register?mode=legacy">
-                <Award className="w-4 h-4" />
-                Already have NSS PU UID
-              </Link>
-            </Button>
+            {legacyClaimOpen && (
+              <Button
+                asChild
+                variant={acceptingRegistrations ? 'secondary' : 'primary'}
+                size="md"
+                className="gap-2"
+              >
+                <Link to="/register?mode=legacy">
+                  <Award className="w-4 h-4" />
+                  Already have NSS PU UID
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="secondary" size="md">
               <Link to="/login">Portal Login</Link>
             </Button>

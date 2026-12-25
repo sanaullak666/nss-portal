@@ -128,6 +128,7 @@ export default function ApplicantsPage() {
 
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
+  const [legacyAllCompleted, setLegacyAllCompleted] = useState(false);
   const [registrations, setRegistrations] = useState([]);
   const [stats, setStats] = useState({ totalSelected: 0, totalRejected: 0, totalActive: 0 });
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalCount: 0 });
@@ -169,6 +170,11 @@ export default function ApplicantsPage() {
       ]);
       setConstants(cRes.data?.constants || null);
       setAcceptingRegistrations(Boolean(sRes.data?.acceptingRegistrations));
+      const allDone = Boolean(sRes.data?.legacySummary?.allCompleted);
+      setLegacyAllCompleted(allDone);
+      if (allDone) {
+        setActiveView('applications');
+      }
     } catch (e) {}
   }, []);
 
@@ -179,7 +185,7 @@ export default function ApplicantsPage() {
         setError('');
       }
       try {
-        const params = {};
+        const params = { excludeSelected: '1' };
         Object.entries(filters).forEach(([k, v]) => {
           if (v !== '' && v !== null && v !== undefined) params[k] = v;
         });
@@ -759,7 +765,7 @@ export default function ApplicantsPage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
-      {isAdmin && (
+      {isAdmin && !legacyAllCompleted && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -780,12 +786,12 @@ export default function ApplicantsPage() {
         </div>
       )}
 
-      {isAdmin && activeView === 'legacy' ? (
+      {isAdmin && !legacyAllCompleted && activeView === 'legacy' ? (
         <LegacyUidAdminPanel
           units={constants?.UNITS || ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6']}
           departments={constants?.DEPARTMENTS || []}
           departmentUnitMap={constants?.DEPARTMENT_UNIT_MAP || null}
-          onResetDone={loadApplicants}
+          onResetDone={() => Promise.all([loadMeta({ silent: true }), loadApplicants()])}
         />
       ) : (
         <>
@@ -808,9 +814,8 @@ export default function ApplicantsPage() {
             value={filters.statusFilter}
             onChange={(e) => updateFilter('statusFilter', e.target.value)}
             options={[
-              { value: '', label: 'All Statuses' },
+              { value: '', label: 'All Unselected' },
               { value: 'Active', label: 'Active (Under Review)' },
-              { value: 'Selected', label: 'Selected' },
               { value: 'Rejected', label: 'Rejected' }
             ]}
           />

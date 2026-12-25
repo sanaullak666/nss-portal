@@ -42,6 +42,7 @@ const CoordinatorDashboardPage = lazyWithRetry(() => import('./pages/coordinator
 const VolunteerDashboardPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerDashboardPage'));
 const VolunteerOdPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerOdPage'));
 const ApplicantsPage = lazyWithRetry(() => import('./pages/shared/ApplicantsPage'));
+const VolunteersPage = lazyWithRetry(() => import('./pages/shared/VolunteersPage'));
 const EventsManagePage = lazyWithRetry(() => import('./pages/shared/EventsManagePage'));
 const VolunteerEventsPage = lazyWithRetry(() => import('./pages/volunteer/VolunteerEventsPage'));
 const LiveEventAttendancePage = lazyWithRetry(() => import('./pages/shared/LiveEventAttendancePage'));
@@ -104,6 +105,7 @@ function AppRoutes() {
               <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
               <Route path="/admin/coordinators" element={<CoordinatorsPage />} />
               <Route path="/admin/applicants" element={<ApplicantsPage />} />
+              <Route path="/admin/volunteers" element={<VolunteersPage />} />
               <Route path="/admin/events" element={<EventsManagePage />} />
               <Route path="/admin/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/admin/attendance-report" element={<AttendanceReportPage />} />
@@ -119,6 +121,7 @@ function AppRoutes() {
               <Route path="/coordinator" element={<Navigate to="/coordinator/dashboard" replace />} />
               <Route path="/coordinator/dashboard" element={<CoordinatorDashboardPage />} />
               <Route path="/coordinator/applicants" element={<ApplicantsPage />} />
+              <Route path="/coordinator/volunteers" element={<VolunteersPage />} />
               <Route path="/coordinator/events" element={<EventsManagePage />} />
               <Route path="/coordinator/events/:id/live" element={<LiveEventAttendancePage />} />
               <Route path="/coordinator/attendance-report" element={<AttendanceReportPage />} />

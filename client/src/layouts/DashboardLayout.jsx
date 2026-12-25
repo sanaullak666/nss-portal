@@ -17,6 +17,7 @@ import {
   Menu,
   Plus,
   QrCode,
+  UserCheck,
   UserCircle,
   Users,
   X
@@ -53,6 +54,7 @@ function getNavGroups(role) {
         heading: 'Operations',
         items: [
           { to: '/admin/applicants', label: 'Applicants & Selection', shortLabel: 'Applicants', icon: CheckSquare },
+          { to: '/admin/volunteers', label: 'Volunteers', shortLabel: 'Volunteers', icon: UserCheck },
           { to: '/admin/coordinators', label: 'Unit Leaders', shortLabel: 'Leaders', icon: Users },
           { to: '/admin/events', label: 'Events Overview', shortLabel: 'Events', icon: CalendarDays },
           { to: '/admin/attendance-report', label: 'Attendance Report', shortLabel: 'Attendance', icon: ClipboardCheck },
@@ -80,6 +82,7 @@ function getNavGroups(role) {
         heading: 'Unit Operations',
         items: [
           { to: '/coordinator/applicants', label: 'Unit Applicants', shortLabel: 'Applicants', icon: CheckSquare },
+          { to: '/coordinator/volunteers', label: 'Unit Volunteers', shortLabel: 'Volunteers', icon: UserCheck },
           { to: '/coordinator/events', label: 'Unit Events', shortLabel: 'Events', icon: CalendarDays },
           { to: '/coordinator/attendance-report', label: 'Attendance Report', shortLabel: 'Attendance', icon: ClipboardCheck }
         ]

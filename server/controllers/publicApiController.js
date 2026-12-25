@@ -1,3 +1,4 @@
+const db = require('../config/database');
 const constants = require('../config/constants');
 const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
@@ -29,13 +30,28 @@ exports.getCsrfToken = (req, res) => {
 
 exports.getConstants = async (req, res) => {
   try {
-    const acceptingRegistrations = await cacheGetOrSet('nss:public:accepting_regs', 60, () =>
-      SettingsModel.isAcceptingRegistrations()
-    );
+    const [acceptingRegistrations, legacyClaimOpen] = await Promise.all([
+      cacheGetOrSet('nss:public:accepting_regs', 60, () =>
+        SettingsModel.isAcceptingRegistrations()
+      ),
+      cacheGetOrSet('nss:public:legacy_claim_open', 20, async () => {
+        try {
+          const { rows } = await db.pool.query(
+            `SELECT COUNT(*) FILTER (WHERE lv.claimed_at IS NULL AND r.id IS NULL)::int AS unclaimed
+             FROM legacy_volunteers lv
+             LEFT JOIN registrations r ON r.registration_id = lv.uid`
+          );
+          return Number(rows[0]?.unclaimed || 0) > 0;
+        } catch (e) {
+          return false;
+        }
+      })
+    ]);
     return res.json({
       success: true,
       constants,
-      acceptingRegistrations
+      acceptingRegistrations,
+      legacyClaimOpen
     });
   } catch (err) {
     console.error('API Constants Error:', err.message);
