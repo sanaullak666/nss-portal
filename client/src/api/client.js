@@ -69,6 +69,11 @@ export function broadcastDataSync() {
       ch.postMessage({ type: 'sync', ts: Date.now() });
     } catch (e) {}
   }
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('nss:local-sync'));
+    } catch (e) {}
+  }
 }
 
 export function subscribeDataSync(handler) {

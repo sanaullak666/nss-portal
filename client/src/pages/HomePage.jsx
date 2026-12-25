@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
   Users
 } from 'lucide-react';
 import api from '../api/client';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 import { Button } from '@/components/ui/button';
 
 const FAQS = [
@@ -76,12 +77,10 @@ export default function HomePage() {
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [verifyCode, setVerifyCode] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    api
-      .get('/constants')
-      .then((res) => {
-        if (!active) return;
+  const loadConstants = useCallback(
+    async ({ silent = false } = {}) => {
+      try {
+        const res = await api.get('/constants', { background: silent });
         const dataConstants = res.data?.constants || null;
         setConstants(dataConstants);
         setAcceptingRegistrations(Boolean(res.data?.acceptingRegistrations));
@@ -92,20 +91,23 @@ export default function HomePage() {
           setRegistrationBatch(String(res.data.registrationBatch));
         }
         setLegacyClaimOpen(res.data?.legacyClaimOpen !== false);
-        if (dataConstants?.UNITS?.length) {
+        if (dataConstants?.UNITS?.length && !silent) {
           setActiveUnit(dataConstants.UNITS[0]);
         }
-      })
-      .catch(() => {
-        if (!active) return;
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+      } catch {
+        // Ignore silent refresh failures
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    loadConstants();
+  }, [loadConstants]);
+
+  useAutoRefresh(() => loadConstants({ silent: true }), { publicFocusOnly: true });
 
   const units = useMemo(() => constants?.UNITS || ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'], [constants]);
   const unitDepartments = useMemo(() => {

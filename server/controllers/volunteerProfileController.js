@@ -65,7 +65,9 @@ exports.getMyIdCardQr = async (req, res) => {
     const verifyUrl = `${origin}/verify-volunteer/${encodeURIComponent(volunteer.reg_code)}`;
     const pngBuffer = await QRCode.toBuffer(verifyUrl, { width: 220, margin: 1 });
     res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     return res.send(pngBuffer);
   } catch (err) {
     console.error('Get ID Card QR Error:', err);
@@ -198,6 +200,10 @@ exports.updateProfile = async (req, res) => {
     );
 
     await logAudit('VOLUNTEER_PROFILE_UPDATE', req.user.email, 'Volunteer updated profile details');
+    const { invalidateUserCache } = require('../config/redis');
+    const { bumpSyncVersion } = require('../utils/syncState');
+    await invalidateUserCache(req.user.id).catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     return exports.getProfile(req, res);
   } catch (err) {
     console.error('Update Volunteer Profile Error:', err);

@@ -65,7 +65,9 @@ export default function CertificatesManagePage() {
     loadData();
   }, [loadData]);
 
-  useAutoRefresh(() => loadData({ silent: true }), { enabled: !issuing });
+  useAutoRefresh(() => loadData({ silent: true }), {
+    enabled: !issuing && !togglingCompletion && !confirmKind
+  });
 
   const handleSaveRequiredPct = async (e) => {
     e.preventDefault();

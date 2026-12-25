@@ -4,7 +4,8 @@ const UserModel = require('../models/userModel');
 const { UNITS } = require('../config/constants');
 const { logAudit } = require('../utils/auditLogger');
 const { sendCoordinatorCredentialsEmail } = require('../utils/emailService');
-const { invalidateUserCache } = require('../config/redis');
+const { cacheBumpVersion, invalidateUserCache } = require('../config/redis');
+const { bumpSyncVersion } = require('../utils/syncState');
 
 function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
@@ -140,6 +141,9 @@ exports.createCoordinator = async (req, res) => {
       );
     } catch (e) {}
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.status(201).json({
       success: true,
       emailSent,
@@ -201,6 +205,8 @@ exports.updateCoordinator = async (req, res) => {
 
     const updated = await UserModel.findById(target.id);
     await invalidateUserCache(target.id).catch(() => {});
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     try {
       await logAudit(
         'UPDATE_COORDINATOR',
@@ -233,6 +239,8 @@ exports.deleteCoordinator = async (req, res) => {
 
     await UserModel.deleteCoordinator(target.id);
     await invalidateUserCache(target.id).catch(() => {});
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     try {
       await logAudit(
         'DELETE_COORDINATOR',
@@ -264,6 +272,8 @@ exports.updateCoordinatorStatus = async (req, res) => {
 
     await UserModel.updateStatus(id, status);
     await invalidateUserCache(id).catch(() => {});
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     try {
       await logAudit(
         'COORDINATOR_STATUS_UPDATE',
@@ -292,6 +302,7 @@ exports.resetCoordinatorPassword = async (req, res) => {
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     await UserModel.setTempPassword(target.id, passwordHash);
     await invalidateUserCache(target.id).catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     const loginUrl = `${req.protocol}://${req.get('host')}/login`;
     let emailSent = false;

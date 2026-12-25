@@ -12,10 +12,11 @@ const {
 const { logAudit } = require('../utils/auditLogger');
 const { dispatchScheduledNotifications } = require('../services/pushService');
 const { cacheGetOrSet, cacheVersion, tryAcquireLock } = require('../config/redis');
+const { getSyncVersion } = require('../utils/syncState');
 
 async function buildAnalyticsPayload(scopedUnit = null) {
-  const dashVer = await cacheVersion('dash');
-  return cacheGetOrSet(`nss:dash:v${dashVer}:analytics:${scopedUnit || 'all'}`, 25, async () =>
+  const [dashVer, syncVer] = await Promise.all([cacheVersion('dash'), getSyncVersion()]);
+  return cacheGetOrSet(`nss:dash:sv${syncVer}:v${dashVer}:analytics:${scopedUnit || 'all'}`, 25, async () =>
     computeAnalyticsPayload(scopedUnit)
   );
 }

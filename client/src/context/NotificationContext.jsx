@@ -261,9 +261,7 @@ export function NotificationProvider({ children }) {
   }, [bannerDismissedAt, permission, serverHasSubscription]);
 
   useAutoRefresh(() => loadNotifications({ silent: true }), {
-    enabled: Boolean(user),
-    minIntervalMs: 8000,
-    pollIntervalMs: 25000
+    enabled: Boolean(user)
   });
 
   const enablePushNotifications = useCallback(() => {

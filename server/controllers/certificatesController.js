@@ -9,6 +9,8 @@ const { sendCertificateEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
+const { cacheBumpVersion } = require('../config/redis');
+const { bumpSyncVersion } = require('../utils/syncState');
 
 function makeVerificationCode(prefix = 'PUNSS') {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -166,6 +168,8 @@ exports.updateRequiredAttendancePct = async (req, res) => {
     req.user.username || req.user.email,
     `Updated NSS completion required attendance percentage to ${pct}%`
   );
+  await cacheBumpVersion('dash').catch(() => {});
+  await bumpSyncVersion().catch(() => {});
   return res.json({ success: true, requiredAttendancePct: pct });
 };
 
@@ -209,6 +213,9 @@ exports.updateCompletionCertEnabled = async (req, res) => {
       console.error('Completion Cert Enable Notification Error:', pushErr.message);
     }
   }
+
+  await cacheBumpVersion('dash').catch(() => {});
+  await bumpSyncVersion().catch(() => {});
 
   return res.json({ success: true, completionCertEnabled: enabled, notifiedCount });
 };
@@ -301,6 +308,8 @@ exports.claimEventCertificate = async (req, res) => {
       [volunteer.id, req.params.eventId, code]
     );
     const cert = await fetchCertificateFull(ins.insertId);
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     return res.status(201).json({ success: true, certificate: cert });
   } catch (err) {
     console.error('Claim Event Cert Error:', err);
@@ -348,6 +357,8 @@ exports.claimCompletionCertificate = async (req, res) => {
       [volunteer.id, code]
     );
     const cert = await fetchCertificateFull(ins.insertId);
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     return res.status(201).json({ success: true, certificate: cert });
   } catch (err) {
     console.error('Claim Completion Cert Error:', err);
@@ -516,6 +527,9 @@ exports.bulkIssueEventCertificates = async (req, res) => {
       console.error('Event Cert Push Error:', pushErr.message);
     }
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.json({
       success: true,
       issuedCount: createdIds.length,
@@ -612,6 +626,9 @@ exports.bulkIssueCompletionCertificates = async (req, res) => {
     } catch (pushErr) {
       console.error('Completion Cert Push Error:', pushErr.message);
     }
+
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,

@@ -67,6 +67,16 @@ class EventModel {
         updatedCount++;
       }
     }
+    if (updatedCount > 0) {
+      const { cacheBumpVersion } = require('../config/redis');
+      const { bumpSyncVersion } = require('../utils/syncState');
+      await Promise.allSettled([
+        cacheBumpVersion('events'),
+        cacheBumpVersion('cal'),
+        cacheBumpVersion('dash')
+      ]);
+      await bumpSyncVersion().catch(() => {});
+    }
     return updatedCount;
   }
 

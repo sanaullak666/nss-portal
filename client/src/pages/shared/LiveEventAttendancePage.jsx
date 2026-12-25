@@ -86,7 +86,7 @@ export default function LiveEventAttendancePage() {
       loadToken({ silent: true });
       return loadAttendance({ silent: true });
     },
-    { enabled: true, minIntervalMs: 3000, pollIntervalMs: isLive ? 5000 : 15000 }
+    { enabled: !statusBusy && !confirmEndOpen }
   );
 
   // Sync countdown to 60s window boundaries & refresh immediately when tab regains focus

@@ -28,6 +28,7 @@ const {
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
 const { cacheBumpVersion, cacheDel, invalidateUserCache } = require('../config/redis');
+const { bumpSyncVersion } = require('../utils/syncState');
 
 function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
@@ -187,6 +188,7 @@ async function applySelectionStatusTransition({
         invalidateUserCache(existingVol.user_id),
         cacheBumpVersion('dash')
       ]);
+      await bumpSyncVersion().catch(() => {});
 
       try {
         await logAudit(
@@ -248,6 +250,7 @@ async function applySelectionStatusTransition({
       cacheBumpVersion('attendance'),
       cacheBumpVersion('dash')
     ]);
+    await bumpSyncVersion().catch(() => {});
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -454,6 +457,11 @@ exports.createApplicant = async (req, res) => {
     });
 
     const created = await RegistrationModel.findByRegistrationId(registrationId);
+    await Promise.allSettled([
+      cacheBumpVersion('applications'),
+      cacheBumpVersion('dash')
+    ]);
+    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'ADMIN_CREATE_REGISTRATION',
       req.user.username || req.user.email,
@@ -722,6 +730,12 @@ exports.updateApplicant = async (req, res) => {
       await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
 
+    await Promise.allSettled([
+      cacheBumpVersion('applications'),
+      cacheBumpVersion('dash')
+    ]);
+    await bumpSyncVersion().catch(() => {});
+
     await logAudit(
       'EDIT_REGISTRATION',
       req.user.username || req.user.email,
@@ -751,6 +765,8 @@ exports.deleteApplicant = async (req, res) => {
       await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
     await cacheBumpVersion('dash').catch(() => {});
+    await cacheBumpVersion('applications').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'DELETE_REGISTRATION',
       req.user.username || req.user.email,
@@ -1041,6 +1057,7 @@ exports.updateRegistrationYear = async (req, res) => {
       cacheBumpVersion('applications'),
       cacheBumpVersion('dash')
     ]);
+    await bumpSyncVersion().catch(() => {});
 
     await logAudit(
       'PORTAL_BATCH_YEAR_CHANGE',
@@ -1070,6 +1087,7 @@ exports.updateAcceptingRegistrations = async (req, res) => {
     await SettingsModel.setAcceptingRegistrations(boolVal);
     await cacheDel('nss:public:accepting_regs').catch(() => {});
     await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'PORTAL_STATUS_CHANGE',
       req.user.username || req.user.email,

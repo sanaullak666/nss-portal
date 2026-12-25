@@ -12,6 +12,7 @@ const {
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
 const { cacheGetOrSet } = require('../config/redis');
+const { bumpSyncVersion, getSyncVersion } = require('../utils/syncState');
 
 function formatDateLocalYYYYMMDD(dateVal) {
   if (!dateVal) return '';
@@ -31,14 +32,15 @@ exports.getCsrfToken = (req, res) => {
 
 exports.getConstants = async (req, res) => {
   try {
+    const syncVer = await getSyncVersion();
     const [acceptingRegistrations, registrationStartYear, legacyClaimOpen] = await Promise.all([
-      cacheGetOrSet('nss:public:accepting_regs', 60, () =>
+      cacheGetOrSet(`nss:public:sv${syncVer}:accepting_regs`, 60, () =>
         SettingsModel.isAcceptingRegistrations()
       ),
-      cacheGetOrSet('nss:public:registration_year', 20, () =>
+      cacheGetOrSet(`nss:public:sv${syncVer}:registration_year`, 20, () =>
         SettingsModel.getRegistrationStartYear()
       ),
-      cacheGetOrSet('nss:public:legacy_claim_open', 20, async () => {
+      cacheGetOrSet(`nss:public:sv${syncVer}:legacy_claim_open`, 20, async () => {
         try {
           const { rows } = await db.pool.query(
             `SELECT COUNT(*) FILTER (WHERE lv.claimed_at IS NULL AND r.id IS NULL)::int AS unclaimed
@@ -69,6 +71,9 @@ exports.getConstants = async (req, res) => {
 exports.register = async (req, res) => {
   try {
     const { registrationId, assignedUnit } = await createRegistrationFromRequest(req);
+    const { cacheBumpVersion } = require('../config/redis');
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
     const registration = await RegistrationModel.findByRegistrationId(registrationId);
 
     try {

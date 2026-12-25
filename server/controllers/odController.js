@@ -6,6 +6,8 @@ const { computeWindowState, parseIstDateTime } = require('../utils/odHelper');
 const { logAudit } = require('../utils/auditLogger');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers, dispatchScheduledNotifications } = require('../services/pushService');
+const { cacheBumpVersion } = require('../config/redis');
+const { bumpSyncVersion } = require('../utils/syncState');
 
 exports.listSelectableEvents = async (req, res) => {
   try {
@@ -139,6 +141,9 @@ exports.createOdWindow = async (req, res) => {
       } catch (pushErr) {}
     }
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.status(201).json({ success: true, window: created });
   } catch (err) {
     if (err.code === '23505') {
@@ -224,6 +229,9 @@ exports.updateOdWindow = async (req, res) => {
       }
     }
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.json({ success: true, window: updated });
   } catch (err) {
     console.error('Update OD Window Error:', err);
@@ -286,6 +294,9 @@ exports.updateOdWindowStatus = async (req, res) => {
       }
     }
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.json({ success: true, window: updated });
   } catch (err) {
     console.error('Update OD Window Status Error:', err);
@@ -312,6 +323,9 @@ exports.deleteOdWindow = async (req, res) => {
       req.user.username || req.user.email,
       `Deleted OD window #${windowId} (${existing.event_title})`
     );
+
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -385,6 +399,9 @@ exports.decideOdApplication = async (req, res) => {
     } catch (pushErr) {
       console.error('OD Decision Push Error:', pushErr.message);
     }
+
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -467,6 +484,9 @@ exports.decideBulkOdApplications = async (req, res) => {
     } catch (pushErr) {
       console.error('Bulk OD Decision Push Error:', pushErr.message);
     }
+
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -570,6 +590,9 @@ exports.createAdminOdApplication = async (req, res) => {
       console.error('Admin Create OD Push Error:', pushErr?.message || pushErr);
     }
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.status(201).json({
       success: true,
       applicationId,
@@ -638,6 +661,9 @@ exports.updateOdApplication = async (req, res) => {
       }
     }
 
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
+
     return res.json({
       success: true,
       message: 'OD application updated successfully.'
@@ -667,6 +693,9 @@ exports.deleteOdApplication = async (req, res) => {
       req.user.username || req.user.email,
       `Deleted OD application #${appId} (event #${existing.event_id}, volunteer #${existing.volunteer_id})`
     );
+
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -702,6 +731,9 @@ exports.deleteBulkOdApplications = async (req, res) => {
       req.user.username || req.user.email,
       `Bulk deleted ${deletedCount} OD application(s) (IDs: ${previewIds}${suffix})`
     );
+
+    await cacheBumpVersion('dash').catch(() => {});
+    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -882,6 +914,9 @@ exports.applyForOd = async (req, res) => {
   } catch (pushErr) {
     console.error('OD Submit Push Error:', pushErr.message);
   }
+
+  await cacheBumpVersion('dash').catch(() => {});
+  await bumpSyncVersion().catch(() => {});
 
   return res.status(201).json({
     success: true,

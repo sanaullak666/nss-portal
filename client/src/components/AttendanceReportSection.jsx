@@ -33,6 +33,7 @@ import {
   YAxis
 } from 'recharts';
 import api from '../api/client';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 import EmptyState from './ui/EmptyState';
 import GlassModal from './ui/GlassModal';
 import ModernDatePicker from './ui/ModernDatePicker';
@@ -222,31 +223,35 @@ export default function AttendanceReportSection({
     }
   }, [initialReport, hasBackendFilters]);
 
-  const fetchFilteredReport = useCallback(async (nextFilters) => {
-    setLoading(true);
-    try {
-      const res = await api.get('/dashboard/attendance-report', {
-        params: {
-          search: nextFilters.search || undefined,
-          academicYear: nextFilters.academicYear || undefined,
-          unit: !isCoordinator && nextFilters.unit ? nextFilters.unit : undefined,
-          department: nextFilters.department || undefined,
-          standing: nextFilters.standing || undefined,
-          eventId: nextFilters.eventId || undefined,
-          volunteerId: nextFilters.volunteerId || undefined,
-          startDate: nextFilters.startDate || undefined,
-          endDate: nextFilters.endDate || undefined
+  const fetchFilteredReport = useCallback(
+    async (nextFilters, { silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await api.get('/dashboard/attendance-report', {
+          params: {
+            search: nextFilters.search || undefined,
+            academicYear: nextFilters.academicYear || undefined,
+            unit: !isCoordinator && nextFilters.unit ? nextFilters.unit : undefined,
+            department: nextFilters.department || undefined,
+            standing: nextFilters.standing || undefined,
+            eventId: nextFilters.eventId || undefined,
+            volunteerId: nextFilters.volunteerId || undefined,
+            startDate: nextFilters.startDate || undefined,
+            endDate: nextFilters.endDate || undefined
+          },
+          background: silent
+        });
+        if (res.data) {
+          setReport(res.data);
         }
-      });
-      if (res.data) {
-        setReport(res.data);
+      } catch {
+        // keep existing state cleanly
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch {
-      // keep existing state cleanly
-    } finally {
-      setLoading(false);
-    }
-  }, [isCoordinator]);
+    },
+    [isCoordinator]
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -261,6 +266,11 @@ export default function AttendanceReportSection({
     }, filters.search ? 250 : 0);
     return () => clearTimeout(timer);
   }, [filters, hasBackendFilters, fetchFilteredReport, initialReport]);
+
+  useAutoRefresh(
+    () => fetchFilteredReport(filters, { silent: true }),
+    { enabled: !detailModal && (hasBackendFilters || !initialReport) }
+  );
 
   const resetFilters = () => {
     const cleared = {

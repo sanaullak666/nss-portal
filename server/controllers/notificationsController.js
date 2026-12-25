@@ -13,6 +13,7 @@ const {
   escapeHtml,
   sendTelegramMessage
 } = require('../utils/telegramService');
+const { bumpSyncVersion } = require('../utils/syncState');
 
 exports.getVapidPublicKey = (req, res) => {
   const { configured, publicKey } = getVapidConfig();
@@ -43,6 +44,7 @@ exports.subscribe = async (req, res) => {
       auth: auth.trim(),
       userAgent: req.get('User-Agent') || null
     });
+    await bumpSyncVersion().catch(() => {});
     return res.status(201).json({ success: true, subscriptionId: id });
   } catch (err) {
     console.error('Push Subscribe Error:', err);
@@ -58,6 +60,7 @@ exports.unsubscribe = async (req, res) => {
 
   try {
     await NotificationModel.deleteSubscriptionByEndpoint(req.user.id, endpoint.trim());
+    await bumpSyncVersion().catch(() => {});
     return res.json({ success: true });
   } catch (err) {
     console.error('Push Unsubscribe Error:', err);
@@ -107,6 +110,7 @@ exports.markNotificationRead = async (req, res) => {
 
   try {
     await NotificationModel.markRead(req.user.id, notifId);
+    await bumpSyncVersion().catch(() => {});
     const unreadCount = await NotificationModel.getUnreadCount(req.user.id);
     return res.json({ success: true, unreadCount });
   } catch (err) {
@@ -118,6 +122,7 @@ exports.markNotificationRead = async (req, res) => {
 exports.markAllNotificationsRead = async (req, res) => {
   try {
     await NotificationModel.markAllRead(req.user.id);
+    await bumpSyncVersion().catch(() => {});
     return res.json({ success: true, unreadCount: 0 });
   } catch (err) {
     console.error('Mark All Notifications Read Error:', err);
@@ -228,6 +233,7 @@ exports.getTelegramLink = async (req, res) => {
 exports.unlinkTelegram = async (req, res) => {
   try {
     await NotificationModel.unlinkTelegramForUser(req.user.id);
+    await bumpSyncVersion().catch(() => {});
     return res.json({ success: true, message: 'Telegram alerts disconnected for your account.' });
   } catch (err) {
     console.error('Unlink Telegram Error:', err);
@@ -284,6 +290,7 @@ exports.handleTelegramWebhook = async (req, res) => {
 
       const username = msg.from?.username || msg.chat?.username || null;
       await NotificationModel.linkTelegramChat(volUser.id, { chatId, username });
+      await bumpSyncVersion().catch(() => {});
 
       await sendTelegramMessage(
         chatId,
@@ -355,6 +362,7 @@ exports.handleTelegramWebhook = async (req, res) => {
         await sendTelegramMessage(chatId, '❌ Account not found. Please log in to NSS PU Portal and try again.');
         return res.json({ ok: true });
       }
+      await bumpSyncVersion().catch(() => {});
 
       const status = await NotificationModel.getTelegramStatusForUser(check.userId);
       const roleHome =
@@ -376,6 +384,7 @@ exports.handleTelegramWebhook = async (req, res) => {
 
     if (/^\/(stop|unlink)(?:\s|$)/i.test(text)) {
       await NotificationModel.unlinkTelegramByChatIds([chatId]);
+      await bumpSyncVersion().catch(() => {});
       await sendTelegramMessage(
         chatId,
         '🔕 Disconnected from NSS PU Portal notifications. You can reconnect anytime from your portal Notification Bell.'
