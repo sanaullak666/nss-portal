@@ -31,13 +31,20 @@ const UNITS = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'];
 export default function CoordinatorsPage() {
   const [coordinators, setCoordinators] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    username: '',
+    position: '',
+    unit_number: 'UNIT 1'
+  });
   const [submitting, setSubmitting] = useState(false);
   const [editingCoord, setEditingCoord] = useState(null);
   const [editForm, setEditForm] = useState({
     name: '',
     email: '',
     username: '',
+    position: '',
     unit_number: 'UNIT 1',
     status: 'active'
   });
@@ -86,7 +93,7 @@ export default function CoordinatorsPage() {
         setNotice(msg);
         notify.warning(msg);
       }
-      setForm({ name: '', email: '', username: '', unit_number: 'UNIT 1' });
+      setForm({ name: '', email: '', username: '', position: '', unit_number: 'UNIT 1' });
       await loadCoordinators();
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to create coordinator.';
@@ -190,6 +197,7 @@ export default function CoordinatorsPage() {
       name: coord.name || '',
       email: coord.email || '',
       username: coord.username || '',
+      position: coord.position || '',
       unit_number: coord.unit_number || 'UNIT 1',
       status: coord.status || 'active'
     });
@@ -305,7 +313,7 @@ export default function CoordinatorsPage() {
           </span>
           Add New Unit Leader
         </h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
           <FloatingInput
             id="coord_name"
             name="name"
@@ -315,6 +323,16 @@ export default function CoordinatorsPage() {
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
+          />
+          <FloatingInput
+            id="coord_position"
+            name="position"
+            type="text"
+            label="Position"
+            hint="Optional"
+            placeholder="e.g. Programme Officer / Unit Leader"
+            value={form.position}
+            onChange={(e) => setForm({ ...form, position: e.target.value })}
           />
           <FloatingInput
             id="coord_email"
@@ -336,7 +354,7 @@ export default function CoordinatorsPage() {
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
           />
-          <div className="flex gap-2.5 items-start">
+          <div className="flex gap-2.5 items-start sm:col-span-2 lg:col-span-1">
             <div className="flex-1 min-w-0">
               <ModernSelect
                 id="coord_unit"
@@ -379,6 +397,11 @@ export default function CoordinatorsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-medium text-[#0F172A] text-[15px]">{c.name}</div>
+                    {c.position && (
+                      <div className="text-[13px] font-medium text-[#991B1B] mt-0.5">
+                        {c.position}
+                      </div>
+                    )}
                     <div className="text-[13px] font-medium text-[#64748B] truncate">
                       {c.email}
                       {c.username ? ` · @${c.username}` : ''}
@@ -463,7 +486,7 @@ export default function CoordinatorsPage() {
               data={coordinators}
               pageSize={8}
               className="border-0 shadow-none p-0"
-              searchKeys={['name', 'email', 'username', 'unit_number', 'status']}
+              searchKeys={['name', 'position', 'email', 'username', 'unit_number', 'status']}
               columns={[
                 {
                   key: 'name',
@@ -478,6 +501,17 @@ export default function CoordinatorsPage() {
                       </div>
                     </div>
                   )
+                },
+                {
+                  key: 'position',
+                  header: 'Position',
+                  sortable: true,
+                  cell: (c) =>
+                    c.position ? (
+                      <span className="text-[14px] font-medium text-[#172033]">{c.position}</span>
+                    ) : (
+                      <span className="text-[13px] text-[#94A3B8]">—</span>
+                    )
                 },
                 {
                   key: 'unit_number',
@@ -609,6 +643,17 @@ export default function CoordinatorsPage() {
             value={editForm.name}
             onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
             required
+          />
+
+          <FloatingInput
+            id="edit_coord_position"
+            name="position"
+            type="text"
+            label="Position"
+            hint="Optional"
+            placeholder="e.g. Programme Officer / Unit Leader"
+            value={editForm.position}
+            onChange={(e) => setEditForm({ ...editForm, position: e.target.value })}
           />
 
           <FloatingInput

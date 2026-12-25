@@ -28,6 +28,7 @@ class UserModel {
     name,
     email,
     username = null,
+    position = null,
     password_hash,
     role,
     unit_number = null,
@@ -35,12 +36,13 @@ class UserModel {
     must_change_password = true
   }) {
     const [result] = await db.query(
-      `INSERT INTO users (name, email, username, password_hash, role, unit_number, status, must_change_password)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO users (name, email, username, position, password_hash, role, unit_number, status, must_change_password)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name.trim(),
         email.trim().toLowerCase(),
         username ? username.trim() : null,
+        position ? String(position).trim() : null,
         password_hash,
         role,
         unit_number || null,
@@ -73,7 +75,7 @@ class UserModel {
 
   static async listCoordinators() {
     const [rows] = await db.query(
-      `SELECT id, name, email, username, role, unit_number, status, must_change_password, last_login, created_at
+      `SELECT id, name, email, username, position, role, unit_number, status, must_change_password, last_login, created_at
        FROM users
        WHERE role = 'coordinator'
        ORDER BY unit_number ASC, created_at DESC`
@@ -87,15 +89,16 @@ class UserModel {
     return result.affectedRows > 0;
   }
 
-  static async updateCoordinator(id, { name, email, username = null, unit_number, status }) {
+  static async updateCoordinator(id, { name, email, username = null, position = null, unit_number, status }) {
     const [result] = await db.query(
       `UPDATE users
-       SET name = ?, email = ?, username = ?, unit_number = ?, status = ?
+       SET name = ?, email = ?, username = ?, position = ?, unit_number = ?, status = ?
        WHERE id = ? AND role = 'coordinator'`,
       [
         name.trim(),
         email.trim().toLowerCase(),
         username ? username.trim() : null,
+        position ? String(position).trim() : null,
         unit_number,
         status,
         id

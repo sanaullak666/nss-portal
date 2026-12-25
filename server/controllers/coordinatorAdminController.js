@@ -16,6 +16,7 @@ function formatCoordinator(row) {
     name: row.name,
     email: row.email,
     username: row.username,
+    position: row.position || null,
     role: row.role,
     unit_number: row.unit_number,
     status: row.status,
@@ -26,7 +27,7 @@ function formatCoordinator(row) {
 }
 
 function validateCoordinatorPayload(body, { validateStatus = false, defaultStatus = 'active' } = {}) {
-  const { name, email, username, unit_number, status } = body || {};
+  const { name, email, username, position, unit_number, status } = body || {};
 
   if (!name || !String(name).trim() || !email || !String(email).trim() || !unit_number) {
     return { error: 'Name, Email, and NSS Unit are required.' };
@@ -47,11 +48,13 @@ function validateCoordinatorPayload(body, { validateStatus = false, defaultStatu
   }
 
   const cleanUsername = username && String(username).trim() ? String(username).trim() : null;
+  const cleanPosition = position && String(position).trim() ? String(position).trim().slice(0, 120) : null;
 
   return {
     cleanName: String(name).trim(),
     cleanEmail,
     cleanUsername,
+    cleanPosition,
     unit_number,
     cleanStatus
   };
@@ -73,7 +76,7 @@ exports.createCoordinator = async (req, res) => {
     return res.status(400).json({ success: false, error: validated.error });
   }
 
-  const { cleanName, cleanEmail, cleanUsername, unit_number } = validated;
+  const { cleanName, cleanEmail, cleanUsername, cleanPosition, unit_number } = validated;
 
   try {
     const existingByEmail = await UserModel.findByEmail(cleanEmail);
@@ -101,6 +104,7 @@ exports.createCoordinator = async (req, res) => {
       name: cleanName,
       email: cleanEmail,
       username: cleanUsername,
+      position: cleanPosition,
       password_hash: passwordHash,
       role: 'coordinator',
       unit_number,
@@ -166,7 +170,7 @@ exports.updateCoordinator = async (req, res) => {
       return res.status(400).json({ success: false, error: validated.error });
     }
 
-    const { cleanName, cleanEmail, cleanUsername, unit_number, cleanStatus } = validated;
+    const { cleanName, cleanEmail, cleanUsername, cleanPosition, unit_number, cleanStatus } = validated;
 
     const existingByEmail = await UserModel.findByEmail(cleanEmail);
     if (existingByEmail && Number(existingByEmail.id) !== Number(target.id)) {
@@ -190,6 +194,7 @@ exports.updateCoordinator = async (req, res) => {
       name: cleanName,
       email: cleanEmail,
       username: cleanUsername,
+      position: cleanPosition,
       unit_number,
       status: cleanStatus
     });
