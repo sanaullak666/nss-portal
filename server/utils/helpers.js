@@ -1,27 +1,47 @@
 const db = require('../config/database');
 
-async function generateRegistrationId(unitNumber) {
+async function generateRegistrationId(unitNumber, dbClient = db, extraOffset = 0) {
   // Extract number from UNIT 1, UNIT 2, UNIT 5, UNIT 6 (default 1)
   const unitDigit = (unitNumber || 'UNIT 1').replace(/[^0-9]/g, '') || '1';
   const prefix = `PUNSS-U${unitDigit}`;
 
-  // Query highest existing registration_id with this prefix
-  const [rows] = await db.query(
-    'SELECT registration_id FROM registrations WHERE registration_id LIKE ? ORDER BY id DESC LIMIT 1',
-    [`${prefix}%`]
-  );
+  // Query highest existing numeric suffix across BOTH registrations and legacy_volunteers
+  const sql = `
+    SELECT GREATEST(
+      COALESCE(
+        (SELECT MAX(SUBSTRING(registration_id FROM LENGTH(?) + 1)::int)
+         FROM registrations
+         WHERE registration_id LIKE ?
+           AND SUBSTRING(registration_id FROM LENGTH(?) + 1) ~ '^[0-9]+$'),
+        0
+      ),
+      COALESCE(
+        (SELECT MAX(SUBSTRING(uid FROM LENGTH(?) + 1)::int)
+         FROM legacy_volunteers
+         WHERE uid LIKE ?
+           AND SUBSTRING(uid FROM LENGTH(?) + 1) ~ '^[0-9]+$'),
+        0
+      )
+    ) AS max_num
+  `;
+  const likePattern = `${prefix}%`;
+  const params = [prefix, likePattern, prefix, prefix, likePattern, prefix];
 
-  let nextNum = 1;
-  if (rows.length > 0) {
-    const lastId = rows[0].registration_id;
-    const numPart = lastId.replace(prefix, '');
-    const parsed = parseInt(numPart, 10);
-    if (!isNaN(parsed) && parsed >= 1) {
-      nextNum = parsed + 1;
-    }
+  let rows;
+  if (typeof dbClient.query === 'function' && dbClient !== db) {
+    // Support raw pg PoolClient ($1..$6) as well as db.query
+    let idx = 1;
+    const pgSql = sql.replace(/\?/g, () => `$${idx++}`);
+    const res = await dbClient.query(pgSql, params);
+    rows = res.rows;
+  } else {
+    [rows] = await db.query(sql, params);
   }
 
-  // Format 3-digit sequence: PUNSS-U1001, PUNSS-U1002, PUNSS-U2001, etc.
+  const maxNum = Number(rows?.[0]?.max_num || 0);
+  const nextNum = Math.max(1, maxNum + 1) + Math.max(0, Number(extraOffset) || 0);
+
+  // Format at least 3-digit sequence: PUNSS-U1001, PUNSS-U1163, etc.
   const paddedSeq = nextNum.toString().padStart(3, '0');
   return `${prefix}${paddedSeq}`;
 }

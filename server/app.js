@@ -164,11 +164,13 @@ const recommendationsRoutes = require('./routes/recommendationsRoutes');
 const odRoutes = require('./routes/odRoutes');
 const notificationsRoutes = require('./routes/notificationsRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
+const legacyAdminRoutes = require('./routes/legacyAdminRoutes');
 const notificationsController = require('./controllers/notificationsController');
 
 app.use('/api', publicApiRoutes);
 app.use('/api/auth', apiAuthRoutes);
 app.use('/api/admin/coordinators', coordinatorAdminRoutes);
+app.use('/api/admin/legacy-volunteers', legacyAdminRoutes);
 app.use('/api/applicants', applicantsRoutes);
 app.use('/api/portal-settings', portalSettingsRoutes);
 app.use('/api/events', eventsRoutes);

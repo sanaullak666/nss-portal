@@ -99,6 +99,13 @@ const qrCheckinLimiter = createDistributedLimiter({
   message: 'Too many QR check-in attempts. Please wait a few minutes before trying again.'
 });
 
+const legacyLookupLimiter = createDistributedLimiter({
+  prefix: 'legacy_lookup',
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 40,
+  message: 'Too many UID lookup attempts from this network. Please try again in a few minutes.'
+});
+
 module.exports = {
   loginLimiter,
   volunteerLoginLimiter,
@@ -106,5 +113,6 @@ module.exports = {
   otpLimiter,
   pdfLimiter,
   trackingLimiter,
-  qrCheckinLimiter
+  qrCheckinLimiter,
+  legacyLookupLimiter
 };

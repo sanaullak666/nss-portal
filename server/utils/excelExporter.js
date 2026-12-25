@@ -326,6 +326,8 @@ async function exportVolunteerHoursToExcel(volunteers, res, unit = null) {
     { header: 'Department', key: 'department', width: 32 },
     { header: 'Year of Study', key: 'year_of_study', width: 15 },
     { header: 'Verified Events', key: 'events_attended', width: 16 },
+    { header: 'Conducted Events', key: 'events_conducted', width: 16 },
+    { header: 'Attendance %', key: 'attendance_percentage', width: 15 },
     { header: 'Total Hours', key: 'total_hours', width: 14 },
     { header: 'Status', key: 'status', width: 14 }
   ];
@@ -344,6 +346,11 @@ async function exportVolunteerHoursToExcel(volunteers, res, unit = null) {
       department: v.department,
       year_of_study: v.year_of_study,
       events_attended: parseInt(v.events_attended || 0, 10),
+      events_conducted: parseInt(v.events_conducted || 0, 10),
+      attendance_percentage:
+        v.attendance_percentage !== undefined && v.attendance_percentage !== null
+          ? `${v.attendance_percentage}%`
+          : '0%',
       total_hours: parseFloat(v.total_hours || 0),
       status: v.status
     });

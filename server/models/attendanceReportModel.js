@@ -24,10 +24,16 @@ class AttendanceReportModel {
     const [volunteers] = await db.query(
       `SELECT v.id, v.user_id, v.unit_number, v.department, v.year_of_study, v.total_hours, v.status,
               TO_CHAR((v.created_at AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS enrolled_date_ymd,
-              u.name, u.email, r.registration_id AS reg_code, r.univ_reg_no
+              u.name, u.email, r.registration_id AS reg_code, r.univ_reg_no,
+              lv.uid AS legacy_uid,
+              lv.mandatory_attended AS legacy_mandatory_attended,
+              lv.mandatory_conducted AS legacy_mandatory_conducted,
+              lv.special_attended AS legacy_special_attended,
+              lv.bonus_pct AS legacy_bonus_pct
        FROM volunteers v
        JOIN users u ON u.id = v.user_id
        JOIN registrations r ON r.id = v.registration_id
+       LEFT JOIN legacy_volunteers lv ON lv.uid = r.registration_id
        ${volWhereSql}
        ORDER BY u.name ASC`,
       volParams
@@ -35,6 +41,7 @@ class AttendanceReportModel {
 
     const [events] = await db.query(
       `SELECT e.id, e.title, e.venue, e.start_time, e.end_time, e.hours_credit, e.unit_number, e.status,
+              COALESCE(e.is_special, FALSE) AS is_special,
               TO_CHAR(e.event_date, 'YYYY-MM-DD') AS event_date_ymd
        FROM events e
        ${evWhere}

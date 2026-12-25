@@ -595,6 +595,65 @@ async function sendAnnouncementEmail({ toEmail, volunteerName, title, body, unit
   return true;
 }
 
+async function sendLegacyClaimOtpEmail(toEmail, otpCode, uid) {
+  const { transporter, gmailUser } = createMailTransporter();
+
+  const htmlContent = renderEmailLayout({
+    eyebrow: '2026-2028 UID Verification',
+    title: 'Verify Your Email to Claim UID',
+    subtitle: `Confirm your email address for ${uid}`,
+    accent: '#991B1B',
+    badgeText: 'Expires in 10 minutes',
+    badgeBg: '#FEF2F2',
+    badgeColor: '#991B1B',
+    bodyHtml: `
+      <p style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Hello,</p>
+      <p style="margin:0 0 8px 0;">Use the 6-digit verification code below to verify your email address and claim PU NSS UID <strong>${escapeHtml(uid)}</strong>:</p>
+      ${renderOtpBoxes(otpCode)}
+      <p style="margin:12px 0 0 0;font-size:12px;color:#64748B;">Never share this OTP with anyone.</p>
+    `,
+    footerNote: 'If you did not initiate this PU NSS UID claim, you can safely ignore this email.'
+  });
+
+  await transporter.sendMail({
+    from: `"PU NSS Portal" <${gmailUser}>`,
+    to: toEmail,
+    subject: `[PU NSS Portal] UID Claim Verification OTP: ${otpCode}`,
+    html: htmlContent
+  });
+  return true;
+}
+
+async function sendLegacyPasswordResetNoticeEmail(registration, { loginUrl = null, resetUrl = null } = {}) {
+  if (!registration || !registration.email) return false;
+  const { transporter, gmailUser } = createMailTransporter();
+
+  const htmlContent = renderEmailLayout({
+    eyebrow: '2026-2028 UID Claimed',
+    title: 'NSS UID Linked to Your Account',
+    subtitle: `${registration.registration_id} · ${registration.unit_number}`,
+    accent: '#15803D',
+    badgeText: 'Active Volunteer',
+    badgeBg: '#DCFCE7',
+    badgeColor: '#15803D',
+    bodyHtml: `
+      <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#0F172A;">Dear ${escapeHtml(registration.applicant_name)},</p>
+      <p style="margin:0 0 12px 0;">Your PU NSS UID <strong>${escapeHtml(registration.registration_id)}</strong> has been claimed and linked to your existing portal volunteer account (${escapeHtml(registration.email)}).</p>
+      <p style="margin:0 0 14px 0;font-size:13px;color:#475569;">Sign in with your existing password, or use <strong>Forgot Password</strong> to reset it anytime:</p>
+      ${resetUrl ? renderCtaButton(resetUrl, 'Reset Password', '#991B1B') : ''}
+      ${loginUrl ? renderCtaButton(loginUrl, 'Sign In to Portal', '#172033') : ''}
+    `
+  });
+
+  await transporter.sendMail({
+    from: `"PU NSS Portal" <${gmailUser}>`,
+    to: registration.email,
+    subject: `[PU NSS Portal] UID ${registration.registration_id} Claimed — Password Reset Instructions`,
+    html: htmlContent
+  });
+  return true;
+}
+
 module.exports = {
   createMailTransporter,
   sendOTPEmail,
@@ -604,5 +663,7 @@ module.exports = {
   sendLoginNotificationEmail,
   sendCoordinatorCredentialsEmail,
   sendCertificateEmail,
-  sendAnnouncementEmail
+  sendAnnouncementEmail,
+  sendLegacyClaimOtpEmail,
+  sendLegacyPasswordResetNoticeEmail
 };

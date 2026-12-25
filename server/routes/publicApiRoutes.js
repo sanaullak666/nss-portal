@@ -3,9 +3,16 @@ const router = express.Router();
 const publicApiController = require('../controllers/publicApiController');
 const certificatesController = require('../controllers/certificatesController');
 const volunteerProfileController = require('../controllers/volunteerProfileController');
+const legacyController = require('../controllers/legacyController');
 const upload = require('../middleware/uploadMiddleware');
 const { validateRegistrationApi } = require('../middleware/validationMiddleware');
-const { registrationLimiter, trackingLimiter, pdfLimiter } = require('../middleware/rateLimiter');
+const {
+  registrationLimiter,
+  trackingLimiter,
+  pdfLimiter,
+  legacyLookupLimiter,
+  otpLimiter
+} = require('../middleware/rateLimiter');
 const { csrfProtection } = require('../middleware/csrfMiddleware');
 
 const setNoCache = (req, res, next) => {
@@ -64,5 +71,11 @@ router.get('/track/:registrationId/pdf', setNoCache, pdfLimiter, publicApiContro
 // Public certificate & volunteer ID verification
 router.get('/verify/:code', setNoCache, certificatesController.verifyPublicCertificate);
 router.get('/verify-volunteer/:regCode', setNoCache, volunteerProfileController.verifyPublicVolunteerId);
+
+// Legacy 2026-2028 PU NSS UID verification and self-claim endpoints
+router.post('/legacy/lookup', setNoCache, legacyLookupLimiter, csrfProtection, legacyController.lookupLegacyUid);
+router.post('/legacy/send-otp', setNoCache, otpLimiter, csrfProtection, legacyController.sendLegacyClaimOtp);
+router.post('/legacy/verify-otp', setNoCache, otpLimiter, csrfProtection, legacyController.verifyLegacyClaimOtp);
+router.post('/legacy/claim', setNoCache, registrationLimiter, csrfProtection, legacyController.claimLegacyUid);
 
 module.exports = router;

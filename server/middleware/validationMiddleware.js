@@ -2,7 +2,10 @@ const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
 
-async function collectRegistrationValidation(req, { ignorePortalClosed = false } = {}) {
+async function collectRegistrationValidation(
+  req,
+  { ignorePortalClosed = false, skipCertificateRequirement = false, skipDepartmentMapCheck = false } = {}
+) {
   if (!ignorePortalClosed) {
     const isAccepting = await SettingsModel.isAcceptingRegistrations();
     if (!isAccepting) {
@@ -87,20 +90,22 @@ async function collectRegistrationValidation(req, { ignorePortalClosed = false }
   }
 
   // 11. Department & Auto NSS Unit Mapping Validation
-  if (!body.department || !body.department.trim()) {
-    errors.push({ param: 'department', msg: 'Department / Centre is required.' });
-  } else {
-    let assignedUnit = '';
-    for (const [unit, depts] of Object.entries(constants.DEPARTMENT_UNIT_MAP)) {
-      if (depts.includes(body.department)) {
-        assignedUnit = unit;
-        break;
-      }
-    }
-    if (!assignedUnit) {
-      errors.push({ param: 'department', msg: 'Selected department does not belong to a valid NSS Unit.' });
+  if (!skipDepartmentMapCheck) {
+    if (!body.department || !body.department.trim()) {
+      errors.push({ param: 'department', msg: 'Department / Centre is required.' });
     } else {
-      req.body.unit_number = assignedUnit;
+      let assignedUnit = '';
+      for (const [unit, depts] of Object.entries(constants.DEPARTMENT_UNIT_MAP)) {
+        if (depts.includes(body.department)) {
+          assignedUnit = unit;
+          break;
+        }
+      }
+      if (!assignedUnit) {
+        errors.push({ param: 'department', msg: 'Selected department does not belong to a valid NSS Unit.' });
+      } else {
+        req.body.unit_number = assignedUnit;
+      }
     }
   }
 
@@ -138,7 +143,7 @@ async function collectRegistrationValidation(req, { ignorePortalClosed = false }
   // 15. Previous NSS Volunteer & Certificate File Validation
   if (!body.is_previous_volunteer) {
     errors.push({ param: 'is_previous_volunteer', msg: 'Previous NSS Volunteer status is required.' });
-  } else if (body.is_previous_volunteer === 'Yes' && !file) {
+  } else if (!skipCertificateRequirement && body.is_previous_volunteer === 'Yes' && !file) {
     errors.push({ param: 'certificate', msg: 'Certificate upload is required for previous NSS volunteers.' });
   }
 

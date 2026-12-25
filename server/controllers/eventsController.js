@@ -48,7 +48,8 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
     geofence_enabled,
     venue_lat,
     venue_lng,
-    geofence_radius_m
+    geofence_radius_m,
+    is_special
   } = body || {};
   const errors = [];
 
@@ -161,6 +162,7 @@ function validateEventPayload(body, isAdmin, scopedUnit) {
     effectiveUnit,
     effectiveStatus,
     signupOpeningAt: parsedSignupOpeningAt,
+    isSpecial: Boolean(is_special === true || is_special === 'true'),
     geofenceEnabled,
     venueLat: parsedCoords.valid ? parsedCoords.lat : null,
     venueLng: parsedCoords.valid ? parsedCoords.lng : null,
@@ -212,6 +214,7 @@ exports.createEvent = async (req, res) => {
     effectiveUnit,
     effectiveStatus,
     signupOpeningAt,
+    isSpecial,
     geofenceEnabled,
     venueLat,
     venueLng,
@@ -234,6 +237,7 @@ exports.createEvent = async (req, res) => {
       unit_number: effectiveUnit,
       signup_opening_at: signupOpeningAt,
       status: effectiveStatus,
+      is_special: isSpecial,
       geofence_enabled: geofenceEnabled,
       venue_lat: venueLat,
       venue_lng: venueLng,
@@ -283,6 +287,7 @@ exports.updateEvent = async (req, res) => {
       effectiveUnit,
       effectiveStatus,
       signupOpeningAt,
+      isSpecial,
       geofenceEnabled,
       venueLat,
       venueLng,
@@ -303,6 +308,7 @@ exports.updateEvent = async (req, res) => {
       unit_number: effectiveUnit,
       signup_opening_at: signupOpeningAt,
       status: effectiveStatus,
+      is_special: isSpecial,
       geofence_enabled: geofenceEnabled,
       venue_lat: venueLat,
       venue_lng: venueLng,

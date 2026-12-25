@@ -32,6 +32,7 @@ import FileDropzone from '../../components/ui/FileDropzone';
 import FloatingInput from '../../components/ui/FloatingInput';
 import GlassModal from '../../components/ui/GlassModal';
 import ApplicantProfileDrawer from '../../components/ui/ApplicantProfileDrawer';
+import LegacyUidAdminPanel from '../../components/applicants/LegacyUidAdminPanel';
 import ModernCheckbox from '../../components/ui/ModernCheckbox';
 import ModernDatePicker from '../../components/ui/ModernDatePicker';
 import ModernSelect from '../../components/ui/ModernSelect';
@@ -153,6 +154,7 @@ export default function ApplicantsPage() {
   const [formModal, setFormModal] = useState(null); // null | { mode: 'create' } | { mode: 'edit', reg }
   const [confirmState, setConfirmState] = useState(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [activeView, setActiveView] = useState('applications');
   const [applicantForm, setApplicantForm] = useState(EMPTY_APPLICANT_FORM);
   const [certificateFile, setCertificateFile] = useState(null);
   const [certFileError, setCertFileError] = useState('');
@@ -757,6 +759,34 @@ export default function ApplicantsPage() {
       <AlertBanner type="error">{error}</AlertBanner>
       <AlertBanner type="success">{notice}</AlertBanner>
 
+      {isAdmin && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant={activeView === 'applications' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setActiveView('applications')}
+          >
+            Volunteer Applications
+          </Button>
+          <Button
+            type="button"
+            variant={activeView === 'legacy' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setActiveView('legacy')}
+          >
+            2026–2028 Legacy UIDs
+          </Button>
+        </div>
+      )}
+
+      {isAdmin && activeView === 'legacy' ? (
+        <LegacyUidAdminPanel
+          units={constants?.UNITS || ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6']}
+          onResetDone={loadApplicants}
+        />
+      ) : (
+        <>
       {/* Filters & Exports */}
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1249,6 +1279,8 @@ export default function ApplicantsPage() {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Modern Applicant Profile Drawer */}
       <ApplicantProfileDrawer

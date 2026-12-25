@@ -43,9 +43,26 @@ function getAcademicYearLabel(dateStr) {
   return `${startYear}-${endShort}`;
 }
 
+const LEGACY_EVENT_CUTOFF_YMD = '2026-12-18';
+
 function computePercentage(attended, finalized) {
   if (!finalized || finalized <= 0) return null;
   return Math.round((attended / finalized) * 1000) / 10;
+}
+
+function computeAdjustedPercentage(attended, conducted, bonusPct = 0, useTwoDecimals = false) {
+  const safeBonus = Number(bonusPct || 0);
+  if (!conducted || conducted <= 0) {
+    if (attended > 0) return Math.min(100, Math.round((100 + safeBonus) * 100) / 100);
+    if (safeBonus > 0) return Math.min(100, Math.round(safeBonus * 100) / 100);
+    return null;
+  }
+  const raw = (attended / conducted) * 100 + safeBonus;
+  const clamped = Math.min(100, raw);
+  if (useTwoDecimals || safeBonus > 0 || attended > conducted) {
+    return Math.round(clamped * 100) / 100;
+  }
+  return Math.round(clamped * 10) / 10;
 }
 
 function isEventFinalized(eventRow) {
@@ -210,6 +227,10 @@ function computeAttendanceReport({
   // 7. Initialize accumulators
   const volAccum = new Map();
   for (const v of filteredVolunteers) {
+    const isLegacy = Boolean(
+      v.legacy_uid ||
+        (v.legacy_mandatory_attended !== undefined && v.legacy_mandatory_attended !== null)
+    );
     volAccum.set(v.id, {
       id: v.id,
       name: v.name,
@@ -220,6 +241,13 @@ function computeAttendanceReport({
       department: v.department,
       year_of_study: v.year_of_study,
       total_hours: v.total_hours,
+      isLegacy,
+      legacyMandatoryAttended: Number(v.legacy_mandatory_attended || 0),
+      legacyMandatoryConducted: Number(v.legacy_mandatory_conducted || 0),
+      legacySpecialAttended: Number(v.legacy_special_attended || 0),
+      legacyBonusPct: Number(v.legacy_bonus_pct || 0),
+      newNormalAttended: 0,
+      newSpecialAttended: 0,
       attendedEvents: 0,
       missedEvents: 0,
       notMarkedEvents: 0,
@@ -262,6 +290,7 @@ function computeAttendanceReport({
 
   // 8. Evaluate each unique (event, volunteer) eligibility pair once
   for (const ev of filteredEvents) {
+    const isSpecialEvent = Boolean(ev.is_special);
     let evEligible = 0;
     let evPresent = 0;
     let evAbsent = 0;
@@ -269,6 +298,10 @@ function computeAttendanceReport({
 
     for (const v of filteredVolunteers) {
       if (ev.unit_number && ev.unit_number !== v.unit_number) continue;
+      const va = volAccum.get(v.id);
+      if (va.isLegacy && ev.event_date_ymd && ev.event_date_ymd <= LEGACY_EVENT_CUTOFF_YMD) {
+        continue;
+      }
 
       const key = `${ev.id}:${v.id}`;
       const att = attMap.get(key) || null;
@@ -278,6 +311,8 @@ function computeAttendanceReport({
       let status = 'not_marked';
       if (att && att.verified === true) {
         status = 'present';
+      } else if (isSpecialEvent) {
+        status = 'not_marked';
       } else if (att && att.verified === false) {
         status = 'not_marked';
       } else if (ev.isFinalized) {
@@ -286,7 +321,6 @@ function computeAttendanceReport({
         status = 'not_marked';
       }
 
-      const va = volAccum.get(v.id);
       const ua = unitAccum.get(v.unit_number);
       const ya = ensureYearAcc(ev.academicYear);
 
@@ -294,12 +328,15 @@ function computeAttendanceReport({
         evPresent += 1;
         totalAttendedInstances += 1;
         va.attendedEvents += 1;
-        if (ua) {
-          ua.attendedInstances += 1;
-          ua.conductedEventIds.add(ev.id);
+        if (isSpecialEvent) {
+          va.newSpecialAttended += 1;
+        } else {
+          va.newNormalAttended += 1;
+          if (ua) ua.conductedEventIds.add(ev.id);
+          ya.conductedEventIds.add(ev.id);
         }
+        if (ua) ua.attendedInstances += 1;
         ya.attended += 1;
-        ya.conductedEventIds.add(ev.id);
       } else if (status === 'absent') {
         evAbsent += 1;
         totalMissedInstances += 1;
@@ -327,6 +364,7 @@ function computeAttendanceReport({
           end_time: ev.end_time ? String(ev.end_time).slice(0, 5) : '',
           venue: ev.venue || '',
           unit_number: ev.unit_number || null,
+          is_special: isSpecialEvent,
           event_status: ev.status,
           academicYear: ev.academicYear,
           attendanceStatus: status,
@@ -336,8 +374,8 @@ function computeAttendanceReport({
       }
     }
 
-    const evFinalized = evPresent + evAbsent;
-    if (ev.isFinalized || evPresent > 0) {
+    const evFinalized = isSpecialEvent ? evPresent : evPresent + evAbsent;
+    if (!isSpecialEvent && (ev.isFinalized || evPresent > 0)) {
       totalConductedEvents += 1;
     }
 
@@ -347,6 +385,7 @@ function computeAttendanceReport({
       title: ev.title,
       event_date: ev.event_date_ymd,
       unit_number: ev.unit_number || null,
+      is_special: isSpecialEvent,
       status: ev.status,
       academicYear: ev.academicYear,
       isFinalized: ev.isFinalized,
@@ -374,15 +413,29 @@ function computeAttendanceReport({
     return true;
   };
 
+  const includeLegacyBaseline = !eventId && !startDate && !endDate && !academicYear;
+
   const volunteerReports = Array.from(volAccum.values())
     .map((v) => {
-      const finalized = v.attendedEvents + v.missedEvents;
-      const pct = computePercentage(v.attendedEvents, finalized);
+      const baseAttended =
+        includeLegacyBaseline && v.isLegacy
+          ? v.legacyMandatoryAttended + v.legacySpecialAttended
+          : 0;
+      const baseConducted =
+        includeLegacyBaseline && v.isLegacy ? v.legacyMandatoryConducted : 0;
+      const bonusPct = includeLegacyBaseline && v.isLegacy ? v.legacyBonusPct : 0;
+
+      const attendedEvents = baseAttended + v.newNormalAttended + v.newSpecialAttended;
+      const finalized = baseConducted + v.newNormalAttended + v.missedEvents;
+      const pct = computeAdjustedPercentage(attendedEvents, finalized, bonusPct, v.isLegacy);
+      const hasAttendanceData = finalized > 0 || attendedEvents > 0;
       return {
         ...v,
+        attendedEvents,
         totalEvents: finalized,
+        bonusPct,
         attendancePercentage: pct ?? 0,
-        hasAttendanceData: finalized > 0
+        hasAttendanceData
       };
     })
     .filter(matchesStanding)
@@ -490,9 +543,11 @@ function computeAttendanceReport({
 }
 
 module.exports = {
+  LEGACY_EVENT_CUTOFF_YMD,
   toYmd,
   getAcademicYearLabel,
   computePercentage,
+  computeAdjustedPercentage,
   isEventFinalized,
   computeAttendanceReport
 };

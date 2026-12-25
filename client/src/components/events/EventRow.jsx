@@ -109,6 +109,12 @@ export default function EventRow({
                 {event.geofence_radius_m || 150}m
               </span>
             )}
+
+            {event.is_special && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium">
+                Special programme
+              </span>
+            )}
           </div>
 
           {event.description && (

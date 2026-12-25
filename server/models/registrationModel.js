@@ -25,11 +25,12 @@ function sanitizeRegistrations(rows) {
 }
 
 class RegistrationModel {
-  static async create(data) {
+  static async create(data, { status = 'Active', client = null, returnRow = false } = {}) {
     const cleanAadhaar = normalizeAadhaar(data.aadhaar_number);
     const aadhaarEncrypted = encryptAadhaar(cleanAadhaar);
     const aadhaarHash = hashAadhaar(cleanAadhaar);
     const aadhaarLast4 = getAadhaarLast4(cleanAadhaar);
+    const safeStatus = ['Active', 'Selected', 'Rejected'].includes(status) ? status : 'Active';
 
     const insertQuery = `
       INSERT INTO registrations (
@@ -40,7 +41,13 @@ class RegistrationModel {
         is_previous_volunteer, certificate_path, certificate_data, certificate_mimetype,
         interested_in_media, media_roles, extra_curricular_skills, interested_in_leadership,
         declaration_accepted, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+        $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
+        $31, $32
+      )
+      RETURNING *
     `;
 
     const values = [
@@ -74,11 +81,14 @@ class RegistrationModel {
       typeof data.media_roles === 'string' ? data.media_roles : JSON.stringify(data.media_roles || []),
       data.extra_curricular_skills ? data.extra_curricular_skills.trim() : null,
       data.interested_in_leadership || 'No',
-      data.declaration_accepted ? 1 : 0
+      data.declaration_accepted ? 1 : 0,
+      safeStatus
     ];
 
-    const [result] = await db.query(insertQuery, values);
-    return result.insertId;
+    const executor = client || db.pool;
+    const result = await executor.query(insertQuery, values);
+    const createdRow = result.rows[0];
+    return returnRow ? sanitizeRegistration(createdRow) : createdRow.id;
   }
 
   static async findById(id, scopedUnit = null) {

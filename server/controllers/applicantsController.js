@@ -33,6 +33,64 @@ function getEffectiveUnitFilter(req) {
   return req.query.unit || '';
 }
 
+async function provisionVolunteerForRegistration(client, reg) {
+  let tempPassword = null;
+  let newlyCreatedAccount = false;
+  let existingUserAccount = false;
+  let userId = null;
+  const cleanEmail = reg.email.trim().toLowerCase();
+
+  const { rows: userRows } = await client.query(
+    'SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1',
+    [cleanEmail]
+  );
+
+  if (userRows.length > 0) {
+    const existingUser = userRows[0];
+    if (existingUser.role !== 'volunteer') {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: `Email ${cleanEmail} already belongs to a ${existingUser.role} account.`
+      };
+    }
+    userId = existingUser.id;
+    existingUserAccount = true;
+    await client.query(
+      "UPDATE users SET name = $1, unit_number = $2, status = 'active' WHERE id = $3",
+      [reg.applicant_name, reg.unit_number, userId]
+    );
+  } else {
+    tempPassword = generateTemporaryPassword();
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
+    const { rows: createdUser } = await client.query(
+      `INSERT INTO users (name, email, username, password_hash, role, unit_number, status, must_change_password)
+       VALUES ($1, $2, NULL, $3, 'volunteer', $4, 'active', TRUE)
+       RETURNING id`,
+      [reg.applicant_name, cleanEmail, passwordHash, reg.unit_number]
+    );
+    userId = createdUser[0].id;
+    newlyCreatedAccount = true;
+  }
+
+  const { rows: createdVol } = await client.query(
+    `INSERT INTO volunteers (user_id, registration_id, unit_number, department, year_of_study, total_hours, status, credentials_email_sent)
+     VALUES ($1, $2, $3, $4, $5, 0, 'active', FALSE)
+     ON CONFLICT (registration_id) DO NOTHING
+     RETURNING id`,
+    [userId, reg.id, reg.unit_number, reg.department, reg.year_of_study]
+  );
+
+  return {
+    ok: true,
+    userId,
+    volunteerId: createdVol[0]?.id || null,
+    tempPassword,
+    newlyCreatedAccount,
+    existingUserAccount
+  };
+}
+
 async function applySelectionStatusTransition({ regId, status, actorUser, confirmOverride, loginUrl }) {
   const client = await db.pool.connect();
   let reg = null;
@@ -101,48 +159,14 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
     if (status === 'Selected') {
       const cleanEmail = reg.email.trim().toLowerCase();
       if (!existingVol) {
-        const { rows: userRows } = await client.query(
-          'SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1',
-          [cleanEmail]
-        );
-
-        let userId;
-        if (userRows.length > 0) {
-          const existingUser = userRows[0];
-          if (existingUser.role !== 'volunteer') {
-            await client.query('ROLLBACK');
-            return {
-              ok: false,
-              statusCode: 409,
-              error: `Email ${cleanEmail} already belongs to a ${existingUser.role} account.`
-            };
-          }
-          userId = existingUser.id;
-          await client.query(
-            "UPDATE users SET name = $1, unit_number = $2, status = 'active' WHERE id = $3",
-            [reg.applicant_name, reg.unit_number, userId]
-          );
-        } else {
-          tempPassword = generateTemporaryPassword();
-          const passwordHash = await bcrypt.hash(tempPassword, 10);
-          const { rows: createdUser } = await client.query(
-            `INSERT INTO users (name, email, username, password_hash, role, unit_number, status, must_change_password)
-             VALUES ($1, $2, NULL, $3, 'volunteer', $4, 'active', TRUE)
-             RETURNING id`,
-            [reg.applicant_name, cleanEmail, passwordHash, reg.unit_number]
-          );
-          userId = createdUser[0].id;
-          newlyCreatedAccount = true;
+        const prov = await provisionVolunteerForRegistration(client, reg);
+        if (!prov.ok) {
+          await client.query('ROLLBACK');
+          return { ok: false, statusCode: prov.statusCode, error: prov.error };
         }
-
-        const { rows: createdVol } = await client.query(
-          `INSERT INTO volunteers (user_id, registration_id, unit_number, department, year_of_study, total_hours, status, credentials_email_sent)
-           VALUES ($1, $2, $3, $4, $5, 0, 'active', FALSE)
-           ON CONFLICT (registration_id) DO NOTHING
-           RETURNING id`,
-          [userId, reg.id, reg.unit_number, reg.department, reg.year_of_study]
-        );
-        volunteerId = createdVol[0]?.id || null;
+        volunteerId = prov.volunteerId;
+        tempPassword = prov.tempPassword;
+        newlyCreatedAccount = prov.newlyCreatedAccount;
       } else {
         volunteerId = existingVol.id;
         const { rows: conflictUsers } = await client.query(
@@ -923,3 +947,5 @@ exports.updateAcceptingRegistrations = async (req, res) => {
     return res.status(500).json({ success: false, error: 'Failed to update portal status.' });
   }
 };
+
+exports.provisionVolunteerForRegistration = provisionVolunteerForRegistration;

@@ -63,6 +63,7 @@ const EMPTY_FORM = {
   open_date: getTodayIstYmd(),
   open_time: '08:00',
   status: 'open',
+  is_special: false,
   geofence_enabled: false,
   venue_lat: '',
   venue_lng: '',
@@ -148,6 +149,7 @@ export default function EventsManagePage() {
       open_date: ev.open_date || getTodayIstYmd(),
       open_time: ev.open_time || '08:00',
       status: ev.status,
+      is_special: Boolean(ev.is_special),
       geofence_enabled: Boolean(ev.geofence_enabled),
       venue_lat: ev.venue_lat !== null && ev.venue_lat !== undefined ? String(ev.venue_lat) : '',
       venue_lng: ev.venue_lng !== null && ev.venue_lng !== undefined ? String(ev.venue_lng) : '',
@@ -204,6 +206,7 @@ export default function EventsManagePage() {
       const payload = {
         ...form,
         unit_number: isAdmin ? form.unit_number || null : user?.unit_number,
+        is_special: Boolean(form.is_special),
         geofence_enabled: Boolean(form.geofence_enabled),
         venue_lat: String(form.venue_lat).trim() === '' ? null : Number(form.venue_lat),
         venue_lng: String(form.venue_lng).trim() === '' ? null : Number(form.venue_lng),
@@ -759,6 +762,17 @@ export default function EventsManagePage() {
                     value: s,
                     label: s.charAt(0).toUpperCase() + s.slice(1)
                   }))}
+                />
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <ModernCheckbox
+                  id="ev_is_special"
+                  name="is_special"
+                  checked={Boolean(form.is_special)}
+                  onChange={(e) => setForm((prev) => ({ ...prev, is_special: e.target.checked }))}
+                  label="Special programme"
+                  description="Counts toward attended count when present, without adding to total conducted sessions or marking absentees."
                 />
               </div>
 

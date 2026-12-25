@@ -371,19 +371,37 @@ exports.exportVolunteerHours = async (req, res) => {
     const whereSql = unit ? 'WHERE v.unit_number = ?' : '';
     const params = unit ? [unit] : [];
 
-    const [rows] = await db.query(
-      `SELECT r.registration_id AS reg_code, r.univ_reg_no, u.name, u.email,
-              v.unit_number, v.department, v.year_of_study, v.total_hours, v.status,
-              (SELECT COUNT(*)::int FROM attendance a WHERE a.volunteer_id = v.id AND a.verified = TRUE) AS events_attended
-       FROM volunteers v
-       JOIN users u ON u.id = v.user_id
-       JOIN registrations r ON r.id = v.registration_id
-       ${whereSql}
-       ORDER BY v.unit_number ASC, v.total_hours DESC, u.name ASC`,
-      params
+    const [[rows], attendanceReport] = await Promise.all([
+      db.query(
+        `SELECT v.id, r.registration_id AS reg_code, r.univ_reg_no, u.name, u.email,
+                v.unit_number, v.department, v.year_of_study, v.total_hours, v.status,
+                (SELECT COUNT(*)::int FROM attendance a WHERE a.volunteer_id = v.id AND a.verified = TRUE) AS events_attended
+         FROM volunteers v
+         JOIN users u ON u.id = v.user_id
+         JOIN registrations r ON r.id = v.registration_id
+         ${whereSql}
+         ORDER BY v.unit_number ASC, v.total_hours DESC, u.name ASC`,
+        params
+      ),
+      AttendanceReportModel.buildReport({ scopedUnit: unit || null }, { includeHistory: false })
+    ]);
+
+    const reportById = new Map(
+      (attendanceReport.volunteerReports || []).map((vr) => [vr.id, vr])
     );
 
-    await exportVolunteerHoursToExcel(rows, res, unit);
+    const enrichedRows = rows.map((row) => {
+      const rep = reportById.get(row.id);
+      if (!rep) return row;
+      return {
+        ...row,
+        events_attended: rep.attendedEvents,
+        events_conducted: rep.totalEvents,
+        attendance_percentage: rep.attendancePercentage
+      };
+    });
+
+    await exportVolunteerHoursToExcel(enrichedRows, res, unit);
     try {
       await logAudit(
         'EXPORT_VOLUNTEER_HOURS',

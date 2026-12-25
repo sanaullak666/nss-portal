@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Check, CheckCircle2, Lock, Search, UserCheck } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Award, Check, CheckCircle2, Lock, Search, UserCheck } from 'lucide-react';
 import api, { fetchCsrfToken } from '../api/client';
 import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
@@ -10,6 +10,7 @@ import FieldLabel from '../components/ui/FieldLabel';
 import FileDropzone from '../components/ui/FileDropzone';
 import FloatingInput from '../components/ui/FloatingInput';
 import FormSkeleton from '../components/ui/FormSkeleton';
+import LegacyUidClaimFlow from '../components/register/LegacyUidClaimFlow';
 import ModernCheckbox from '../components/ui/ModernCheckbox';
 import ModernDatePicker from '../components/ui/ModernDatePicker';
 import ModernSelect from '../components/ui/ModernSelect';
@@ -46,6 +47,11 @@ const INITIAL_FORM = {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialUidParam = searchParams.get('uid') || '';
+  const [registrationMode, setRegistrationMode] = useState(
+    searchParams.get('mode') === 'legacy' || Boolean(initialUidParam) ? 'legacy' : 'new'
+  );
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
   const [loadingConstants, setLoadingConstants] = useState(true);
@@ -356,7 +362,39 @@ export default function RegisterPage() {
       </div>
 
       {/* Main Content Layout */}
-      <div className={acceptingRegistrations ? 'grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-7 items-start' : 'max-w-3xl mx-auto'}>
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
+            <Award className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          <div>
+            <div className="text-[16px] font-semibold text-[#172033]">
+              Already have a PU NSS UID? (2026–2028 Batch)
+            </div>
+            <p className="text-[13px] font-medium text-[#64748B]">
+              Existing 2026–2028 volunteers can verify their UID and activate portal access anytime — even if new applications are closed.
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant={registrationMode === 'legacy' ? 'secondary' : 'primary'}
+          size="md"
+          onClick={() => setRegistrationMode((prev) => (prev === 'legacy' ? 'new' : 'legacy'))}
+          className="shrink-0"
+        >
+          {registrationMode === 'legacy' ? 'Back to New Application' : 'Already Have a PU NSS UID?'}
+        </Button>
+      </div>
+
+      {registrationMode === 'legacy' ? (
+        <LegacyUidClaimFlow
+          constants={constants}
+          initialUid={initialUidParam}
+          onBack={() => setRegistrationMode('new')}
+        />
+      ) : (
+        <div className={acceptingRegistrations ? 'grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-7 items-start' : 'max-w-3xl mx-auto'}>
         {/* Left Sidebar: Section Guide & Track Card (only when registration form is open) */}
         {acceptingRegistrations && (
           <aside className="hidden lg:block sticky top-24 space-y-4">
@@ -988,6 +1026,7 @@ export default function RegisterPage() {
           )}
         </div>
       </div>
+      )}
 
       <ConfirmationModal
         open={confirmSubmitOpen}
