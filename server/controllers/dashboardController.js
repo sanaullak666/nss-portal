@@ -12,11 +12,10 @@ const {
 const { logAudit } = require('../utils/auditLogger');
 const { dispatchScheduledNotifications } = require('../services/pushService');
 const { cacheGetOrSet, cacheVersion, tryAcquireLock } = require('../config/redis');
-const { getSyncVersion } = require('../utils/syncState');
 
 async function buildAnalyticsPayload(scopedUnit = null) {
-  const [dashVer, syncVer] = await Promise.all([cacheVersion('dash'), getSyncVersion()]);
-  return cacheGetOrSet(`nss:dash:sv${syncVer}:v${dashVer}:analytics:${scopedUnit || 'all'}`, 25, async () =>
+  const dashVer = await cacheVersion('dash');
+  return cacheGetOrSet(`nss:dash:v${dashVer}:analytics:${scopedUnit || 'all'}`, 25, async () =>
     computeAnalyticsPayload(scopedUnit)
   );
 }
@@ -24,86 +23,88 @@ async function buildAnalyticsPayload(scopedUnit = null) {
 async function computeAnalyticsPayload(scopedUnit = null) {
   const regWhere = scopedUnit ? 'WHERE unit_number = ?' : '';
   const regParams = scopedUnit ? [scopedUnit] : [];
-
-  const [regCounts] = await db.query(
-    `SELECT
-       COUNT(*)::int AS total_registrations,
-       COUNT(*) FILTER (WHERE DATE(created_at) = CURRENT_DATE)::int AS today_registrations,
-       COUNT(*) FILTER (WHERE status = 'Active')::int AS active_count,
-       COUNT(*) FILTER (WHERE status = 'Selected')::int AS selected_count,
-       COUNT(*) FILTER (WHERE status = 'Rejected')::int AS rejected_count
-     FROM registrations ${regWhere}`,
-    regParams
-  );
-
-  const [regPerUnitRows] = await db.query(
-    `SELECT unit_number, COUNT(*)::int AS count
-     FROM registrations
-     ${regWhere}
-     GROUP BY unit_number
-     ORDER BY unit_number ASC`,
-    regParams
-  );
-
   const volWhere = scopedUnit ? 'WHERE v.unit_number = ?' : '';
   const volParams = scopedUnit ? [scopedUnit] : [];
-
-  const [volSummary] = await db.query(
-    `SELECT
-       COUNT(*)::int AS total_volunteers,
-       COALESCE(SUM(v.total_hours), 0)::numeric(10,2) AS total_hours
-     FROM volunteers v ${volWhere}`,
-    volParams
-  );
-
-  const [hoursPerUnitRows] = await db.query(
-    `SELECT v.unit_number,
-            COUNT(*)::int AS volunteers,
-            COALESCE(SUM(v.total_hours), 0)::numeric(10,2) AS hours
-     FROM volunteers v
-     ${volWhere}
-     GROUP BY v.unit_number
-     ORDER BY v.unit_number ASC`,
-    volParams
-  );
-
   const evWhere = scopedUnit ? 'WHERE (unit_number = ? OR unit_number IS NULL)' : '';
   const evParams = scopedUnit ? [scopedUnit] : [];
 
-  const [evSummary] = await db.query(
-    `SELECT COUNT(*)::int AS total_events FROM events ${evWhere}`,
-    evParams
-  );
-
-  const [eventsPerMonthRows] = await db.query(
-    `SELECT TO_CHAR(event_date, 'YYYY-MM') AS month, COUNT(*)::int AS count
-     FROM events
-     ${evWhere}
-     GROUP BY TO_CHAR(event_date, 'YYYY-MM')
-     ORDER BY month ASC
-     LIMIT 12`,
-    evParams
-  );
-
-  const [topVolunteers] = await db.query(
-    `SELECT v.id, v.unit_number, v.department, v.total_hours, v.status,
-            u.name, r.registration_id AS reg_code
-     FROM volunteers v
-     JOIN users u ON u.id = v.user_id
-     JOIN registrations r ON r.id = v.registration_id
-     ${volWhere}
-     ORDER BY v.total_hours DESC, u.name ASC
-     LIMIT 10`,
-    volParams
-  );
-
-  const [certCountRows] = await db.query(
-    `SELECT COUNT(*)::int AS count
-     FROM certificates c
-     JOIN volunteers v ON v.id = c.volunteer_id
-     ${volWhere}`,
-    volParams
-  );
+  const [
+    [regCounts],
+    [regPerUnitRows],
+    [volSummary],
+    [hoursPerUnitRows],
+    [evSummary],
+    [eventsPerMonthRows],
+    [topVolunteers],
+    [certCountRows]
+  ] = await Promise.all([
+    db.query(
+      `SELECT
+         COUNT(*)::int AS total_registrations,
+         COUNT(*) FILTER (WHERE DATE(created_at) = CURRENT_DATE)::int AS today_registrations,
+         COUNT(*) FILTER (WHERE status = 'Active')::int AS active_count,
+         COUNT(*) FILTER (WHERE status = 'Selected')::int AS selected_count,
+         COUNT(*) FILTER (WHERE status = 'Rejected')::int AS rejected_count
+       FROM registrations ${regWhere}`,
+      regParams
+    ),
+    db.query(
+      `SELECT unit_number, COUNT(*)::int AS count
+       FROM registrations
+       ${regWhere}
+       GROUP BY unit_number
+       ORDER BY unit_number ASC`,
+      regParams
+    ),
+    db.query(
+      `SELECT
+         COUNT(*)::int AS total_volunteers,
+         COALESCE(SUM(v.total_hours), 0)::numeric(10,2) AS total_hours
+       FROM volunteers v ${volWhere}`,
+      volParams
+    ),
+    db.query(
+      `SELECT v.unit_number,
+              COUNT(*)::int AS volunteers,
+              COALESCE(SUM(v.total_hours), 0)::numeric(10,2) AS hours
+       FROM volunteers v
+       ${volWhere}
+       GROUP BY v.unit_number
+       ORDER BY v.unit_number ASC`,
+      volParams
+    ),
+    db.query(
+      `SELECT COUNT(*)::int AS total_events FROM events ${evWhere}`,
+      evParams
+    ),
+    db.query(
+      `SELECT TO_CHAR(event_date, 'YYYY-MM') AS month, COUNT(*)::int AS count
+       FROM events
+       ${evWhere}
+       GROUP BY TO_CHAR(event_date, 'YYYY-MM')
+       ORDER BY month ASC
+       LIMIT 12`,
+      evParams
+    ),
+    db.query(
+      `SELECT v.id, v.unit_number, v.department, v.total_hours, v.status,
+              u.name, r.registration_id AS reg_code
+       FROM volunteers v
+       JOIN users u ON u.id = v.user_id
+       JOIN registrations r ON r.id = v.registration_id
+       ${volWhere}
+       ORDER BY v.total_hours DESC, u.name ASC
+       LIMIT 10`,
+      volParams
+    ),
+    db.query(
+      `SELECT COUNT(*)::int AS count
+       FROM certificates c
+       JOIN volunteers v ON v.id = c.volunteer_id
+       ${volWhere}`,
+      volParams
+    )
+  ]);
 
   const rc = regCounts[0] || {};
   const vs = volSummary[0] || {};
@@ -243,53 +244,6 @@ exports.getVolunteerDashboard = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
     }
 
-    const requiredHours = parseFloat(await SettingsModel.getSetting('required_hours', '120')) || 120;
-
-    const [attendanceHistory] = await db.query(
-      `SELECT a.id, a.checkin_time, a.method, a.verified,
-              e.title, e.event_date, e.venue, e.hours_credit
-       FROM attendance a
-       JOIN events e ON e.id = a.event_id
-       WHERE a.volunteer_id = ?
-       ORDER BY a.checkin_time DESC
-       LIMIT 10`,
-      [volunteer.id]
-    );
-
-    const [upcomingEvents] = await db.query(
-      `SELECT e.id, e.title, e.event_date, e.start_time, e.end_time, e.venue, e.hours_credit, e.unit_number, e.status,
-              s.status AS signup_status
-       FROM events e
-       LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?
-       WHERE e.status IN ('open', 'live')
-         AND e.event_date >= CURRENT_DATE
-         AND (e.unit_number IS NULL OR e.unit_number = ?)
-       ORDER BY e.event_date ASC, e.start_time ASC
-       LIMIT 6`,
-      [volunteer.id, volunteer.unit_number]
-    );
-
-    const [certificates] = await db.query(
-      `SELECT c.*, e.title AS event_title
-       FROM certificates c
-       LEFT JOIN events e ON e.id = c.event_id
-       WHERE c.volunteer_id = ?
-       ORDER BY c.issued_on DESC, c.id DESC`,
-      [volunteer.id]
-    );
-
-    const [announcements] = await db.query(
-      `SELECT a.id, a.title, a.body, a.unit_number, a.created_at, u.name AS author_name
-       FROM announcements a
-       LEFT JOIN users u ON u.id = a.created_by
-       WHERE a.unit_number IS NULL OR a.unit_number = ?
-       ORDER BY a.created_at DESC
-       LIMIT 10`,
-      [volunteer.unit_number]
-    );
-
-    const odSummary = await OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number);
-
     const q = req.query || {};
     const volFilters = {
       scopedUnit: volunteer.unit_number,
@@ -300,7 +254,57 @@ exports.getVolunteerDashboard = async (req, res) => {
       endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.endDate || '')) ? q.endDate : ''
     };
 
-    const [filteredReport, overallVolunteerReport] = await Promise.all([
+    const [
+      rawRequiredHours,
+      [attendanceHistory],
+      [upcomingEvents],
+      [certificates],
+      [announcements],
+      odSummary,
+      filteredReport,
+      overallVolunteerReport
+    ] = await Promise.all([
+      SettingsModel.getSetting('required_hours', '120'),
+      db.query(
+        `SELECT a.id, a.checkin_time, a.method, a.verified,
+                e.title, e.event_date, e.venue, e.hours_credit
+         FROM attendance a
+         JOIN events e ON e.id = a.event_id
+         WHERE a.volunteer_id = ?
+         ORDER BY a.checkin_time DESC
+         LIMIT 10`,
+        [volunteer.id]
+      ),
+      db.query(
+        `SELECT e.id, e.title, e.event_date, e.start_time, e.end_time, e.venue, e.hours_credit, e.unit_number, e.status,
+                s.status AS signup_status
+         FROM events e
+         LEFT JOIN event_signups s ON s.event_id = e.id AND s.volunteer_id = ?
+         WHERE e.status IN ('open', 'live')
+           AND e.event_date >= CURRENT_DATE
+           AND (e.unit_number IS NULL OR e.unit_number = ?)
+         ORDER BY e.event_date ASC, e.start_time ASC
+         LIMIT 6`,
+        [volunteer.id, volunteer.unit_number]
+      ),
+      db.query(
+        `SELECT c.*, e.title AS event_title
+         FROM certificates c
+         LEFT JOIN events e ON e.id = c.event_id
+         WHERE c.volunteer_id = ?
+         ORDER BY c.issued_on DESC, c.id DESC`,
+        [volunteer.id]
+      ),
+      db.query(
+        `SELECT a.id, a.title, a.body, a.unit_number, a.created_at, u.name AS author_name
+         FROM announcements a
+         LEFT JOIN users u ON u.id = a.created_by
+         WHERE a.unit_number IS NULL OR a.unit_number = ?
+         ORDER BY a.created_at DESC
+         LIMIT 10`,
+        [volunteer.unit_number]
+      ),
+      OdModel.listVolunteerOpportunities(volunteer.id, volunteer.unit_number),
       AttendanceReportModel.buildReport(volFilters, { includeHistory: true }),
       volFilters.academicYear || volFilters.startDate || volFilters.endDate
         ? AttendanceReportModel.buildReport(
@@ -313,6 +317,8 @@ exports.getVolunteerDashboard = async (req, res) => {
           )
         : Promise.resolve(null)
     ]);
+
+    const requiredHours = parseFloat(rawRequiredHours) || 120;
 
     const volReportRow = filteredReport.volunteerReports[0] || {
       id: volunteer.id,

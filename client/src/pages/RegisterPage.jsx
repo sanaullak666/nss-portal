@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Award, Check, CheckCircle2, Lock, Search, UserCheck } from 'lucide-react';
 import api, { fetchCsrfToken } from '../api/client';
-import useAutoRefresh from '../hooks/useAutoRefresh';
 import notify from '../lib/toast';
 import AlertBanner from '../components/ui/AlertBanner';
 import ChoiceGroup from '../components/ui/ChoiceGroup';
@@ -76,40 +75,38 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
-  const loadConstants = useCallback(async ({ silent = false } = {}) => {
-    try {
-      const res = await api.get('/constants', { background: silent });
-      setConstants(res.data.constants);
-      setAcceptingRegistrations(Boolean(res.data.acceptingRegistrations));
-      if (res.data?.registrationStartYear) {
-        setRegistrationYear(Number(res.data.registrationStartYear));
-      }
-      if (res.data?.registrationBatch) {
-        setRegistrationBatch(String(res.data.registrationBatch));
-      }
-      const claimOpen = res.data?.legacyClaimOpen !== false;
-      setLegacyClaimOpen(claimOpen);
-      if (!claimOpen && !silent) {
-        setRegistrationMode((prev) => (prev === 'legacy' ? 'new' : prev));
-      }
-    } catch {
-      if (!silent) {
-        setGeneralError('Unable to load registration form configuration. Please refresh the page.');
-      }
-    } finally {
-      if (!silent) setLoadingConstants(false);
-    }
-  }, []);
-
   useEffect(() => {
+    let active = true;
     fetchCsrfToken().catch(() => {});
-    loadConstants();
-  }, [loadConstants]);
-
-  useAutoRefresh(() => loadConstants({ silent: true }), {
-    publicFocusOnly: true,
-    enabled: !submitting && !confirmSubmitOpen
-  });
+    api
+      .get('/constants')
+      .then((res) => {
+        if (!active) return;
+        setConstants(res.data.constants);
+        setAcceptingRegistrations(Boolean(res.data.acceptingRegistrations));
+        if (res.data?.registrationStartYear) {
+          setRegistrationYear(Number(res.data.registrationStartYear));
+        }
+        if (res.data?.registrationBatch) {
+          setRegistrationBatch(String(res.data.registrationBatch));
+        }
+        const claimOpen = res.data?.legacyClaimOpen !== false;
+        setLegacyClaimOpen(claimOpen);
+        if (!claimOpen && registrationMode === 'legacy') {
+          setRegistrationMode('new');
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setGeneralError('Unable to load registration form configuration. Please refresh the page.');
+      })
+      .finally(() => {
+        if (active) setLoadingConstants(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const fieldErrors = useMemo(() => {
     const map = {};

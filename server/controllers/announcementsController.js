@@ -5,8 +5,6 @@ const { sendAnnouncementEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
-const { cacheBumpVersion } = require('../config/redis');
-const { bumpSyncVersion } = require('../utils/syncState');
 
 const GMAIL_WARNING_THRESHOLD = 400;
 
@@ -154,9 +152,6 @@ exports.createAndSendAnnouncement = async (req, res) => {
     } catch (pushErr) {
       console.error('Announcement Push Error:', pushErr.message);
     }
-
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
 
     return res.status(201).json({
       success: true,

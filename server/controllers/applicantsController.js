@@ -27,8 +27,7 @@ const {
 } = require('../utils/emailService');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
-const { cacheBumpVersion, cacheDel, invalidateUserCache } = require('../config/redis');
-const { bumpSyncVersion } = require('../utils/syncState');
+const { cacheBumpVersion, cacheBumpVersions, cacheDel, invalidateUserCache } = require('../config/redis');
 
 function generateTemporaryPassword() {
   return `${crypto.randomBytes(5).toString('hex')}Aa1!`;
@@ -39,7 +38,7 @@ function getEffectiveUnitFilter(req) {
   return req.query.unit || '';
 }
 
-async function provisionVolunteerForRegistration(client, reg) {
+async function provisionVolunteerForRegistration(client, reg, { isLegacyUid = null } = {}) {
   let tempPassword = null;
   let newlyCreatedAccount = false;
   let existingUserAccount = false;
@@ -79,17 +78,24 @@ async function provisionVolunteerForRegistration(client, reg) {
     newlyCreatedAccount = true;
   }
 
-  const { rows: legBatchRows } = await client.query(
-    'SELECT 1 FROM legacy_volunteers WHERE uid = $1 LIMIT 1',
-    [reg.registration_id]
-  );
-  const isLegacyBatch = legBatchRows.length > 0 || reg.batch === '2026-2028';
+  let isLegacyBatch = reg.batch === '2026-2028';
+  if (typeof isLegacyUid === 'boolean') {
+    isLegacyBatch = isLegacyUid || isLegacyBatch;
+  } else {
+    const { rows: legBatchRows } = await client.query(
+      'SELECT 1 FROM legacy_volunteers WHERE uid = $1 LIMIT 1',
+      [reg.registration_id]
+    );
+    isLegacyBatch = legBatchRows.length > 0 || isLegacyBatch;
+  }
   const assignedBatch = computeVolunteerBatch(reg.created_at || new Date(), isLegacyBatch);
 
-  await client.query(
-    'UPDATE registrations SET batch = $1 WHERE id = $2 AND (batch IS NULL OR batch != $1)',
-    [assignedBatch, reg.id]
-  );
+  if (!reg.batch || reg.batch !== assignedBatch) {
+    await client.query(
+      'UPDATE registrations SET batch = $1 WHERE id = $2 AND (batch IS NULL OR batch != $1)',
+      [assignedBatch, reg.id]
+    );
+  }
 
   const { rows: createdVol } = await client.query(
     `INSERT INTO volunteers (user_id, registration_id, unit_number, department, year_of_study, batch, total_hours, status, credentials_email_sent)
@@ -117,11 +123,13 @@ async function applySelectionStatusTransition({
   loginUrl,
   resetUrl = null,
   onApprovalEmail = null,
-  onResetNoticeEmail = null
+  onResetNoticeEmail = null,
+  deferPostWork = false
 }) {
   const client = await db.pool.connect();
   let reg = null;
   let volunteerId = null;
+  let volunteerUserId = null;
   let tempPassword = null;
   let newlyCreatedAccount = false;
   let existingUserAccount = false;
@@ -165,6 +173,7 @@ async function applySelectionStatusTransition({
       [reg.id]
     );
     const existingVol = volRows[0] || null;
+    volunteerUserId = existingVol?.user_id || null;
 
     if (existingVol && status !== 'Selected') {
       if (!(actorUser.role === 'admin' && confirmOverride === true)) {
@@ -184,37 +193,46 @@ async function applySelectionStatusTransition({
       await client.query("UPDATE volunteers SET status = 'inactive' WHERE id = $1", [existingVol.id]);
       await client.query("UPDATE users SET status = 'inactive' WHERE id = $1", [existingVol.user_id]);
       await client.query('COMMIT');
-      await Promise.allSettled([
-        invalidateUserCache(existingVol.user_id),
-        cacheBumpVersion('dash')
-      ]);
-      await bumpSyncVersion().catch(() => {});
 
-      try {
-        await logAudit(
-          'ADMIN_OVERRIDE_VOLUNTEER_STATUS',
-          actorUser.username || actorUser.email,
-          `Admin overrode ${reg.registration_id} status to ${status} and deactivated volunteer account`
-        );
-      } catch (e) {}
+      if (!deferPostWork) {
+        await Promise.allSettled([
+          invalidateUserCache(existingVol.user_id),
+          cacheBumpVersions('applications', 'dash'),
+          logAudit(
+            'ADMIN_OVERRIDE_VOLUNTEER_STATUS',
+            actorUser.username || actorUser.email,
+            `Admin overrode ${reg.registration_id} status to ${status} and deactivated volunteer account`
+          )
+        ]);
+      }
 
-      return { ok: true, statusCode: 200, id: reg.id, registration_id: reg.registration_id, status, emailSent: null };
+      return {
+        ok: true,
+        statusCode: 200,
+        id: reg.id,
+        registration_id: reg.registration_id,
+        status,
+        emailSent: null,
+        deactivatedUserId: existingVol.user_id
+      };
     }
 
     if (status === 'Selected') {
       const cleanEmail = reg.email.trim().toLowerCase();
       if (!existingVol) {
-        const prov = await provisionVolunteerForRegistration(client, reg);
+        const prov = await provisionVolunteerForRegistration(client, reg, { isLegacyUid });
         if (!prov.ok) {
           await client.query('ROLLBACK');
           return { ok: false, statusCode: prov.statusCode, error: prov.error };
         }
         volunteerId = prov.volunteerId;
+        volunteerUserId = prov.userId;
         tempPassword = prov.tempPassword;
         newlyCreatedAccount = prov.newlyCreatedAccount;
         existingUserAccount = prov.existingUserAccount;
       } else {
         volunteerId = existingVol.id;
+        volunteerUserId = existingVol.user_id;
         const { rows: conflictUsers } = await client.query(
           'SELECT id FROM users WHERE LOWER(email) = $1 AND id != $2 LIMIT 1',
           [cleanEmail, existingVol.user_id]
@@ -243,14 +261,6 @@ async function applySelectionStatusTransition({
       [status, reg.id]
     );
     await client.query('COMMIT');
-    await Promise.allSettled([
-      existingVol?.user_id ? invalidateUserCache(existingVol.user_id) : Promise.resolve(),
-      cacheDel('nss:public:legacy_claim_open'),
-      cacheBumpVersion('applications'),
-      cacheBumpVersion('attendance'),
-      cacheBumpVersion('dash')
-    ]);
-    await bumpSyncVersion().catch(() => {});
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -258,74 +268,95 @@ async function applySelectionStatusTransition({
     client.release();
   }
 
-  // Send emails AFTER transaction commit so account creation is never lost on SMTP error
+  // Run email, cache clear, audit, and notifications concurrently after COMMIT
   let emailSent = null;
   let emailError = null;
 
-  if (status === 'Selected' && newlyCreatedAccount && tempPassword) {
-    try {
-      if (onApprovalEmail) {
-        await onApprovalEmail(reg, { tempPassword, loginUrl });
-      } else {
-        await sendSelectionApprovalEmail(reg, { tempPassword, loginUrl, throwOnError: true });
+  const emailTask = async () => {
+    if (status === 'Selected' && newlyCreatedAccount && tempPassword) {
+      try {
+        if (onApprovalEmail) {
+          await onApprovalEmail(reg, { tempPassword, loginUrl });
+        } else {
+          await sendSelectionApprovalEmail(reg, { tempPassword, loginUrl, throwOnError: true });
+        }
+        emailSent = true;
+        if (volunteerId) {
+          await VolunteerModel.markCredentialsEmailSent(volunteerId, true).catch(() => {});
+        }
+      } catch (mailErr) {
+        emailSent = false;
+        emailError = mailErr.message;
       }
-      emailSent = true;
-      if (volunteerId) {
-        await VolunteerModel.markCredentialsEmailSent(volunteerId, true);
+    } else if (status === 'Selected' && existingUserAccount && isLegacyUid) {
+      try {
+        if (onResetNoticeEmail) {
+          await onResetNoticeEmail(reg, { loginUrl, resetUrl });
+        } else {
+          await sendLegacyPasswordResetNoticeEmail(reg, { loginUrl, resetUrl });
+        }
+        emailSent = true;
+      } catch (mailErr) {
+        emailSent = false;
+        emailError = mailErr.message;
       }
-    } catch (mailErr) {
-      emailSent = false;
-      emailError = mailErr.message;
-    }
-  } else if (status === 'Selected' && existingUserAccount && isLegacyUid) {
-    try {
-      if (onResetNoticeEmail) {
-        await onResetNoticeEmail(reg, { loginUrl, resetUrl });
-      } else {
-        await sendLegacyPasswordResetNoticeEmail(reg, { loginUrl, resetUrl });
+    } else if (status === 'Rejected') {
+      try {
+        await sendRejectionEmail(reg, { throwOnError: true });
+        emailSent = true;
+      } catch (mailErr) {
+        emailSent = false;
+        emailError = mailErr.message;
       }
-      emailSent = true;
-    } catch (mailErr) {
-      emailSent = false;
-      emailError = mailErr.message;
     }
-  } else if (status === 'Rejected') {
-    try {
-      await sendRejectionEmail(reg, { throwOnError: true });
-      emailSent = true;
-    } catch (mailErr) {
-      emailSent = false;
-      emailError = mailErr.message;
-    }
+  };
+
+  if (deferPostWork) {
+    await emailTask();
+    return {
+      ok: true,
+      statusCode: 200,
+      id: reg.id,
+      registration_id: reg.registration_id,
+      status,
+      accountCreated: newlyCreatedAccount,
+      emailSent,
+      emailError,
+      volunteerUserId: status === 'Selected' ? volunteerUserId : null,
+      cacheUserId: volunteerUserId || null
+    };
   }
 
-  try {
-    await logAudit(
+  const postJobs = [
+    emailTask(),
+    volunteerUserId ? invalidateUserCache(volunteerUserId) : Promise.resolve(),
+    cacheDel('nss:public:legacy_claim_open'),
+    cacheBumpVersions('applications', 'attendance', 'dash'),
+    logAudit(
       'STATUS_UPDATE',
       actorUser.username || actorUser.email,
       `Updated ${reg.registration_id} (${reg.unit_number}) status to ${status}${
         newlyCreatedAccount ? ' [volunteer account created]' : ''
       }`
-    );
-  } catch (e) {}
+    ).catch(() => {})
+  ];
 
-  if (status === 'Selected' && volunteerId) {
-    try {
-      const volUserId = await NotificationModel.getVolunteerUserIdByVolunteerId(volunteerId);
-      if (volUserId) {
-        await notifyUsers({
-          userIds: [volUserId],
-          category: 'registration',
-          title: 'Welcome to PU NSS!',
-          body: `Your NSS application (${reg.registration_id}) has been approved for ${reg.unit_number}.`,
-          url: '/volunteer/dashboard',
-          tag: `selected-${reg.registration_id}`
-        });
-      }
-    } catch (pushErr) {
-      console.error('Applicant Selection Push Error:', pushErr?.message || pushErr);
-    }
+  if (status === 'Selected' && volunteerUserId) {
+    postJobs.push(
+      notifyUsers({
+        userIds: [volunteerUserId],
+        category: 'registration',
+        title: 'Welcome to PU NSS!',
+        body: `Your NSS application (${reg.registration_id}) has been approved for ${reg.unit_number}.`,
+        url: '/volunteer/dashboard',
+        tag: `selected-${reg.registration_id}`
+      }).catch((pushErr) => {
+        console.error('Applicant Selection Push Error:', pushErr?.message || pushErr);
+      })
+    );
   }
+
+  await Promise.allSettled(postJobs);
 
   return {
     ok: true,
@@ -451,22 +482,19 @@ exports.createApplicant = async (req, res) => {
       });
     }
 
-    const { registrationId } = await createRegistrationFromRequest(req, {
+    const { registrationId, registration: created } = await createRegistrationFromRequest(req, {
       attachSessionReceipt: false,
       auditActor: req.user.username || req.user.email
     });
 
-    const created = await RegistrationModel.findByRegistrationId(registrationId);
     await Promise.allSettled([
-      cacheBumpVersion('applications'),
-      cacheBumpVersion('dash')
+      cacheBumpVersions('applications', 'dash'),
+      logAudit(
+        'ADMIN_CREATE_REGISTRATION',
+        req.user.username || req.user.email,
+        `Created registration ${registrationId} (${req.body.unit_number})`
+      )
     ]);
-    await bumpSyncVersion().catch(() => {});
-    await logAudit(
-      'ADMIN_CREATE_REGISTRATION',
-      req.user.username || req.user.email,
-      `Created registration ${registrationId} (${req.body.unit_number})`
-    );
 
     return res.status(201).json({ success: true, registration: created });
   } catch (err) {
@@ -730,12 +758,6 @@ exports.updateApplicant = async (req, res) => {
       await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
 
-    await Promise.allSettled([
-      cacheBumpVersion('applications'),
-      cacheBumpVersion('dash')
-    ]);
-    await bumpSyncVersion().catch(() => {});
-
     await logAudit(
       'EDIT_REGISTRATION',
       req.user.username || req.user.email,
@@ -765,8 +787,6 @@ exports.deleteApplicant = async (req, res) => {
       await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
     await cacheBumpVersion('dash').catch(() => {});
-    await cacheBumpVersion('applications').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'DELETE_REGISTRATION',
       req.user.username || req.user.email,
@@ -827,27 +847,74 @@ exports.bulkUpdateStatus = async (req, res) => {
   let succeeded = 0;
   let failed = 0;
   let emailFailures = 0;
+  const cacheUserIds = new Set();
+  const notifyUserIds = new Set();
+  const succeededRegCodes = [];
 
-  for (const rawId of ids) {
-    try {
-      const r = await applySelectionStatusTransition({
-        regId: rawId,
-        status,
-        actorUser: req.user,
-        confirmOverride: Boolean(confirmOverride),
-        loginUrl
-      });
+  const CONCURRENCY = 5;
+  for (let i = 0; i < ids.length; i += CONCURRENCY) {
+    const chunk = ids.slice(i, i + CONCURRENCY);
+    const settled = await Promise.all(
+      chunk.map(async (rawId) => {
+        try {
+          const r = await applySelectionStatusTransition({
+            regId: rawId,
+            status,
+            actorUser: req.user,
+            confirmOverride: Boolean(confirmOverride),
+            loginUrl,
+            deferPostWork: true
+          });
+          return { rawId, r };
+        } catch (err) {
+          return { rawId, r: { ok: false, error: err.message } };
+        }
+      })
+    );
+
+    for (const { rawId, r } of settled) {
       results.push({ id: rawId, ...r });
       if (r.ok) {
         succeeded++;
         if (r.emailSent === false) emailFailures++;
+        if (r.registration_id) succeededRegCodes.push(r.registration_id);
+        if (r.cacheUserId) cacheUserIds.add(r.cacheUserId);
+        if (r.deactivatedUserId) cacheUserIds.add(r.deactivatedUserId);
+        if (r.volunteerUserId) notifyUserIds.add(r.volunteerUserId);
       } else {
         failed++;
       }
-    } catch (err) {
-      failed++;
-      results.push({ id: rawId, ok: false, error: err.message });
     }
+  }
+
+  if (succeeded > 0) {
+    const postJobs = [
+      cacheDel('nss:public:legacy_claim_open'),
+      cacheBumpVersions('applications', 'attendance', 'dash'),
+      ...Array.from(cacheUserIds).map((uid) => invalidateUserCache(uid)),
+      logAudit(
+        'BULK_STATUS_UPDATE',
+        req.user.username || req.user.email,
+        `Bulk updated ${succeeded}/${ids.length} applicant(s) to ${status}`
+      ).catch(() => {})
+    ];
+
+    if (status === 'Selected' && notifyUserIds.size > 0) {
+      postJobs.push(
+        notifyUsers({
+          userIds: Array.from(notifyUserIds),
+          category: 'registration',
+          title: 'Welcome to PU NSS!',
+          body: 'Your NSS volunteer application has been approved. Sign in to view your dashboard and upcoming events.',
+          url: '/volunteer/dashboard',
+          tag: `selected-bulk-${Date.now()}`
+        }).catch((pushErr) => {
+          console.error('Bulk Selection Push Error:', pushErr?.message || pushErr);
+        })
+      );
+    }
+
+    await Promise.allSettled(postJobs);
   }
 
   return res.json({
@@ -856,7 +923,7 @@ exports.bulkUpdateStatus = async (req, res) => {
     succeeded,
     failed,
     emailFailures,
-    results
+    results: results.map(({ volunteerUserId, cacheUserId, deactivatedUserId, ...pub }) => pub)
   });
 };
 
@@ -1057,7 +1124,6 @@ exports.updateRegistrationYear = async (req, res) => {
       cacheBumpVersion('applications'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
 
     await logAudit(
       'PORTAL_BATCH_YEAR_CHANGE',
@@ -1087,7 +1153,6 @@ exports.updateAcceptingRegistrations = async (req, res) => {
     await SettingsModel.setAcceptingRegistrations(boolVal);
     await cacheDel('nss:public:accepting_regs').catch(() => {});
     await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'PORTAL_STATUS_CHANGE',
       req.user.username || req.user.email,

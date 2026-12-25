@@ -16,7 +16,6 @@ const {
   cacheVersion,
   tryAcquireLock
 } = require('../config/redis');
-const { bumpSyncVersion, getSyncVersion } = require('../utils/syncState');
 const {
   DEFAULT_GEOFENCE_RADIUS_M,
   MAX_GEOFENCE_RADIUS_M,
@@ -252,7 +251,6 @@ exports.createEvent = async (req, res) => {
       cacheBumpVersion('cal'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'CREATE_EVENT',
       req.user.username || req.user.email,
@@ -324,7 +322,6 @@ exports.updateEvent = async (req, res) => {
       cacheBumpVersion('cal'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'UPDATE_EVENT',
       req.user.username || req.user.email,
@@ -392,7 +389,6 @@ exports.updateEventStatus = async (req, res) => {
       cacheBumpVersion('cal'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'EVENT_STATUS_CHANGE',
       req.user.username || req.user.email,
@@ -427,7 +423,6 @@ exports.deleteEvent = async (req, res) => {
       cacheBumpVersion('cal'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'DELETE_EVENT',
       req.user.username || req.user.email,
@@ -474,8 +469,6 @@ exports.updateSignupStatus = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Signup record not found.' });
     }
     await cacheBumpVersion('events').catch(() => {});
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
 
     await logAudit(
       'EVENT_SIGNUP_DECISION',
@@ -531,8 +524,6 @@ exports.bulkUpdateSignupStatus = async (req, res) => {
 
     const count = await EventModel.bulkUpdateSignupStatus(existing.id, signupIds, status);
     await cacheBumpVersion('events').catch(() => {});
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'EVENT_SIGNUP_BULK',
       req.user.username || req.user.email,
@@ -573,6 +564,18 @@ exports.bulkUpdateSignupStatus = async (req, res) => {
 
 exports.listVolunteerEvents = async (req, res) => {
   try {
+    const volunteer = await cacheGetOrSet(`nss:vol:by_user:${req.user.id}`, 60, () =>
+      VolunteerModel.findByUserId(req.user.id)
+    );
+    if (!volunteer) {
+      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
+    }
+
+    const eventsVer = await cacheVersion('events');
+    const events = await cacheGetOrSet(`nss:events:v${eventsVer}:vol:${volunteer.id}`, 20, () =>
+      EventModel.listForVolunteer(volunteer)
+    );
+
     try {
       const acquired = await tryAcquireLock('nss:lock:notif_dispatch', 30);
       if (acquired) {
@@ -581,19 +584,6 @@ exports.listVolunteerEvents = async (req, res) => {
     } catch (pushErr) {
       console.error('Volunteer Events Dispatch Error:', pushErr?.message || pushErr);
     }
-
-    const syncVer = await getSyncVersion();
-    const volunteer = await cacheGetOrSet(`nss:vol:sv${syncVer}:by_user:${req.user.id}`, 60, () =>
-      VolunteerModel.findByUserId(req.user.id)
-    );
-    if (!volunteer) {
-      return res.status(404).json({ success: false, error: 'Volunteer profile not found.' });
-    }
-
-    const eventsVer = await cacheVersion('events');
-    const events = await cacheGetOrSet(`nss:events:sv${syncVer}:v${eventsVer}:vol:${volunteer.id}`, 20, () =>
-      EventModel.listForVolunteer(volunteer)
-    );
     return res.json({ success: true, volunteerUnit: volunteer.unit_number, events });
   } catch (err) {
     console.error('List Volunteer Events Error:', err);
@@ -647,8 +637,7 @@ exports.signupForEvent = async (req, res) => {
     }
 
     const signupId = await EventModel.createSignup(event.id, volunteer.id);
-    await Promise.allSettled([cacheBumpVersion('events'), cacheBumpVersion('dash')]);
-    await bumpSyncVersion().catch(() => {});
+    await cacheBumpVersion('events').catch(() => {});
     try {
       const targetStaffIds = event.unit_number
         ? await NotificationModel.getUnitLeaderUserIds(event.unit_number)
@@ -705,8 +694,7 @@ exports.cancelVolunteerSignup = async (req, res) => {
     if (!cancelled) {
       return res.status(404).json({ success: false, error: 'Sign-up not found.' });
     }
-    await Promise.allSettled([cacheBumpVersion('events'), cacheBumpVersion('dash')]);
-    await bumpSyncVersion().catch(() => {});
+    await cacheBumpVersion('events').catch(() => {});
 
     return res.json({ success: true, message: 'Event sign-up cancelled.' });
   } catch (err) {

@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import useAutoRefresh from '../../hooks/useAutoRefresh';
 import notify from '../../lib/toast';
 import FloatingInput from '../ui/FloatingInput';
 import GlassModal from '../ui/GlassModal';
@@ -67,32 +66,25 @@ export function CalendarHeaderButton() {
   const [category, setCategory] = useState('holiday');
   const [description, setDescription] = useState('');
 
-  const loadCalendar = useCallback(
-    async ({ silent = false } = {}) => {
-      if (!user) return;
-      if (!silent) setLoading(true);
-      try {
-        const res = await api.get('/calendar', { background: silent });
-        setEvents(res.data?.events || []);
-        setHolidays(res.data?.holidays || []);
-      } catch {
-        if (!silent) notify.error('Failed to load NSS calendar');
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [user]
-  );
+  const loadCalendar = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const res = await api.get('/calendar');
+      setEvents(res.data?.events || []);
+      setHolidays(res.data?.holidays || []);
+    } catch {
+      notify.error('Failed to load NSS calendar');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (open) {
       loadCalendar();
     }
   }, [open, loadCalendar]);
-
-  useAutoRefresh(() => loadCalendar({ silent: true }), {
-    enabled: Boolean(user) && open && !showAddForm && !saving && !notifying
-  });
 
   const eventsByDate = useMemo(() => {
     const map = {};

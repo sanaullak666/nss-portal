@@ -1,13 +1,16 @@
 const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
+const { cacheGetOrSet } = require('../config/redis');
 
 async function collectRegistrationValidation(
   req,
   { ignorePortalClosed = false, skipCertificateRequirement = false, skipDepartmentMapCheck = false } = {}
 ) {
   if (!ignorePortalClosed) {
-    const isAccepting = await SettingsModel.isAcceptingRegistrations();
+    const isAccepting = await cacheGetOrSet('nss:public:accepting_regs', 60, () =>
+      SettingsModel.isAcceptingRegistrations()
+    );
     if (!isAccepting) {
       return {
         closed: true,
@@ -163,31 +166,27 @@ async function collectRegistrationValidation(
     errors.push({ param: 'declaration_accepted', msg: 'You must accept the declaration to submit.' });
   }
 
-  // 18. Pre-submission Duplicate Database Checks
+  // 18. Single-query Pre-submission Duplicate Database Check
   if (errors.length === 0) {
     try {
       const regNoVal = (req.body.univ_reg_no || body.univ_reg_no || '').trim().toUpperCase();
-      if (regNoVal) {
-        const existingRegNo = await RegistrationModel.findByUnivRegNo(regNoVal);
-        if (existingRegNo) {
-          errors.push({ param: 'univ_reg_no', msg: 'A registration already exists with this Register / Application Number.' });
-        }
-      }
-
       const emailVal = (body.email || '').trim().toLowerCase();
-      if (emailVal) {
-        const existingEmail = await RegistrationModel.findByEmail(emailVal);
-        if (existingEmail) {
-          errors.push({ param: 'email', msg: 'A registration already exists with this Email Address.' });
-        }
-      }
-
       const aadhaarVal = (body.aadhaar_number || '').trim();
-      if (aadhaarVal) {
-        const existingAadhaar = await RegistrationModel.findByAadhaar(aadhaarVal);
-        if (existingAadhaar) {
-          errors.push({ param: 'aadhaar_number', msg: 'A registration already exists with this Aadhaar Number.' });
-        }
+
+      const dupes = await RegistrationModel.findActiveDuplicates({
+        univRegNo: regNoVal,
+        email: emailVal,
+        aadhaarNumber: aadhaarVal
+      });
+
+      if (dupes.univRegNoTaken) {
+        errors.push({ param: 'univ_reg_no', msg: 'A registration already exists with this Register / Application Number.' });
+      }
+      if (dupes.emailTaken) {
+        errors.push({ param: 'email', msg: 'A registration already exists with this Email Address.' });
+      }
+      if (dupes.aadhaarTaken) {
+        errors.push({ param: 'aadhaar_number', msg: 'A registration already exists with this Aadhaar Number.' });
       }
     } catch (err) {
       console.error('Validation Duplicate Check DB Error:', err);

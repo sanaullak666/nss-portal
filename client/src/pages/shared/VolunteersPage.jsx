@@ -140,8 +140,11 @@ export default function VolunteersPage() {
   }, [loadMeta]);
 
   useEffect(() => {
-    loadVolunteers();
-  }, [loadVolunteers]);
+    const timer = setTimeout(() => {
+      loadVolunteers();
+    }, filters.search ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadVolunteers, filters.search]);
 
   useAutoRefresh(() => loadVolunteers({ silent: true }), {
     enabled: !viewReg && !confirmState

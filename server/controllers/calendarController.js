@@ -5,7 +5,6 @@ const { notifyUsers } = require('../services/pushService');
 const { UNITS } = require('../config/constants');
 const { logAudit } = require('../utils/auditLogger');
 const { cacheBumpVersion, cacheGetOrSet, cacheVersion } = require('../config/redis');
-const { bumpSyncVersion, getSyncVersion } = require('../utils/syncState');
 
 function formatDateYMD(val) {
   if (!val) return '';
@@ -22,11 +21,11 @@ exports.getCalendarData = async (req, res) => {
   try {
     const role = req.user.role;
     const unit = req.user.unit_number || null;
-    await EventModel.syncScheduledStatuses().catch(() => {});
-    const [ver, syncVer] = await Promise.all([cacheVersion('cal'), getSyncVersion()]);
-    const cacheKey = `nss:cal:sv${syncVer}:v${ver}:${role}:${unit || 'all'}`;
+    const ver = await cacheVersion('cal');
+    const cacheKey = `nss:cal:v${ver}:${role}:${unit || 'all'}`;
 
     const payload = await cacheGetOrSet(cacheKey, 120, async () => {
+      await EventModel.syncScheduledStatuses().catch(() => {});
 
       const eventWhere = [];
       const eventParams = [];
@@ -147,7 +146,6 @@ exports.createHoliday = async (req, res) => {
     };
 
     await cacheBumpVersion('cal').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit('CREATE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Added calendar ${cleanCat}: ${holiday.title} (${holiday.holiday_date})`);
 
     return res.status(201).json({ success: true, holiday });
@@ -250,7 +248,6 @@ exports.createBulkHolidays = async (req, res) => {
     }
 
     await cacheBumpVersion('cal').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'BULK_CREATE_CALENDAR_HOLIDAYS',
       req.user.username || req.user.email,
@@ -323,7 +320,6 @@ exports.updateHoliday = async (req, res) => {
       description: String(description || '').trim() || null
     };
     await cacheBumpVersion('cal').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit('UPDATE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Updated calendar ${cleanCat}: ${holiday.title} (${holiday.holiday_date})`);
     await notifyCalendarChange(holiday, 'Updated');
     return res.json({ success: true, holiday });
@@ -344,7 +340,6 @@ exports.deleteHoliday = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Calendar entry not found.' });
     }
     await cacheBumpVersion('cal').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     await logAudit('DELETE_CALENDAR_HOLIDAY', req.user.username || req.user.email, `Deleted calendar entry #${id}`);
     return res.json({ success: true });
   } catch (err) {

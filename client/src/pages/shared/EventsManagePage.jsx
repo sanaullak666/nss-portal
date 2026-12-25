@@ -118,18 +118,9 @@ export default function EventsManagePage() {
     loadEvents();
   }, [loadEvents]);
 
-  useAutoRefresh(
-    async () => {
-      await loadEvents({ silent: true });
-      if (signupsModalEvent?.id) {
-        try {
-          const res = await api.get(`/events/${signupsModalEvent.id}/signups`, { background: true });
-          setSignups(res.data?.signups || []);
-        } catch {}
-      }
-    },
-    { enabled: !showModal && !deleting }
-  );
+  useAutoRefresh(() => loadEvents({ silent: true }), {
+    enabled: !showModal && !signupsModalEvent
+  });
 
   const openCreateModal = () => {
     setEditingId(null);

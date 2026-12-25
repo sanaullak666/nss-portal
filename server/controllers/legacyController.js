@@ -11,8 +11,7 @@ const {
 const { applySelectionStatusTransition } = require('./applicantsController');
 const { sendLegacyClaimOtpEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
-const { cacheBumpVersion, cacheDel, invalidateUserCache } = require('../config/redis');
-const { bumpSyncVersion } = require('../utils/syncState');
+const { cacheBumpVersion, cacheBumpVersions, cacheDel, invalidateUserCache } = require('../config/redis');
 const { computeAdjustedPercentage } = require('../utils/attendanceReportHelper');
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -438,6 +437,7 @@ exports.claimLegacyUid = async (req, res) => {
 
   const client = await db.pool.connect();
   let insertedReg = null;
+  let lockedLegacy = null;
 
   try {
     await client.query('BEGIN');
@@ -456,6 +456,7 @@ exports.claimLegacyUid = async (req, res) => {
     }
 
     const legacy = lockedRows[0];
+    lockedLegacy = legacy;
     if (legacy.claimed_at) {
       await client.query('ROLLBACK');
       return res.status(409).json({
@@ -559,26 +560,21 @@ exports.claimLegacyUid = async (req, res) => {
     delete req.session.legacyOtp;
   }
 
-  await Promise.all([
-    cacheDel('nss:public:legacy_claim_open'),
-    cacheBumpVersion('applications'),
-    cacheBumpVersion('dash'),
-    logAudit(
-      'LEGACY_UID_CLAIM_SUBMITTED',
-      'VOLUNTEER',
-      `Submitted PU NSS UID ${insertedReg.registration_id} (${insertedReg.unit_number}) claim with email ${insertedReg.email} (pending Admin approval)`
-    )
-  ]).catch(() => {});
-  await bumpSyncVersion().catch(() => {});
+  const [, postCutoffClosedCount] = await Promise.all([
+    Promise.all([
+      cacheDel('nss:public:legacy_claim_open'),
+      cacheBumpVersions('applications', 'dash'),
+      logAudit(
+        'LEGACY_UID_CLAIM_SUBMITTED',
+        'VOLUNTEER',
+        `Submitted PU NSS UID ${insertedReg.registration_id} (${insertedReg.unit_number}) claim with email ${insertedReg.email} (pending Admin approval)`
+      )
+    ]).catch(() => {}),
+    getPostCutoffClosedCount(insertedReg.unit_number)
+  ]);
 
-  const postCutoffClosedCount = await getPostCutoffClosedCount(insertedReg.unit_number);
-  const { rows: finalLegRows } = await db.pool.query(
-    `SELECT mandatory_attended, mandatory_conducted, special_attended, bonus_pct
-     FROM legacy_volunteers WHERE uid = $1 LIMIT 1`,
-    [insertedReg.registration_id]
-  );
   const attendanceSummary = buildLegacyAttendanceSummary(
-    finalLegRows[0] || {},
+    lockedLegacy || {},
     postCutoffClosedCount
   );
 
@@ -877,7 +873,6 @@ exports.createAdminLegacyVolunteer = async (req, res) => {
         `Added missed 2026-2028 volunteer ${uid} (${name}, ${unitNumber}, TAPV=${attendance.percentage}%)`
       )
     ]).catch(() => {});
-    await bumpSyncVersion().catch(() => {});
 
     return res.status(201).json({
       success: true,
@@ -949,7 +944,6 @@ exports.updateLegacyAttendance = async (req, res) => {
         `Updated legacy attendance for ${uid}: TNMPVA=${mandatoryAttended}, TNMPUC=${mandatoryConducted}, TNSPVA=${specialAttended}, bonus=${bonusPct}% (TAPV=${attendance.percentage}%)`
       )
     ]).catch(() => {});
-    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -1061,7 +1055,6 @@ exports.resetLegacyClaim = async (req, res) => {
       `Reset claimed legacy UID ${uid}`
     )
   ]).catch(() => {});
-  await bumpSyncVersion().catch(() => {});
 
   return res.json({
     success: true,

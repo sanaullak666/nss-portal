@@ -4,8 +4,6 @@ const EventModel = require('../models/eventModel');
 const NotificationModel = require('../models/notificationModel');
 const { formatIstParts } = require('../utils/odHelper');
 const { sendTelegramNotificationBatch } = require('../utils/telegramService');
-const { cacheBumpVersion } = require('../config/redis');
-const { bumpSyncVersion } = require('../utils/syncState');
 
 let cachedWebPush = null;
 let configuredVapidSignature = null;
@@ -293,8 +291,6 @@ async function notifyUsers({
     };
   }
 
-  await bumpSyncVersion().catch(() => {});
-
   const [subs, telegramUsers] = await Promise.all([
     NotificationModel.getSubscriptionsForUserIds(insertedIds),
     NotificationModel.getTelegramLinkedUsers(insertedIds).catch((err) => {
@@ -468,15 +464,6 @@ async function dispatchScheduledNotifications() {
     }
   } catch (err) {
     console.error('[NOTIFY OPEN OD WINDOWS ERROR]', err.message);
-  }
-
-  if (eventsOpened > 0 || eventsLive > 0 || odOpened > 0 || expiredCleared > 0) {
-    await Promise.allSettled([
-      cacheBumpVersion('events'),
-      cacheBumpVersion('cal'),
-      cacheBumpVersion('dash')
-    ]);
-    await bumpSyncVersion().catch(() => {});
   }
 
   return { eventsOpened, eventsLive, odOpened, expiredCleared };

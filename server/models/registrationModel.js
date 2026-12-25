@@ -169,6 +169,45 @@ class RegistrationModel {
     return sanitizeRegistration(rows[0] || null);
   }
 
+  static async findActiveDuplicates({ univRegNo = '', email = '', aadhaarNumber = '', excludeId = null } = {}) {
+    const cleanRegNo = univRegNo ? univRegNo.trim().toUpperCase() : '';
+    const cleanEmail = email ? email.trim().toLowerCase() : '';
+    const aHash = aadhaarNumber ? hashAadhaar(aadhaarNumber) : null;
+
+    const conditions = [];
+    const params = [];
+    if (cleanRegNo) {
+      conditions.push('univ_reg_no = ?');
+      params.push(cleanRegNo);
+    }
+    if (cleanEmail) {
+      conditions.push('LOWER(email) = ?');
+      params.push(cleanEmail);
+    }
+    if (aHash) {
+      conditions.push('aadhaar_hash = ?');
+      params.push(aHash);
+    }
+
+    if (conditions.length === 0) {
+      return { univRegNoTaken: false, emailTaken: false, aadhaarTaken: false };
+    }
+
+    let sql = `SELECT univ_reg_no, LOWER(email) AS email, aadhaar_hash
+               FROM registrations
+               WHERE status = 'Active' AND (${conditions.join(' OR ')})`;
+    if (excludeId) {
+      sql += ' AND id != ?';
+      params.push(excludeId);
+    }
+    const [rows] = await db.query(sql, params);
+    return {
+      univRegNoTaken: Boolean(cleanRegNo && rows.some((r) => String(r.univ_reg_no || '').toUpperCase() === cleanRegNo)),
+      emailTaken: Boolean(cleanEmail && rows.some((r) => String(r.email || '').toLowerCase() === cleanEmail)),
+      aadhaarTaken: Boolean(aHash && rows.some((r) => r.aadhaar_hash === aHash))
+    };
+  }
+
   static async searchActive(query) {
     const q = query.trim();
     const aadhaarHash = /^\d{12}$/.test(q) ? hashAadhaar(q) : '__no_aadhaar_match__';
@@ -334,39 +373,49 @@ class RegistrationModel {
     }
 
     const whereSQL = `WHERE ${whereClauses.join(' AND ')}`;
+    const statsWhereSql = unit ? 'WHERE unit_number = ?' : '';
+    const statsParams = unit ? [unit] : [];
 
-    const [countRows] = await db.query(
-      `SELECT COUNT(*) as "totalCount" FROM registrations r LEFT JOIN volunteers v ON v.registration_id = r.id ${whereSQL}`,
-      queryParams
-    );
+    const [[countRows], [registrations], [statusCountRows], [batchRows]] = await Promise.all([
+      db.query(
+        `SELECT COUNT(*) as "totalCount" FROM registrations r LEFT JOIN volunteers v ON v.registration_id = r.id ${whereSQL}`,
+        queryParams
+      ),
+      db.query(
+        `SELECT r.id, r.registration_id, r.unit_number, r.department, r.course, r.year_of_study,
+                r.applicant_name, r.univ_reg_no, r.email, r.contact_number, r.alt_contact_number,
+                r.gender, r.dob, r.age, r.blood_group, r.aadhaar_last4, r.native_state,
+                r.present_address, r.permanent_address, r.is_same_address, r.languages_spoken,
+                r.is_previous_volunteer, r.certificate_path, r.certificate_mimetype,
+                r.interested_in_media, r.media_roles, r.extra_curricular_skills,
+                r.interested_in_leadership, r.declaration_accepted, r.status, r.created_at, r.updated_at,
+                COALESCE(v.batch, r.batch) AS batch,
+                CASE WHEN lv.uid IS NOT NULL THEN TRUE ELSE FALSE END AS is_legacy_uid,
+                v.id AS volunteer_id, v.user_id AS volunteer_user_id, v.status AS volunteer_status,
+                v.total_hours AS volunteer_total_hours, v.credentials_email_sent
+         FROM registrations r
+         LEFT JOIN volunteers v ON v.registration_id = r.id
+         LEFT JOIN legacy_volunteers lv ON lv.uid = r.registration_id
+         ${whereSQL}
+         ORDER BY r.created_at ASC, r.id ASC
+         LIMIT ? OFFSET ?`,
+        [...queryParams, limitNum, offset]
+      ),
+      db.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'Selected')::int AS selected_count,
+           COUNT(*) FILTER (WHERE status = 'Rejected')::int AS rejected_count,
+           COUNT(*) FILTER (WHERE status = 'Active')::int AS active_count
+         FROM registrations ${statsWhereSql}`,
+        statsParams
+      ),
+      db.query(
+        "SELECT DISTINCT COALESCE(v.batch, r.batch) AS batch FROM registrations r LEFT JOIN volunteers v ON v.registration_id = r.id WHERE COALESCE(v.batch, r.batch) IS NOT NULL ORDER BY batch DESC"
+      )
+    ]);
+
     const totalCount = parseInt(countRows[0]?.totalCount || countRows[0]?.totalcount || 0, 10);
-    const [registrations] = await db.query(
-      `SELECT r.id, r.registration_id, r.unit_number, r.department, r.course, r.year_of_study,
-              r.applicant_name, r.univ_reg_no, r.email, r.contact_number, r.alt_contact_number,
-              r.gender, r.dob, r.age, r.blood_group, r.aadhaar_last4, r.native_state,
-              r.present_address, r.permanent_address, r.is_same_address, r.languages_spoken,
-              r.is_previous_volunteer, r.certificate_path, r.certificate_mimetype,
-              r.interested_in_media, r.media_roles, r.extra_curricular_skills,
-              r.interested_in_leadership, r.declaration_accepted, r.status, r.created_at, r.updated_at,
-              COALESCE(v.batch, r.batch) AS batch,
-              CASE WHEN lv.uid IS NOT NULL THEN TRUE ELSE FALSE END AS is_legacy_uid,
-              v.id AS volunteer_id, v.user_id AS volunteer_user_id, v.status AS volunteer_status,
-              v.total_hours AS volunteer_total_hours, v.credentials_email_sent
-       FROM registrations r
-       LEFT JOIN volunteers v ON v.registration_id = r.id
-       LEFT JOIN legacy_volunteers lv ON lv.uid = r.registration_id
-       ${whereSQL}
-       ORDER BY r.created_at ASC, r.id ASC
-       LIMIT ? OFFSET ?`,
-      [...queryParams, limitNum, offset]
-    );
-
-    const [selectedRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Selected'" + (unit ? ' AND unit_number = ?' : ''), unit ? [unit] : []);
-    const [rejectedRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Rejected'" + (unit ? ' AND unit_number = ?' : ''), unit ? [unit] : []);
-    const [activeRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Active'" + (unit ? ' AND unit_number = ?' : ''), unit ? [unit] : []);
-    const [batchRows] = await db.query(
-      "SELECT DISTINCT COALESCE(v.batch, r.batch) AS batch FROM registrations r LEFT JOIN volunteers v ON v.registration_id = r.id WHERE COALESCE(v.batch, r.batch) IS NOT NULL ORDER BY batch DESC"
-    );
+    const sc = statusCountRows[0] || {};
 
     return {
       registrations: sanitizeRegistrations(registrations),
@@ -375,9 +424,9 @@ class RegistrationModel {
       currentPage: pageNum,
       batches: batchRows.map((b) => b.batch).filter(Boolean),
       selectionStats: {
-        totalSelected: parseInt(selectedRows[0]?.count || 0, 10),
-        totalRejected: parseInt(rejectedRows[0]?.count || 0, 10),
-        totalActive: parseInt(activeRows[0]?.count || 0, 10)
+        totalSelected: parseInt(sc.selected_count || 0, 10),
+        totalRejected: parseInt(sc.rejected_count || 0, 10),
+        totalActive: parseInt(sc.active_count || 0, 10)
       }
     };
   }
@@ -408,14 +457,27 @@ class RegistrationModel {
     }
 
     const whereSQL = `WHERE ${whereClauses.join(' AND ')}`;
+    const statsWhereSql = unit ? 'WHERE unit_number = ?' : '';
+    const statsParams = unit ? [unit] : [];
 
-    const [countRows] = await db.query(`SELECT COUNT(*) as "totalCount" FROM registrations ${whereSQL}`, queryParams);
+    const [[countRows], [registrations], [statusCountRows]] = await Promise.all([
+      db.query(`SELECT COUNT(*) as "totalCount" FROM registrations ${whereSQL}`, queryParams),
+      db.query(
+        `SELECT * FROM registrations ${whereSQL} ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+        [...queryParams, limitNum, offset]
+      ),
+      db.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'Selected')::int AS selected_count,
+           COUNT(*) FILTER (WHERE status = 'Rejected')::int AS rejected_count,
+           COUNT(*) FILTER (WHERE status = 'Active')::int AS active_count
+         FROM registrations ${statsWhereSql}`,
+        statsParams
+      )
+    ]);
+
     const totalCount = parseInt(countRows[0]?.totalCount || countRows[0]?.totalcount || 0, 10);
-    const [registrations] = await db.query(`SELECT * FROM registrations ${whereSQL} ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`, [...queryParams, limitNum, offset]);
-
-    const [selectedRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Selected'" + (unit ? " AND unit_number = ?" : ""), unit ? [unit] : []);
-    const [rejectedRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Rejected'" + (unit ? " AND unit_number = ?" : ""), unit ? [unit] : []);
-    const [activeRows] = await db.query("SELECT COUNT(*) as count FROM registrations WHERE status = 'Active'" + (unit ? " AND unit_number = ?" : ""), unit ? [unit] : []);
+    const sc = statusCountRows[0] || {};
 
     return {
       registrations: sanitizeRegistrations(registrations),
@@ -423,9 +485,9 @@ class RegistrationModel {
       totalPages: Math.ceil(totalCount / limitNum) || 1,
       currentPage: pageNum,
       selectionStats: {
-        totalSelected: parseInt(selectedRows[0]?.count || 0, 10),
-        totalRejected: parseInt(rejectedRows[0]?.count || 0, 10),
-        totalActive: parseInt(activeRows[0]?.count || 0, 10)
+        totalSelected: parseInt(sc.selected_count || 0, 10),
+        totalRejected: parseInt(sc.rejected_count || 0, 10),
+        totalActive: parseInt(sc.active_count || 0, 10)
       }
     };
   }

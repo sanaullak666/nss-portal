@@ -228,8 +228,11 @@ export default function ApplicantsPage() {
   }, [loadMeta]);
 
   useEffect(() => {
-    loadApplicants();
-  }, [loadApplicants]);
+    const timer = setTimeout(() => {
+      loadApplicants();
+    }, filters.search ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadApplicants, filters.search]);
 
   useAutoRefresh(
     () => {

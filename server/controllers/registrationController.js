@@ -4,6 +4,7 @@ const SettingsModel = require('../models/settingsModel');
 const constants = require('../config/constants');
 const { generateRegistrationId, computeVolunteerBatch } = require('../utils/helpers');
 const { logAudit } = require('../utils/auditLogger');
+const { cacheGetOrSet } = require('../config/redis');
 
 function parseListField(val) {
   if (!val) return [];
@@ -106,10 +107,13 @@ async function createRegistrationFromRequest(req, { attachSessionReceipt = true,
     certificateMime = certificateFile.detectedMimetype || certificateFile.mimetype;
   }
 
-  const activeStartYear = await SettingsModel.getRegistrationStartYear();
+  const activeStartYear = await cacheGetOrSet('nss:public:registration_year', 20, () =>
+    SettingsModel.getRegistrationStartYear()
+  );
   const configuredBatch = computeVolunteerBatch(activeStartYear, false);
 
   let registrationId = null;
+  let createdRegistration = null;
   const maxAttempts = 5;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     registrationId = await generateRegistrationId(assignedUnit, undefined, attempt);
@@ -120,7 +124,7 @@ async function createRegistrationFromRequest(req, { attachSessionReceipt = true,
       defaultBatch: configuredBatch
     });
     try {
-      await RegistrationModel.create(registrationData);
+      createdRegistration = await RegistrationModel.create(registrationData, { returnRow: true });
       break;
     } catch (err) {
       const msg = String(err?.detail || err?.message || '');
@@ -145,11 +149,9 @@ async function createRegistrationFromRequest(req, { attachSessionReceipt = true,
     }
   }
 
-  try {
-    await logAudit('REGISTRATION', auditActor, `New volunteer registered with ID: ${registrationId}`);
-  } catch (aErr) {}
+  await logAudit('REGISTRATION', auditActor, `New volunteer registered with ID: ${registrationId}`).catch(() => {});
 
-  return { registrationId, assignedUnit };
+  return { registrationId, assignedUnit, registration: createdRegistration };
 }
 
 function mapRegistrationDuplicateError(err) {

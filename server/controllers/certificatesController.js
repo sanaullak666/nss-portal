@@ -9,8 +9,6 @@ const { sendCertificateEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
-const { cacheBumpVersion } = require('../config/redis');
-const { bumpSyncVersion } = require('../utils/syncState');
 
 function makeVerificationCode(prefix = 'PUNSS') {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -168,8 +166,6 @@ exports.updateRequiredAttendancePct = async (req, res) => {
     req.user.username || req.user.email,
     `Updated NSS completion required attendance percentage to ${pct}%`
   );
-  await cacheBumpVersion('dash').catch(() => {});
-  await bumpSyncVersion().catch(() => {});
   return res.json({ success: true, requiredAttendancePct: pct });
 };
 
@@ -213,9 +209,6 @@ exports.updateCompletionCertEnabled = async (req, res) => {
       console.error('Completion Cert Enable Notification Error:', pushErr.message);
     }
   }
-
-  await cacheBumpVersion('dash').catch(() => {});
-  await bumpSyncVersion().catch(() => {});
 
   return res.json({ success: true, completionCertEnabled: enabled, notifiedCount });
 };
@@ -308,8 +301,6 @@ exports.claimEventCertificate = async (req, res) => {
       [volunteer.id, req.params.eventId, code]
     );
     const cert = await fetchCertificateFull(ins.insertId);
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     return res.status(201).json({ success: true, certificate: cert });
   } catch (err) {
     console.error('Claim Event Cert Error:', err);
@@ -357,8 +348,6 @@ exports.claimCompletionCertificate = async (req, res) => {
       [volunteer.id, code]
     );
     const cert = await fetchCertificateFull(ins.insertId);
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
     return res.status(201).json({ success: true, certificate: cert });
   } catch (err) {
     console.error('Claim Completion Cert Error:', err);
@@ -400,40 +389,46 @@ exports.downloadCertificatePdf = async (req, res) => {
 
 exports.manageCertificates = async (req, res) => {
   try {
-    const [requiredAttendancePct, completionCertEnabled, report] = await Promise.all([
-      getRequiredAttendancePct(),
-      isCompletionCertEnabled(),
-      AttendanceReportModel.buildReport({ scopedUnit: req.scopedUnit || '' })
-    ]);
     const unitWhere = req.scopedUnit ? 'WHERE v.unit_number = ?' : '';
     const unitParams = req.scopedUnit ? [req.scopedUnit] : [];
 
-    const [certificates] = await db.query(
-      `SELECT c.*, u.name AS volunteer_name, u.email AS volunteer_email,
-              v.unit_number, r.registration_id AS reg_code,
-              e.title AS event_title, e.event_date
-       FROM certificates c
-       JOIN volunteers v ON v.id = c.volunteer_id
-       JOIN users u ON u.id = v.user_id
-       JOIN registrations r ON r.id = v.registration_id
-       LEFT JOIN events e ON e.id = c.event_id
-       ${unitWhere}
-       ORDER BY c.issued_on DESC, c.id DESC
-       LIMIT 100`,
-      unitParams
-    );
+    const [
+      requiredAttendancePct,
+      completionCertEnabled,
+      report,
+      [certificates],
+      events,
+      [issuedCompletionRows]
+    ] = await Promise.all([
+      getRequiredAttendancePct(),
+      isCompletionCertEnabled(),
+      AttendanceReportModel.buildReport({ scopedUnit: req.scopedUnit || '' }),
+      db.query(
+        `SELECT c.*, u.name AS volunteer_name, u.email AS volunteer_email,
+                v.unit_number, r.registration_id AS reg_code,
+                e.title AS event_title, e.event_date
+         FROM certificates c
+         JOIN volunteers v ON v.id = c.volunteer_id
+         JOIN users u ON u.id = v.user_id
+         JOIN registrations r ON r.id = v.registration_id
+         LEFT JOIN events e ON e.id = c.event_id
+         ${unitWhere}
+         ORDER BY c.issued_on DESC, c.id DESC
+         LIMIT 100`,
+        unitParams
+      ),
+      EventModel.listForManager({ scopedUnit: req.scopedUnit }),
+      db.query(
+        `SELECT c.volunteer_id
+         FROM certificates c
+         JOIN volunteers v ON v.id = c.volunteer_id
+         WHERE c.type = 'completion' ${req.scopedUnit ? 'AND v.unit_number = ?' : ''}`,
+        unitParams
+      )
+    ]);
 
-    const events = await EventModel.listForManager({ scopedUnit: req.scopedUnit });
     const manageableEvents = events.filter(
       (ev) => req.user.role === 'admin' || ev.unit_number === req.scopedUnit
-    );
-
-    const [issuedCompletionRows] = await db.query(
-      `SELECT c.volunteer_id
-       FROM certificates c
-       JOIN volunteers v ON v.id = c.volunteer_id
-       WHERE c.type = 'completion' ${req.scopedUnit ? 'AND v.unit_number = ?' : ''}`,
-      unitParams
     );
     const issuedCompletionIds = new Set(issuedCompletionRows.map((r) => Number(r.volunteer_id)));
 
@@ -526,9 +521,6 @@ exports.bulkIssueEventCertificates = async (req, res) => {
     } catch (pushErr) {
       console.error('Event Cert Push Error:', pushErr.message);
     }
-
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,
@@ -626,9 +618,6 @@ exports.bulkIssueCompletionCertificates = async (req, res) => {
     } catch (pushErr) {
       console.error('Completion Cert Push Error:', pushErr.message);
     }
-
-    await cacheBumpVersion('dash').catch(() => {});
-    await bumpSyncVersion().catch(() => {});
 
     return res.json({
       success: true,

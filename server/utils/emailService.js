@@ -16,6 +16,9 @@ function escapeHtml(val) {
     .replace(/"/g, '&quot;');
 }
 
+let cachedTransporterKey = null;
+let cachedTransporter = null;
+
 function createMailTransporter() {
   try {
     dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -31,26 +34,49 @@ function createMailTransporter() {
     throw new Error('Nodemailer package is not installed.');
   }
 
-  const transporter = nodemailer.createTransport(
-    process.env.SMTP_HOST
-      ? {
-          host: process.env.SMTP_HOST,
-          port: parseInt(process.env.SMTP_PORT || '587', 10),
-          secure: process.env.SMTP_SECURE === 'true',
-          auth: {
-            user: process.env.SMTP_USER || gmailUser,
-            pass: gmailPass
-          }
-        }
-      : {
-          service: 'gmail',
-          auth: {
-            user: gmailUser,
-            pass: gmailPass
-          }
-        }
-  );
+  const smtpHost = process.env.SMTP_HOST || '';
+  const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
+  const smtpSecure = process.env.SMTP_SECURE === 'true';
+  const smtpUser = process.env.SMTP_USER || gmailUser;
+  const cacheKey = `${smtpHost}|${smtpPort}|${smtpSecure}|${smtpUser}|${gmailPass}`;
 
+  if (cachedTransporter && cachedTransporterKey === cacheKey) {
+    return { transporter: cachedTransporter, gmailUser };
+  }
+
+  if (cachedTransporter && typeof cachedTransporter.close === 'function') {
+    try {
+      cachedTransporter.close();
+    } catch {}
+  }
+
+  const transportOptions = smtpHost
+    ? {
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure,
+        auth: {
+          user: smtpUser,
+          pass: gmailPass
+        }
+      }
+    : {
+        service: 'gmail',
+        auth: {
+          user: gmailUser,
+          pass: gmailPass
+        }
+      };
+
+  const transporter = nodemailer.createTransport({
+    ...transportOptions,
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 100
+  });
+
+  cachedTransporterKey = cacheKey;
+  cachedTransporter = transporter;
   return { transporter, gmailUser };
 }
 

@@ -193,6 +193,21 @@ async function cacheBumpVersion(namespace) {
   return redisCommand(['INCR', `nss:ver:${namespace}`]);
 }
 
+async function cacheBumpVersions(...namespaces) {
+  const unique = Array.from(new Set(namespaces.filter(Boolean)));
+  if (unique.length === 0) return [];
+  for (const ns of unique) {
+    l1Del(`nss:ver:${ns}`);
+  }
+  l1Store.clear();
+  if (!isRedisEnabled()) return [];
+  if (unique.length === 1) {
+    const res = await redisCommand(['INCR', `nss:ver:${unique[0]}`]);
+    return [res];
+  }
+  return redisPipeline(unique.map((ns) => ['INCR', `nss:ver:${ns}`]));
+}
+
 async function incrementRateLimit(key, windowSeconds) {
   if (!isRedisEnabled()) return null;
   const win = Math.max(1, parseInt(windowSeconds, 10) || 60);
@@ -252,6 +267,7 @@ module.exports = {
   cacheDel,
   cacheVersion,
   cacheBumpVersion,
+  cacheBumpVersions,
   incrementRateLimit,
   invalidateUserCache,
   tryAcquireLock,

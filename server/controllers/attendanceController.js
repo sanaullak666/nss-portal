@@ -17,7 +17,6 @@ const {
   cacheGetOrSet,
   cacheSetJson
 } = require('../config/redis');
-const { bumpSyncVersion } = require('../utils/syncState');
 
 function assertEventScope(event, req) {
   if (!event) return { ok: false, status: 404, error: 'Event not found.' };
@@ -112,8 +111,6 @@ exports.regenerateLiveQrToken = async (req, res) => {
       expiresInSeconds: token.expiresInSeconds
     };
     await cacheSetJson(`nss:qr:${event.id}`, payload, 60).catch(() => {});
-
-    await bumpSyncVersion().catch(() => {});
 
     await logAudit(
       'REGENERATE_EVENT_QR',
@@ -231,7 +228,6 @@ exports.markManualAttendance = async (req, res) => {
       cacheBumpVersion('events'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'MANUAL_ATTENDANCE',
       req.user.username || req.user.email,
@@ -319,7 +315,6 @@ exports.verifyAttendance = async (req, res) => {
       cacheBumpVersion('events'),
       cacheBumpVersion('dash')
     ]);
-    await bumpSyncVersion().catch(() => {});
     await logAudit(
       'VERIFY_ATTENDANCE',
       req.user.username || req.user.email,
@@ -532,7 +527,6 @@ exports.volunteerQrCheckin = async (req, res) => {
         console.error('QR Check-in Push Error:', pushErr?.message || pushErr);
       })
     ]);
-    await bumpSyncVersion().catch(() => {});
 
     return res.status(201).json({
       success: true,

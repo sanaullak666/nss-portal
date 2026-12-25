@@ -10,9 +10,6 @@ const { validateEnv } = require('./config/env');
 validateEnv({ requireSessionSecret: true, requireAadhaarKey: true });
 
 const db = require('./config/database');
-const UserModel = require('./models/userModel');
-const { cacheGetOrSet } = require('./config/redis');
-const { getSyncVersion } = require('./utils/syncState');
 const { verifyVapidSetup } = require('./services/pushService');
 verifyVapidSetup().catch((err) => {
   console.error('[VAPID STARTUP CHECK ERROR]', err?.message || err);
@@ -66,65 +63,6 @@ const sessionStore = new pgSession({
 
 sessionStore.on('error', (err) => {
   console.error('[SESSION STORE ERROR]', err.message);
-});
-
-const SYNC_IDLE_TIMEOUT_MS = 8 * 60 * 60 * 1000;
-
-// Lightweight read-only sync endpoint mounted before rolling express-session
-// so polling does NOT extend cookie expiry, update lastActivity, or hit strict rate limits.
-app.get('/api/sync/version', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, private');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
-
-  const rawCookie = req.cookies && req.cookies.nss_session_id;
-  if (!rawCookie || typeof rawCookie !== 'string') {
-    return res.status(401).json({ success: false, error: 'Authentication required.' });
-  }
-
-  let sid = cookieParser.signedCookie(rawCookie, process.env.SESSION_SECRET);
-  if (!sid && rawCookie.startsWith('s:')) {
-    sid = false;
-  } else if (!sid) {
-    sid = rawCookie;
-  }
-
-  if (!sid) {
-    return res.status(401).json({ success: false, error: 'Authentication required.' });
-  }
-
-  sessionStore.get(sid, async (storeErr, sess) => {
-    if (storeErr) {
-      console.error('Sync Version Session Store Error:', storeErr.message);
-      return res.status(500).json({ success: false, error: 'Sync version check failed.' });
-    }
-
-    const sessionUser = sess && sess.user;
-    if (!sessionUser || !sessionUser.id) {
-      return res.status(401).json({ success: false, error: 'Authentication required.' });
-    }
-
-    const now = Date.now();
-    if (sess.lastActivity && now - sess.lastActivity > SYNC_IDLE_TIMEOUT_MS) {
-      return res.status(401).json({ success: false, error: 'Session expired.' });
-    }
-
-    try {
-      const freshUser = await cacheGetOrSet(`nss:user:${sessionUser.id}`, 30, async () => {
-        const u = await UserModel.findById(sessionUser.id);
-        return u || null;
-      });
-      if (!freshUser || freshUser.status !== 'active') {
-        return res.status(401).json({ success: false, error: 'Authentication required.' });
-      }
-
-      const version = await getSyncVersion();
-      return res.json({ version });
-    } catch (err) {
-      console.error('Sync Version Error:', err.message);
-      return res.status(500).json({ success: false, error: 'Sync version check failed.' });
-    }
-  });
 });
 
 app.use(

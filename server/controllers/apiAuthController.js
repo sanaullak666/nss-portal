@@ -459,7 +459,6 @@ exports.changePassword = async (req, res) => {
     try {
       await UserModel.invalidateOtherSessions(req.sessionID, userRecord.id);
       await require('../config/redis').invalidateUserCache(userRecord.id);
-      await require('../utils/syncState').bumpSyncVersion();
       await logAudit('PASSWORD_CHANGE', userRecord.email, `${userRecord.role} updated password`);
     } catch (e) {}
 
@@ -569,7 +568,6 @@ exports.resetPassword = async (req, res) => {
     await UserModel.updatePassword(user.id, newHash, true);
     await AdminModel.markOTPUsed(validOtp.id);
     await require('../config/redis').invalidateUserCache(user.id).catch(() => {});
-    await require('../utils/syncState').bumpSyncVersion().catch(() => {});
 
     try {
       await logAudit('PASSWORD_RESET_OTP', cleanEmail, `${user.role} password reset via OTP`);
