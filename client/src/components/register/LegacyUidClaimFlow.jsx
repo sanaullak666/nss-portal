@@ -68,6 +68,7 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
   const [step, setStep] = useState(1);
   const [uidInput, setUidInput] = useState(String(initialUid || '').toUpperCase());
   const [legacyRecord, setLegacyRecord] = useState(null);
+  const [legacyAttendance, setLegacyAttendance] = useState(null);
   const [form, setForm] = useState(INITIAL_LEGACY_DETAILS);
   const [errors, setErrors] = useState([]);
   const [generalError, setGeneralError] = useState('');
@@ -137,6 +138,7 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
       const res = await api.post('/legacy/lookup', { uid: cleanUid });
       if (res.data?.success && res.data?.volunteer) {
         setLegacyRecord(res.data.volunteer);
+        setLegacyAttendance(res.data.attendance || null);
         setStep(2);
       }
     } catch (err) {
@@ -438,6 +440,58 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
             </div>
           </div>
 
+          {legacyAttendance && (
+            <div className="rounded-xl bg-[#FEF2F2]/60 border border-[#FECACA] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[14px] font-semibold text-[#172033]">
+                    Carried-Over Attendance (24.09.2026 – 18.12.2026)
+                  </div>
+                  <p className="text-[12px] font-medium text-[#64748B]">
+                    Calculated as TAP (TNMPVA + TNSPVA) ÷ Conducted × 100
+                    {legacyAttendance.bonus_pct > 0 ? ` + ${legacyAttendance.bonus_pct}% Late Bonus` : ''}
+                  </p>
+                </div>
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#991B1B] text-white text-[14px] font-semibold tabular-nums">
+                  {legacyAttendance.percentage}%
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div className="rounded-lg bg-white border border-[#E2E8F0] p-2.5">
+                  <div className="text-[12px] font-medium text-[#64748B]">Mandatory (TNMPVA)</div>
+                  <div className="text-[15px] font-semibold text-[#172033] tabular-nums mt-0.5">
+                    {legacyAttendance.mandatory_attended} / {legacyAttendance.mandatory_conducted}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white border border-[#E2E8F0] p-2.5">
+                  <div className="text-[12px] font-medium text-[#64748B]">Special (TNSPVA)</div>
+                  <div className="text-[15px] font-semibold text-[#172033] tabular-nums mt-0.5">
+                    {legacyAttendance.special_attended}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white border border-[#E2E8F0] p-2.5">
+                  <div className="text-[12px] font-medium text-[#64748B]">Total Attended (TAP)</div>
+                  <div className="text-[15px] font-semibold text-[#172033] tabular-nums mt-0.5">
+                    {legacyAttendance.tap} / {legacyAttendance.conducted}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white border border-[#E2E8F0] p-2.5">
+                  <div className="text-[12px] font-medium text-[#64748B]">Late Bonus</div>
+                  <div className="text-[15px] font-semibold text-[#172033] tabular-nums mt-0.5">
+                    +{legacyAttendance.bonus_pct}%
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white border border-emerald-200 p-2.5 col-span-2 sm:col-span-1">
+                  <div className="text-[12px] font-medium text-emerald-700">TAPV (%)</div>
+                  <div className="text-[15px] font-bold text-emerald-800 tabular-nums mt-0.5">
+                    {legacyAttendance.percentage}%
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-3">
             <Button type="button" variant="primary" size="md" onClick={() => setStep(3)} className="gap-2">
               Continue to Complete Details <ArrowRight className="w-4 h-4" />
@@ -448,6 +502,7 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
               size="md"
               onClick={() => {
                 setLegacyRecord(null);
+                setLegacyAttendance(null);
                 setStep(1);
                 setGeneralError('');
               }}
@@ -877,6 +932,25 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
                 ? 'Password-reset and sign-in instructions have been sent to your email.'
                 : 'Your temporary login password has been sent to your email address.'}
             </p>
+            {(claimedResult.attendance || legacyAttendance) && (
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-4 py-2 text-[13px] font-medium text-emerald-900 tabular-nums mt-2">
+                <span>
+                  Attended:{' '}
+                  <strong>
+                    {(claimedResult.attendance || legacyAttendance).tap} /{' '}
+                    {(claimedResult.attendance || legacyAttendance).conducted}
+                  </strong>
+                </span>
+                {(claimedResult.attendance || legacyAttendance).bonus_pct > 0 && (
+                  <span>
+                    · Bonus: <strong>+{(claimedResult.attendance || legacyAttendance).bonus_pct}%</strong>
+                  </span>
+                )}
+                <span>
+                  · TAPV: <strong>{(claimedResult.attendance || legacyAttendance).percentage}%</strong>
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

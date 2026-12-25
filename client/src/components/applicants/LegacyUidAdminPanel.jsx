@@ -1,13 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, RotateCcw, Search } from 'lucide-react';
+import { Award, Edit3, RotateCcw, Search } from 'lucide-react';
 import api from '../../api/client';
 import notify from '../../lib/toast';
 import AlertBanner from '../ui/AlertBanner';
 import ConfirmationModal from '../ui/ConfirmationModal';
 import EmptyState from '../ui/EmptyState';
+import FloatingInput from '../ui/FloatingInput';
+import GlassModal from '../ui/GlassModal';
 import ModernSelect from '../ui/ModernSelect';
 import TableSkeleton from '../ui/TableSkeleton';
 import { Button } from '@/components/ui/button';
+
+function previewTapv(mAtt, mCond, sAtt, bonus) {
+  const ma = Math.max(0, Number(mAtt) || 0);
+  const mc = Math.max(0, Number(mCond) || 0);
+  const sa = Math.max(0, Number(sAtt) || 0);
+  const b = Math.max(0, Number(bonus) || 0);
+  const tap = ma + sa;
+  if (mc <= 0) {
+    if (tap > 0) return Math.min(100, Math.round((100 + b) * 100) / 100);
+    return b > 0 ? Math.min(100, Math.round(b * 100) / 100) : 0;
+  }
+  return Math.min(100, Math.round(((tap / mc) * 100 + b) * 100) / 100);
+}
 
 export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'], onResetDone }) {
   const [rows, setRows] = useState([]);
@@ -19,6 +34,15 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
   const [error, setError] = useState('');
   const [resetTarget, setResetTarget] = useState(null);
   const [resetting, setResetting] = useState(false);
+
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState({
+    mandatory_attended: '0',
+    mandatory_conducted: '0',
+    special_attended: '0',
+    bonus_pct: '0'
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadLegacyList = useCallback(async () => {
     setLoading(true);
@@ -40,6 +64,41 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
     loadLegacyList();
   }, [loadLegacyList]);
 
+  const openEditModal = (row) => {
+    setEditTarget(row);
+    setEditForm({
+      mandatory_attended: String(row.mandatory_attended ?? 0),
+      mandatory_conducted: String(row.mandatory_conducted ?? 0),
+      special_attended: String(row.special_attended ?? 0),
+      bonus_pct: String(row.bonus_pct ?? 0)
+    });
+  };
+
+  const handleSaveAttendance = async (e) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSavingEdit(true);
+    try {
+      const res = await api.patch(
+        `/admin/legacy-volunteers/${encodeURIComponent(editTarget.uid)}/attendance`,
+        {
+          mandatory_attended: Number(editForm.mandatory_attended),
+          mandatory_conducted: Number(editForm.mandatory_conducted),
+          special_attended: Number(editForm.special_attended),
+          bonus_pct: Number(editForm.bonus_pct)
+        }
+      );
+      notify.success(res.data?.message || `Updated attendance for ${editTarget.uid}`);
+      setEditTarget(null);
+      await loadLegacyList();
+      if (onResetDone) await onResetDone();
+    } catch (err) {
+      notify.error(err.response?.data?.error || 'Failed to update legacy attendance.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleConfirmReset = async () => {
     if (!resetTarget) return;
     setResetting(true);
@@ -56,6 +115,13 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
     }
   };
 
+  const modalTapvPreview = previewTapv(
+    editForm.mandatory_attended,
+    editForm.mandatory_conducted,
+    editForm.special_attended,
+    editForm.bonus_pct
+  );
+
   return (
     <div className="space-y-4">
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] space-y-4">
@@ -65,7 +131,7 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
               2026–2028 Legacy Volunteer UIDs
             </h2>
             <p className="text-[13px] font-medium text-[#64748B]">
-              Track claimed vs unclaimed 2026–2028 UIDs and reset any wrongly claimed record.
+              Track claimed vs unclaimed UIDs, edit historical attendance (24.09.2026–18.12.2026), or reset a wrong claim.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
@@ -150,6 +216,11 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
                       <div className="text-[13px] text-[#475569]">
                         {r.unit_number} &middot; {r.department}
                       </div>
+                      <div className="text-[13px] font-medium text-[#172033] tabular-nums mt-1">
+                        TNMPVA {r.mandatory_attended}/{r.mandatory_conducted} &middot; Spec {r.special_attended}
+                        {Number(r.bonus_pct) > 0 ? ` + ${Number(r.bonus_pct)}%` : ''} &rarr;{' '}
+                        <span className="text-emerald-700 font-semibold">{r.base_percentage}%</span>
+                      </div>
                       {r.claimed_email && (
                         <div className="text-[13px] text-[#64748B] truncate mt-0.5">{r.claimed_email}</div>
                       )}
@@ -164,17 +235,28 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
                       {r.claimed_at ? 'Claimed' : 'Unclaimed'}
                     </span>
                   </div>
-                  {r.claimed_at && (
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
-                      variant="danger"
+                      variant="secondary"
                       size="sm"
-                      onClick={() => setResetTarget(r)}
-                      className="w-full gap-1.5"
+                      onClick={() => openEditModal(r)}
+                      className="flex-1 gap-1.5"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" /> Reset Claim
+                      <Edit3 className="w-3.5 h-3.5" /> Edit Attendance
                     </Button>
-                  )}
+                    {r.claimed_at && (
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={() => setResetTarget(r)}
+                        className="flex-1 gap-1.5"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> Reset Claim
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -186,11 +268,11 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
                   <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[13px] font-medium text-[#475569]">
                     <th className="py-3 px-4">UID</th>
                     <th className="py-3 px-4">Name</th>
-                    <th className="py-3 px-4">Unit</th>
-                    <th className="py-3 px-4">Department</th>
+                    <th className="py-3 px-4">Unit &amp; Department</th>
+                    <th className="py-3 px-4">Old Attendance (TAPV %)</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Claimed Email</th>
-                    <th className="py-3 px-4 text-right">Action</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECEEEB] text-[15px]">
@@ -200,8 +282,19 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
                         {r.uid}
                       </td>
                       <td className="py-3 px-4 text-[#172033]">{r.name}</td>
-                      <td className="py-3 px-4 text-[#475569] whitespace-nowrap">{r.unit_number}</td>
-                      <td className="py-3 px-4 text-[#475569]">{r.department}</td>
+                      <td className="py-3 px-4 text-[#475569]">
+                        <div className="font-medium text-[#172033]">{r.unit_number}</div>
+                        <div className="text-[13px] text-[#64748B]">{r.department}</div>
+                      </td>
+                      <td className="py-3 px-4 tabular-nums whitespace-nowrap">
+                        <div className="text-[14px] font-semibold text-[#172033]">
+                          {r.base_percentage}%
+                        </div>
+                        <div className="text-[12px] text-[#64748B]">
+                          M: {r.mandatory_attended}/{r.mandatory_conducted} &middot; S: {r.special_attended}
+                          {Number(r.bonus_pct) > 0 ? ` + ${Number(r.bonus_pct)}%` : ''}
+                        </div>
+                      </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
@@ -215,19 +308,28 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
                       </td>
                       <td className="py-3 px-4 text-[#475569] text-[14px]">{r.claimed_email || '—'}</td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {r.claimed_at ? (
+                        <div className="inline-flex items-center gap-2">
                           <Button
                             type="button"
-                            variant="danger"
+                            variant="secondary"
                             size="sm"
-                            onClick={() => setResetTarget(r)}
+                            onClick={() => openEditModal(r)}
                             className="gap-1.5"
                           >
-                            <RotateCcw className="w-3.5 h-3.5" /> Reset Claim
+                            <Edit3 className="w-3.5 h-3.5" /> Edit Attendance
                           </Button>
-                        ) : (
-                          <span className="text-[13px] text-[#94A3B8]">—</span>
-                        )}
+                          {r.claimed_at && (
+                            <Button
+                              type="button"
+                              variant="danger"
+                              size="sm"
+                              onClick={() => setResetTarget(r)}
+                              className="gap-1.5"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" /> Reset Claim
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -237,6 +339,94 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
           </>
         )}
       </div>
+
+      {/* Edit Historical Attendance Modal */}
+      <GlassModal
+        open={Boolean(editTarget)}
+        onClose={() => !savingEdit && setEditTarget(null)}
+        busy={savingEdit}
+        title={editTarget ? `Edit Old Attendance — ${editTarget.uid}` : ''}
+        subtitle={editTarget ? `${editTarget.name} · ${editTarget.unit_number}` : ''}
+        size="md"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={savingEdit}
+              onClick={() => setEditTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="edit-legacy-attendance-form"
+              variant="primary"
+              size="md"
+              loading={savingEdit}
+            >
+              Save Attendance
+            </Button>
+          </div>
+        }
+      >
+        {editTarget && (
+          <form id="edit-legacy-attendance-form" onSubmit={handleSaveAttendance} className="space-y-4">
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 flex items-center justify-between">
+              <span className="text-[13px] font-medium text-[#64748B]">Calculated Baseline TAPV (%)</span>
+              <span className="text-[18px] font-bold text-[#991B1B] tabular-nums">
+                {modalTapvPreview}%
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FloatingInput
+                id="edit_tnmpva"
+                name="mandatory_attended"
+                type="number"
+                min={0}
+                label="Mandatory Attended (TNMPVA)"
+                value={editForm.mandatory_attended}
+                onChange={(e) => setEditForm((p) => ({ ...p, mandatory_attended: e.target.value }))}
+                required
+              />
+              <FloatingInput
+                id="edit_tnmpuc"
+                name="mandatory_conducted"
+                type="number"
+                min={0}
+                label="Mandatory Conducted (TNMPUC)"
+                value={editForm.mandatory_conducted}
+                onChange={(e) => setEditForm((p) => ({ ...p, mandatory_conducted: e.target.value }))}
+                required
+              />
+              <FloatingInput
+                id="edit_tnspva"
+                name="special_attended"
+                type="number"
+                min={0}
+                label="Special Attended (TNSPVA)"
+                value={editForm.special_attended}
+                onChange={(e) => setEditForm((p) => ({ ...p, special_attended: e.target.value }))}
+                required
+              />
+              <FloatingInput
+                id="edit_bonus_pct"
+                name="bonus_pct"
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                label="Late Spot Bonus (%)"
+                value={editForm.bonus_pct}
+                onChange={(e) => setEditForm((p) => ({ ...p, bonus_pct: e.target.value }))}
+                required
+              />
+            </div>
+          </form>
+        )}
+      </GlassModal>
 
       <ConfirmationModal
         open={Boolean(resetTarget)}

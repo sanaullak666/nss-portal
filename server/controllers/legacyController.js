@@ -15,6 +15,7 @@ const {
 } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
 const { cacheBumpVersion, invalidateUserCache } = require('../config/redis');
+const { computeAdjustedPercentage } = require('../utils/attendanceReportHelper');
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const VERIFIED_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -91,6 +92,40 @@ function buildPortalUrls(req) {
   };
 }
 
+function buildLegacyAttendanceSummary(legacyRow, postCutoffClosedCount = 0) {
+  const mandatoryAttended = Number(legacyRow?.mandatory_attended || 0);
+  const mandatoryConducted = Number(legacyRow?.mandatory_conducted || 0);
+  const specialAttended = Number(legacyRow?.special_attended || 0);
+  const bonusPct = Number(legacyRow?.bonus_pct || 0);
+  const tap = mandatoryAttended + specialAttended;
+  const conducted = mandatoryConducted + Number(postCutoffClosedCount || 0);
+  const percentage = computeAdjustedPercentage(tap, conducted, bonusPct, true) ?? 0;
+
+  return {
+    mandatory_attended: mandatoryAttended,
+    mandatory_conducted: mandatoryConducted,
+    special_attended: specialAttended,
+    bonus_pct: bonusPct,
+    tap,
+    conducted,
+    post_cutoff_events: Number(postCutoffClosedCount || 0),
+    percentage
+  };
+}
+
+async function getPostCutoffClosedCount(unitNumber, executor = db.pool) {
+  const { rows } = await executor.query(
+    `SELECT COUNT(*)::int AS cnt
+     FROM events
+     WHERE status = 'closed'
+       AND COALESCE(is_special, FALSE) = FALSE
+       AND TO_CHAR(event_date, 'YYYY-MM-DD') > '2026-12-18'
+       AND (unit_number IS NULL OR unit_number = $1)`,
+    [unitNumber]
+  );
+  return rows[0]?.cnt || 0;
+}
+
 async function fetchUnclaimedLegacyRecord(uid, executor = db.pool) {
   const cleanUid = normalizeUid(uid);
   if (!cleanUid) {
@@ -98,7 +133,11 @@ async function fetchUnclaimedLegacyRecord(uid, executor = db.pool) {
   }
 
   const { rows: legacyRows } = await executor.query(
-    'SELECT uid, name, unit_number, department, claimed_at FROM legacy_volunteers WHERE uid = $1 LIMIT 1',
+    `SELECT uid, name, unit_number, department,
+            mandatory_attended, mandatory_conducted, special_attended, bonus_pct, claimed_at
+     FROM legacy_volunteers
+     WHERE uid = $1
+     LIMIT 1`,
     [cleanUid]
   );
   if (legacyRows.length === 0) {
@@ -123,7 +162,7 @@ async function fetchUnclaimedLegacyRecord(uid, executor = db.pool) {
 
 /**
  * POST /api/legacy/lookup
- * Looks up a 2026-2028 legacy UID and returns only uid, name, unit_number, department.
+ * Looks up a 2026-2028 legacy UID and returns identity + carried-over NSS attendance summary.
  */
 exports.lookupLegacyUid = async (req, res) => {
   try {
@@ -147,6 +186,9 @@ exports.lookupLegacyUid = async (req, res) => {
       });
     }
 
+    const postCutoffClosedCount = await getPostCutoffClosedCount(legacy.unit_number);
+    const attendance = buildLegacyAttendanceSummary(legacy, postCutoffClosedCount);
+
     return res.json({
       success: true,
       volunteer: {
@@ -154,7 +196,8 @@ exports.lookupLegacyUid = async (req, res) => {
         name: legacy.name,
         unit_number: legacy.unit_number,
         department: legacy.department
-      }
+      },
+      attendance
     });
   } catch (err) {
     console.error('Legacy UID lookup error:', err);
@@ -518,6 +561,8 @@ exports.claimLegacyUid = async (req, res) => {
     cacheBumpVersion('applications'),
     cacheBumpVersion('users'),
     cacheBumpVersion('certificates'),
+    cacheBumpVersion('attendance'),
+    cacheBumpVersion('dash'),
     invalidateUserCache(provisionResult.userId),
     logAudit(
       'LEGACY_UID_CLAIM',
@@ -552,25 +597,37 @@ exports.claimLegacyUid = async (req, res) => {
     console.warn('Legacy claim post-commit email failed:', mailErr?.message || mailErr);
   }
 
-  const responsePayload = {
-    success: true,
-    registrationId: insertedReg.registration_id,
-    status: 'Selected',
-    existingAccount: Boolean(provisionResult.existingUserAccount),
-    credentialsEmailed,
-    registration: {
-      registration_id: insertedReg.registration_id,
-      applicant_name: insertedReg.applicant_name,
-      unit_number: insertedReg.unit_number,
-      department: insertedReg.department,
-      course: insertedReg.course,
-      year_of_study: insertedReg.year_of_study,
-      status: insertedReg.status
-    },
-    message: provisionResult.existingUserAccount
-      ? `UID ${insertedReg.registration_id} claimed and linked to your volunteer account.`
-      : `UID ${insertedReg.registration_id} claimed and automatically approved! Login credentials have been emailed.`
-  };
+    const postCutoffClosedCount = await getPostCutoffClosedCount(insertedReg.unit_number);
+    const { rows: finalLegRows } = await db.pool.query(
+      `SELECT mandatory_attended, mandatory_conducted, special_attended, bonus_pct
+       FROM legacy_volunteers WHERE uid = $1 LIMIT 1`,
+      [insertedReg.registration_id]
+    );
+    const attendanceSummary = buildLegacyAttendanceSummary(
+      finalLegRows[0] || {},
+      postCutoffClosedCount
+    );
+
+    const responsePayload = {
+      success: true,
+      registrationId: insertedReg.registration_id,
+      status: 'Selected',
+      existingAccount: Boolean(provisionResult.existingUserAccount),
+      credentialsEmailed,
+      attendance: attendanceSummary,
+      registration: {
+        registration_id: insertedReg.registration_id,
+        applicant_name: insertedReg.applicant_name,
+        unit_number: insertedReg.unit_number,
+        department: insertedReg.department,
+        course: insertedReg.course,
+        year_of_study: insertedReg.year_of_study,
+        status: insertedReg.status
+      },
+      message: provisionResult.existingUserAccount
+        ? `UID ${insertedReg.registration_id} claimed and linked to your volunteer account.`
+        : `UID ${insertedReg.registration_id} claimed and automatically approved! Login credentials have been emailed.`
+    };
 
   if (req.session && typeof req.session.save === 'function') {
     return req.session.save(() => res.status(201).json(responsePayload));
@@ -610,7 +667,17 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
       unclaimed: rows.filter((r) => !r.claimed_at).length
     };
 
-    const filtered = rows.filter((r) => {
+    const enriched = rows.map((r) => {
+      const summaryRow = buildLegacyAttendanceSummary(r, 0);
+      return {
+        ...r,
+        bonus_pct: Number(r.bonus_pct || 0),
+        tap: summaryRow.tap,
+        base_percentage: summaryRow.percentage
+      };
+    });
+
+    const filtered = enriched.filter((r) => {
       if (filter === 'claimed' && !r.claimed_at) return false;
       if (filter === 'unclaimed' && r.claimed_at) return false;
       if (unit && r.unit_number !== unit) return false;
@@ -625,6 +692,87 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
   } catch (err) {
     console.error('Admin legacy list error:', err);
     return res.status(500).json({ success: false, error: 'Failed to load legacy UID records.' });
+  }
+};
+
+/**
+ * PATCH /api/admin/legacy-volunteers/:uid/attendance
+ * Admin-only edit of historical 2026-2028 attendance counts & bonus percentage.
+ */
+exports.updateLegacyAttendance = async (req, res) => {
+  const uid = normalizeUid(req.params.uid);
+  if (!uid) {
+    return res.status(400).json({ success: false, error: 'UID parameter is required.' });
+  }
+
+  const mandatoryAttended = Number(req.body?.mandatory_attended);
+  const mandatoryConducted = Number(req.body?.mandatory_conducted);
+  const specialAttended = Number(req.body?.special_attended);
+  const bonusPct = Number(req.body?.bonus_pct);
+
+  if (
+    !Number.isInteger(mandatoryAttended) ||
+    mandatoryAttended < 0 ||
+    !Number.isInteger(mandatoryConducted) ||
+    mandatoryConducted < 0 ||
+    !Number.isInteger(specialAttended) ||
+    specialAttended < 0 ||
+    Number.isNaN(bonusPct) ||
+    bonusPct < 0 ||
+    bonusPct > 100
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: 'TNMPVA, TNMPUC, TNSPVA must be integers >= 0 and Bonus % must be between 0 and 100.'
+    });
+  }
+
+  try {
+    const { rows } = await db.pool.query(
+      `UPDATE legacy_volunteers
+       SET mandatory_attended = $2,
+           mandatory_conducted = $3,
+           special_attended = $4,
+           bonus_pct = $5
+       WHERE uid = $1
+       RETURNING uid, name, unit_number, department,
+                 mandatory_attended, mandatory_conducted, special_attended, bonus_pct, claimed_at`,
+      [uid, mandatoryAttended, mandatoryConducted, specialAttended, Math.round(bonusPct * 100) / 100]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Legacy UID not found.' });
+    }
+
+    const updated = rows[0];
+    const postCutoffClosedCount = await getPostCutoffClosedCount(updated.unit_number);
+    const attendance = buildLegacyAttendanceSummary(updated, postCutoffClosedCount);
+
+    await Promise.all([
+      cacheBumpVersion('dash'),
+      cacheBumpVersion('attendance'),
+      cacheBumpVersion('certificates'),
+      logAudit(
+        'LEGACY_ATTENDANCE_UPDATE',
+        req.user?.username || req.user?.email || 'ADMIN',
+        `Updated legacy attendance for ${uid}: TNMPVA=${mandatoryAttended}, TNMPUC=${mandatoryConducted}, TNSPVA=${specialAttended}, bonus=${bonusPct}% (TAPV=${attendance.percentage}%)`
+      )
+    ]).catch(() => {});
+
+    return res.json({
+      success: true,
+      volunteer: {
+        ...updated,
+        bonus_pct: Number(updated.bonus_pct || 0),
+        tap: attendance.tap,
+        base_percentage: attendance.percentage
+      },
+      attendance,
+      message: `Updated historical attendance for ${uid} (${attendance.percentage}%).`
+    });
+  } catch (err) {
+    console.error('Admin update legacy attendance error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update legacy attendance.' });
   }
 };
 

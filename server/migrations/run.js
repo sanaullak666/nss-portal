@@ -71,6 +71,23 @@ async function runMigrations() {
     }
   } finally {
     client.release();
+  }
+
+  try {
+    // If legacy_volunteers exists and is empty (e.g. after schema reset) and local CSV is present, auto-seed the 199 rows
+    const { rows: legTbl } = await pool.query(
+      "SELECT to_regclass('public.legacy_volunteers') IS NOT NULL AS exists"
+    );
+    if (legTbl[0]?.exists) {
+      const { rows: cntRows } = await pool.query('SELECT COUNT(*)::int AS cnt FROM legacy_volunteers');
+      const legacyCsvPath = path.resolve(__dirname, '../../database/legacy/batch_2026-2028_volunteers.csv');
+      if ((cntRows[0]?.cnt || 0) === 0 && fs.existsSync(legacyCsvPath)) {
+        const { seedLegacyVolunteers } = require('../../database/seedLegacyVolunteers');
+        const seedRes = await seedLegacyVolunteers({ dryRun: false, csvPath: legacyCsvPath });
+        console.log(`Auto-restored ${seedRes.totalRows} 2026-2028 legacy volunteers into legacy_volunteers.`);
+      }
+    }
+  } finally {
     await pool.end();
   }
 }

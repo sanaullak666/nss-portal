@@ -7,6 +7,7 @@ const { csrfProtection } = require('../middleware/csrfMiddleware');
 router.use(requireAuth, mustChangePasswordGuard, requireRole('admin'));
 
 router.get('/', legacyController.listAdminLegacyVolunteers);
+router.patch('/:uid/attendance', csrfProtection, legacyController.updateLegacyAttendance);
 router.post('/:uid/reset', csrfProtection, legacyController.resetLegacyClaim);
 
 module.exports = router;

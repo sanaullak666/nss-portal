@@ -85,13 +85,16 @@ async function runTests() {
       `Expected Unit 1 generated ID suffix >= 1163, got ${nextUnit1Id}`
     );
 
-    // 3. Lookup tests (public fields only, unknown UID 404)
+    // 3. Lookup tests (public fields only + attendance preview, unknown UID 404)
     {
       const resOk = createMockRes();
       await legacyController.lookupLegacyUid(makeMockReq({ uid: 'punss-u1066' }), resOk);
       assert.strictEqual(resOk.statusCode, 200);
       assert.strictEqual(resOk.body.volunteer.uid, 'PUNSS-U1066');
       assert.strictEqual(Object.keys(resOk.body.volunteer).sort().join(','), 'department,name,uid,unit_number');
+      assert.strictEqual(resOk.body.attendance.mandatory_attended, 8);
+      assert.strictEqual(resOk.body.attendance.mandatory_conducted, 15);
+      assert.strictEqual(resOk.body.attendance.bonus_pct, 30);
 
       const resMissing = createMockRes();
       await legacyController.lookupLegacyUid(makeMockReq({ uid: 'PUNSS-U9999' }), resMissing);
@@ -326,6 +329,33 @@ async function runTests() {
       assert.strictEqual(legRow.attendedEvents, 10);
       assert.strictEqual(legRow.totalEvents, 16);
       assert.strictEqual(legRow.attendancePercentage, 92.5);
+
+      // Whole-record unit & overall summary must reflect legacy attendance too
+      const unit1Comp = rep.unitComparisons.find((u) => u.unit_number === u1066.unit_number);
+      assert.strictEqual(unit1Comp.hasAttendanceData, true);
+      // Average of U1066 (92.5) and Fresh (0) = 46.25
+      assert.strictEqual(unit1Comp.attendancePercentage, 46.25);
+      assert.strictEqual(rep.summary.overallAttendancePercentage, 46.25);
+
+      // Admin Edit Attendance test on U1066 (then restore back to 8/15/0/+30)
+      const editRes = createMockRes();
+      await legacyController.updateLegacyAttendance(
+        makeMockReq(
+          { mandatory_attended: 10, mandatory_conducted: 15, special_attended: 0, bonus_pct: 30 },
+          { params: { uid }, user: { role: 'admin', username: 'test-admin' } }
+        ),
+        editRes
+      );
+      assert.strictEqual(editRes.statusCode, 200);
+      assert.strictEqual(editRes.body.volunteer.mandatory_attended, 10);
+
+      await legacyController.updateLegacyAttendance(
+        makeMockReq(
+          { mandatory_attended: 8, mandatory_conducted: 15, special_attended: 0, bonus_pct: 30 },
+          { params: { uid }, user: { role: 'admin', username: 'test-admin' } }
+        ),
+        createMockRes()
+      );
 
       const freshRow = rep.volunteerReports.find((r) => r.id === 5002);
       // Fresh saw 101 (absent), 102 (absent), 103 special unmarked -> attended 0 / conducted 2 = 0%

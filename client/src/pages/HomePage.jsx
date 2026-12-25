@@ -195,7 +195,7 @@ export default function HomePage() {
                     >
                       <Link to="/register?mode=legacy">
                         <Award className="w-4 h-4" strokeWidth={1.75} />
-                        Already have NSS PU ID
+                        Already have NSS PU UID
                       </Link>
                     </Button>
 
@@ -228,7 +228,7 @@ export default function HomePage() {
                     >
                       <Link to="/register?mode=legacy">
                         <Award className="w-4 h-4" strokeWidth={1.75} />
-                        Already have NSS PU ID
+                        Already have NSS PU UID
                       </Link>
                     </Button>
                   </>
@@ -614,7 +614,7 @@ export default function HomePage() {
             >
               <Link to="/register?mode=legacy">
                 <Award className="w-4 h-4" />
-                Already have NSS PU ID
+                Already have NSS PU UID
               </Link>
             </Button>
             <Button asChild variant="secondary" size="md">

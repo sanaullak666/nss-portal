@@ -264,7 +264,11 @@ function computeAttendanceReport({
       conductedEventIds: new Set(),
       attendedInstances: 0,
       missedInstances: 0,
-      unmarkedInstances: 0
+      unmarkedInstances: 0,
+      legacyAttendedInstances: 0,
+      legacyMissedInstances: 0,
+      hasLegacy: false,
+      volunteerPercentages: []
     });
   }
 
@@ -415,29 +419,57 @@ function computeAttendanceReport({
 
   const includeLegacyBaseline = !eventId && !startDate && !endDate && !academicYear;
 
-  const volunteerReports = Array.from(volAccum.values())
-    .map((v) => {
-      const baseAttended =
-        includeLegacyBaseline && v.isLegacy
-          ? v.legacyMandatoryAttended + v.legacySpecialAttended
-          : 0;
-      const baseConducted =
-        includeLegacyBaseline && v.isLegacy ? v.legacyMandatoryConducted : 0;
-      const bonusPct = includeLegacyBaseline && v.isLegacy ? v.legacyBonusPct : 0;
+  let totalLegacyAttendedInstances = 0;
+  let totalLegacyMissedInstances = 0;
+  let anyLegacyVolunteers = false;
+  const legacyAwareVolunteersWithData = [];
 
-      const attendedEvents = baseAttended + v.newNormalAttended + v.newSpecialAttended;
-      const finalized = baseConducted + v.newNormalAttended + v.missedEvents;
-      const pct = computeAdjustedPercentage(attendedEvents, finalized, bonusPct, v.isLegacy);
-      const hasAttendanceData = finalized > 0 || attendedEvents > 0;
-      return {
-        ...v,
-        attendedEvents,
-        totalEvents: finalized,
-        bonusPct,
-        attendancePercentage: pct ?? 0,
-        hasAttendanceData
-      };
-    })
+  const allComputedVolunteers = Array.from(volAccum.values()).map((v) => {
+    const isUsingLegacy = includeLegacyBaseline && v.isLegacy;
+    const baseAttended = isUsingLegacy ? v.legacyMandatoryAttended + v.legacySpecialAttended : 0;
+    const baseConducted = isUsingLegacy ? v.legacyMandatoryConducted : 0;
+    const baseMissed = isUsingLegacy ? Math.max(0, baseConducted - v.legacyMandatoryAttended) : 0;
+    const bonusPct = isUsingLegacy ? v.legacyBonusPct : 0;
+
+    const attendedEvents = baseAttended + v.newNormalAttended + v.newSpecialAttended;
+    const finalized = baseConducted + v.newNormalAttended + v.missedEvents;
+    const pct = computeAdjustedPercentage(attendedEvents, finalized, bonusPct, v.isLegacy);
+    const hasAttendanceData = finalized > 0 || attendedEvents > 0;
+
+    const computedRow = {
+      ...v,
+      attendedEvents,
+      totalEvents: finalized,
+      bonusPct,
+      attendancePercentage: pct ?? 0,
+      hasAttendanceData
+    };
+
+    if (isUsingLegacy) {
+      anyLegacyVolunteers = true;
+      totalLegacyAttendedInstances += baseAttended;
+      totalLegacyMissedInstances += baseMissed;
+      const yaLegacy = ensureYearAcc('2026-27');
+      yaLegacy.attended += baseAttended;
+      yaLegacy.missed += baseMissed;
+      const ua = unitAccum.get(v.unit_number);
+      if (ua) {
+        ua.hasLegacy = true;
+        ua.legacyAttendedInstances += baseAttended;
+        ua.legacyMissedInstances += baseMissed;
+      }
+    }
+
+    if (hasAttendanceData) {
+      legacyAwareVolunteersWithData.push(computedRow);
+      const ua = unitAccum.get(v.unit_number);
+      if (ua) ua.volunteerPercentages.push(computedRow.attendancePercentage);
+    }
+
+    return computedRow;
+  });
+
+  const volunteerReports = allComputedVolunteers
     .filter(matchesStanding)
     .sort((a, b) => {
       if (a.hasAttendanceData !== b.hasAttendanceData) return a.hasAttendanceData ? -1 : 1;
@@ -448,19 +480,28 @@ function computeAttendanceReport({
       return a.name.localeCompare(b.name);
     });
 
-  // 10. Build unit comparisons
+  // 10. Build unit comparisons (roll up legacy baselines + bonuses for units containing legacy volunteers)
   const unitComparisons = Array.from(unitAccum.values()).map((u) => {
-    const finalized = u.attendedInstances + u.missedInstances;
-    const pct = computePercentage(u.attendedInstances, finalized);
+    const attendedTotal = u.attendedInstances + u.legacyAttendedInstances;
+    const missedTotal = u.missedInstances + u.legacyMissedInstances;
+    const finalized = attendedTotal + missedTotal;
+    const pct =
+      u.hasLegacy && u.volunteerPercentages.length > 0
+        ? Math.round(
+            (u.volunteerPercentages.reduce((sum, x) => sum + x, 0) /
+              u.volunteerPercentages.length) *
+              100
+          ) / 100
+        : computePercentage(attendedTotal, finalized);
     return {
       unit_number: u.unit_number,
       volunteers: u.volunteers,
       conductedEvents: u.conductedEventIds.size,
-      attendedInstances: u.attendedInstances,
-      missedInstances: u.missedInstances,
+      attendedInstances: attendedTotal,
+      missedInstances: missedTotal,
       unmarkedInstances: u.unmarkedInstances,
       attendancePercentage: pct ?? 0,
-      hasAttendanceData: finalized > 0
+      hasAttendanceData: finalized > 0 || (u.hasLegacy && u.volunteerPercentages.length > 0)
     };
   });
 
@@ -497,8 +538,17 @@ function computeAttendanceReport({
     })
     .sort((a, b) => (a.academicYear < b.academicYear ? 1 : -1));
 
-  const totalFinalizedInstances = totalAttendedInstances + totalMissedInstances;
-  const overallPct = computePercentage(totalAttendedInstances, totalFinalizedInstances);
+  const totalAttendedWithLegacy = totalAttendedInstances + totalLegacyAttendedInstances;
+  const totalMissedWithLegacy = totalMissedInstances + totalLegacyMissedInstances;
+  const totalFinalizedInstances = totalAttendedWithLegacy + totalMissedWithLegacy;
+  const overallPct =
+    anyLegacyVolunteers && legacyAwareVolunteersWithData.length > 0
+      ? Math.round(
+          (legacyAwareVolunteersWithData.reduce((sum, x) => sum + x.attendancePercentage, 0) /
+            legacyAwareVolunteersWithData.length) *
+            100
+        ) / 100
+      : computePercentage(totalAttendedWithLegacy, totalFinalizedInstances);
 
   return {
     summary: {
@@ -506,11 +556,13 @@ function computeAttendanceReport({
       totalEventsInScope: filteredEvents.length,
       totalVolunteers: filteredVolunteers.length,
       totalAttendanceRecords: totalFinalizedInstances,
-      totalAttendedInstances,
-      totalMissedInstances,
+      totalAttendedInstances: totalAttendedWithLegacy,
+      totalMissedInstances: totalMissedWithLegacy,
       totalUnmarkedInstances,
       overallAttendancePercentage: overallPct ?? 0,
-      hasAttendanceData: totalFinalizedInstances > 0
+      hasAttendanceData:
+        totalFinalizedInstances > 0 ||
+        (anyLegacyVolunteers && legacyAwareVolunteersWithData.length > 0)
     },
     volunteerReports,
     eventReports,
