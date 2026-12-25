@@ -334,7 +334,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {[
           { to: '/admin/applicants', label: 'Review Applicants', icon: CheckSquare, tone: 'bg-[#EEF2FF] text-[#0F1F5C]' },
-          { to: '/admin/coordinators', label: 'Unit Leaders', icon: Users, tone: 'bg-sky-50 text-sky-700' },
+          { to: '/admin/coordinators', label: 'Leaders Panel', icon: Users, tone: 'bg-sky-50 text-sky-700' },
           { to: '/admin/certificates', label: 'Certificates', icon: Award, tone: 'bg-amber-50 text-amber-700' },
           { to: '/admin/announcements', label: 'Send Notice', icon: Megaphone, tone: 'bg-slate-100 text-[#172033]' }
         ].map((item) => {
