@@ -182,8 +182,20 @@ export default function HomePage() {
                   <>
                     <Button asChild variant="primary" size="md" className="gap-2">
                       <Link to="/register">
-                        Register as Volunteer
+                        Register Application
                         <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                      </Link>
+                    </Button>
+
+                    <Button
+                      asChild
+                      variant="secondary"
+                      size="md"
+                      className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/25"
+                    >
+                      <Link to="/register?mode=legacy">
+                        <Award className="w-4 h-4" strokeWidth={1.75} />
+                        Already have NSS PU ID
                       </Link>
                     </Button>
 
@@ -200,12 +212,26 @@ export default function HomePage() {
                     </Button>
                   </>
                 ) : (
-                  <Button asChild variant="primary" size="md" className="gap-2">
-                    <Link to="/track-registration">
-                      <Search className="w-4 h-4" strokeWidth={1.75} />
-                      Track Application
-                    </Link>
-                  </Button>
+                  <>
+                    <Button asChild variant="primary" size="md" className="gap-2">
+                      <Link to="/track-registration">
+                        <Search className="w-4 h-4" strokeWidth={1.75} />
+                        Track Application
+                      </Link>
+                    </Button>
+
+                    <Button
+                      asChild
+                      variant="secondary"
+                      size="md"
+                      className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/25"
+                    >
+                      <Link to="/register?mode=legacy">
+                        <Award className="w-4 h-4" strokeWidth={1.75} />
+                        Already have NSS PU ID
+                      </Link>
+                    </Button>
+                  </>
                 )}
 
                 <Button
@@ -573,9 +599,22 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Button asChild variant="primary" size="md" className="gap-2">
-              <Link to="/register">
-                Register Now <ArrowRight className="w-4 h-4" />
+            {acceptingRegistrations && (
+              <Button asChild variant="primary" size="md" className="gap-2">
+                <Link to="/register">
+                  Register Application <ArrowRight className="w-4 h-4" />
+                </Link>
+              </Button>
+            )}
+            <Button
+              asChild
+              variant={acceptingRegistrations ? 'secondary' : 'primary'}
+              size="md"
+              className="gap-2"
+            >
+              <Link to="/register?mode=legacy">
+                <Award className="w-4 h-4" />
+                Already have NSS PU ID
               </Link>
             </Button>
             <Button asChild variant="secondary" size="md">

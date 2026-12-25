@@ -52,6 +52,12 @@ export default function RegisterPage() {
   const [registrationMode, setRegistrationMode] = useState(
     searchParams.get('mode') === 'legacy' || Boolean(initialUidParam) ? 'legacy' : 'new'
   );
+
+  useEffect(() => {
+    if (searchParams.get('mode') === 'legacy' || searchParams.get('uid')) {
+      setRegistrationMode('legacy');
+    }
+  }, [searchParams]);
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
   const [loadingConstants, setLoadingConstants] = useState(true);
