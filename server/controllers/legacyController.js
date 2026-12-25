@@ -8,12 +8,8 @@ const {
   buildRegistrationPayload,
   mapRegistrationDuplicateError
 } = require('./registrationController');
-const { provisionVolunteerForRegistration } = require('./applicantsController');
-const {
-  sendLegacyClaimOtpEmail,
-  sendSelectionApprovalEmail,
-  sendLegacyPasswordResetNoticeEmail
-} = require('../utils/emailService');
+const { applySelectionStatusTransition } = require('./applicantsController');
+const { sendLegacyClaimOtpEmail } = require('../utils/emailService');
 const { logAudit } = require('../utils/auditLogger');
 const { cacheBumpVersion, invalidateUserCache } = require('../config/redis');
 const { computeAdjustedPercentage } = require('../utils/attendanceReportHelper');
@@ -441,7 +437,6 @@ exports.claimLegacyUid = async (req, res) => {
 
   const client = await db.pool.connect();
   let insertedReg = null;
-  let provisionResult = null;
 
   try {
     await client.query('BEGIN');
@@ -464,7 +459,7 @@ exports.claimLegacyUid = async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(409).json({
         success: false,
-        error: 'This PU NSS UID has already been claimed. Please sign in or reset your password.'
+        error: 'This PU NSS UID has already been claimed. Please sign in or check application status.'
       });
     }
 
@@ -494,6 +489,18 @@ exports.claimLegacyUid = async (req, res) => {
       });
     }
 
+    const { rows: existingUsers } = await client.query(
+      'SELECT role FROM users WHERE LOWER(email) = $1 LIMIT 1',
+      [email]
+    );
+    if (existingUsers.length > 0 && existingUsers[0].role !== 'volunteer') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        error: `Email ${email} already belongs to a ${existingUsers[0].role} account.`
+      });
+    }
+
     const registrationData = buildRegistrationPayload(normalizedInput, {
       assignedUnit: legacy.unit_number,
       registrationId: legacy.uid
@@ -502,20 +509,12 @@ exports.claimLegacyUid = async (req, res) => {
     registrationData.unit_number = legacy.unit_number;
     registrationData.department = legacy.department;
 
+    // Submit as Pending ('Active') until NSS Admin approves and triggers login provisioning
     insertedReg = await RegistrationModel.create(registrationData, {
-      status: 'Selected',
+      status: 'Active',
       client,
       returnRow: true
     });
-
-    provisionResult = await provisionVolunteerForRegistration(client, insertedReg);
-    if (!provisionResult.ok) {
-      await client.query('ROLLBACK');
-      return res.status(provisionResult.statusCode || 409).json({
-        success: false,
-        error: provisionResult.error || 'Failed to provision volunteer login account.'
-      });
-    }
 
     await client.query(
       'UPDATE legacy_volunteers SET claimed_at = NOW() WHERE uid = $1',
@@ -534,7 +533,7 @@ exports.claimLegacyUid = async (req, res) => {
       if (msg.includes('registration_id') || err.constraint === 'registrations_registration_id_key') {
         return res.status(409).json({
           success: false,
-          error: 'This PU NSS UID has already been claimed. Please sign in or reset your password.'
+          error: 'This PU NSS UID has already been claimed. Please sign in or check application status.'
         });
       }
       const mapped = mapRegistrationDuplicateError(err);
@@ -552,7 +551,7 @@ exports.claimLegacyUid = async (req, res) => {
     client.release();
   }
 
-  // Post-commit cache invalidation, session receipt authorization & email notification
+  // Post-commit cache invalidation, session receipt authorization & audit log (no login/password yet)
   if (req.session) {
     req.session.verifiedStudentRegId = insertedReg.registration_id;
     delete req.session.legacyOtp;
@@ -560,75 +559,43 @@ exports.claimLegacyUid = async (req, res) => {
 
   await Promise.all([
     cacheBumpVersion('applications'),
-    cacheBumpVersion('users'),
-    cacheBumpVersion('certificates'),
-    cacheBumpVersion('attendance'),
     cacheBumpVersion('dash'),
-    invalidateUserCache(provisionResult.userId),
     logAudit(
-      'LEGACY_UID_CLAIM',
+      'LEGACY_UID_CLAIM_SUBMITTED',
       'VOLUNTEER',
-      `Claimed PU NSS UID ${insertedReg.registration_id} (${insertedReg.unit_number}) with email ${insertedReg.email}`
+      `Submitted PU NSS UID ${insertedReg.registration_id} (${insertedReg.unit_number}) claim with email ${insertedReg.email} (pending Admin approval)`
     )
   ]).catch(() => {});
 
-  const { loginUrl, resetUrl } = buildPortalUrls(req);
-  let credentialsEmailed = false;
+  const postCutoffClosedCount = await getPostCutoffClosedCount(insertedReg.unit_number);
+  const { rows: finalLegRows } = await db.pool.query(
+    `SELECT mandatory_attended, mandatory_conducted, special_attended, bonus_pct
+     FROM legacy_volunteers WHERE uid = $1 LIMIT 1`,
+    [insertedReg.registration_id]
+  );
+  const attendanceSummary = buildLegacyAttendanceSummary(
+    finalLegRows[0] || {},
+    postCutoffClosedCount
+  );
 
-  try {
-    if (provisionResult.newlyCreatedAccount && provisionResult.tempPassword) {
-      if (mailOverride && typeof mailOverride.sendApproval === 'function') {
-        await mailOverride.sendApproval(insertedReg, provisionResult.tempPassword, loginUrl);
-      } else {
-        await sendSelectionApprovalEmail(insertedReg, provisionResult.tempPassword, loginUrl);
-      }
-      if (provisionResult.volunteerId) {
-        await VolunteerModel.markCredentialsEmailSent(provisionResult.volunteerId);
-      }
-      credentialsEmailed = true;
-    } else if (provisionResult.existingUserAccount) {
-      if (mailOverride && typeof mailOverride.sendResetNotice === 'function') {
-        await mailOverride.sendResetNotice(insertedReg, { loginUrl, resetUrl });
-      } else {
-        await sendLegacyPasswordResetNoticeEmail(insertedReg, { loginUrl, resetUrl });
-      }
-      credentialsEmailed = true;
-    }
-  } catch (mailErr) {
-    console.warn('Legacy claim post-commit email failed:', mailErr?.message || mailErr);
-  }
-
-    const postCutoffClosedCount = await getPostCutoffClosedCount(insertedReg.unit_number);
-    const { rows: finalLegRows } = await db.pool.query(
-      `SELECT mandatory_attended, mandatory_conducted, special_attended, bonus_pct
-       FROM legacy_volunteers WHERE uid = $1 LIMIT 1`,
-      [insertedReg.registration_id]
-    );
-    const attendanceSummary = buildLegacyAttendanceSummary(
-      finalLegRows[0] || {},
-      postCutoffClosedCount
-    );
-
-    const responsePayload = {
-      success: true,
-      registrationId: insertedReg.registration_id,
-      status: 'Selected',
-      existingAccount: Boolean(provisionResult.existingUserAccount),
-      credentialsEmailed,
-      attendance: attendanceSummary,
-      registration: {
-        registration_id: insertedReg.registration_id,
-        applicant_name: insertedReg.applicant_name,
-        unit_number: insertedReg.unit_number,
-        department: insertedReg.department,
-        course: insertedReg.course,
-        year_of_study: insertedReg.year_of_study,
-        status: insertedReg.status
-      },
-      message: provisionResult.existingUserAccount
-        ? `UID ${insertedReg.registration_id} claimed and linked to your volunteer account.`
-        : `UID ${insertedReg.registration_id} claimed and automatically approved! Login credentials have been emailed.`
-    };
+  const responsePayload = {
+    success: true,
+    registrationId: insertedReg.registration_id,
+    status: 'Active',
+    pendingApproval: true,
+    credentialsEmailed: false,
+    attendance: attendanceSummary,
+    registration: {
+      registration_id: insertedReg.registration_id,
+      applicant_name: insertedReg.applicant_name,
+      unit_number: insertedReg.unit_number,
+      department: insertedReg.department,
+      course: insertedReg.course,
+      year_of_study: insertedReg.year_of_study,
+      status: insertedReg.status
+    },
+    message: `UID ${insertedReg.registration_id} claim submitted for NSS Admin approval. Once approved, your temporary login password will be sent to ${insertedReg.email}.`
+  };
 
   if (req.session && typeof req.session.save === 'function') {
     return req.session.save(() => res.status(201).json(responsePayload));
@@ -652,6 +619,7 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
               lv.special_attended, lv.bonus_pct,
               lv.claimed_at,
               r.email AS claimed_email,
+              r.status AS claim_status,
               r.id AS registration_row_id,
               v.id AS volunteer_id,
               u.id AS user_id
@@ -662,25 +630,38 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
        ORDER BY lv.unit_number ASC, lv.uid ASC`
     );
 
-    const summary = {
-      total: rows.length,
-      claimed: rows.filter((r) => Boolean(r.claimed_at)).length,
-      unclaimed: rows.filter((r) => !r.claimed_at).length
-    };
-
     const enriched = rows.map((r) => {
       const summaryRow = buildLegacyAttendanceSummary(r, 0);
+      let state = 'unclaimed';
+      if (r.claim_status === 'Selected' || (r.claimed_at && r.volunteer_id)) {
+        state = 'approved';
+      } else if (r.claim_status === 'Rejected') {
+        state = 'rejected';
+      } else if (r.claimed_at || r.claim_status === 'Active') {
+        state = 'pending';
+      }
       return {
         ...r,
+        claim_state: state,
         bonus_pct: Number(r.bonus_pct || 0),
         tap: summaryRow.tap,
         base_percentage: summaryRow.percentage
       };
     });
 
+    const summary = {
+      total: enriched.length,
+      claimed: enriched.filter((r) => r.claim_state !== 'unclaimed').length,
+      pending: enriched.filter((r) => r.claim_state === 'pending').length,
+      approved: enriched.filter((r) => r.claim_state === 'approved').length,
+      unclaimed: enriched.filter((r) => r.claim_state === 'unclaimed').length
+    };
+
     const filtered = enriched.filter((r) => {
-      if (filter === 'claimed' && !r.claimed_at) return false;
-      if (filter === 'unclaimed' && r.claimed_at) return false;
+      if (filter === 'claimed' && r.claim_state === 'unclaimed') return false;
+      if (filter === 'pending' && r.claim_state !== 'pending') return false;
+      if (filter === 'approved' && r.claim_state !== 'approved') return false;
+      if (filter === 'unclaimed' && r.claim_state !== 'unclaimed') return false;
       if (unit && r.unit_number !== unit) return false;
       if (q) {
         const hay = `${r.uid} ${r.name} ${r.department} ${r.claimed_email || ''}`.toLowerCase();
@@ -693,6 +674,74 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
   } catch (err) {
     console.error('Admin legacy list error:', err);
     return res.status(500).json({ success: false, error: 'Failed to load legacy UID records.' });
+  }
+};
+
+/**
+ * POST /api/admin/legacy-volunteers/:uid/approve
+ * Admin-only approval of a pending 2026-2028 UID claim (provisions account & sends temporary password).
+ */
+exports.approveLegacyClaim = async (req, res) => {
+  const uid = normalizeUid(req.params.uid);
+  if (!uid) {
+    return res.status(400).json({ success: false, error: 'UID parameter is required.' });
+  }
+
+  try {
+    const { rows } = await db.pool.query(
+      'SELECT id, registration_id, status FROM registrations WHERE registration_id = $1 LIMIT 1',
+      [uid]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'No submitted claim registration found for this UID yet.'
+      });
+    }
+
+    const regRow = rows[0];
+    const { loginUrl, resetUrl } = buildPortalUrls(req);
+    const result = await applySelectionStatusTransition({
+      regId: regRow.id,
+      status: 'Selected',
+      actorUser: req.user,
+      confirmOverride: true,
+      loginUrl,
+      resetUrl,
+      onApprovalEmail:
+        mailOverride && typeof mailOverride.sendApproval === 'function'
+          ? (reg, { tempPassword, loginUrl: lUrl }) =>
+              mailOverride.sendApproval(reg, tempPassword, lUrl)
+          : null,
+      onResetNoticeEmail:
+        mailOverride && typeof mailOverride.sendResetNotice === 'function'
+          ? (reg, urls) => mailOverride.sendResetNotice(reg, urls)
+          : null
+    });
+
+    if (!result.ok) {
+      return res.status(result.statusCode || 400).json({
+        success: false,
+        error: result.error || 'Failed to approve legacy UID claim.'
+      });
+    }
+
+    return res.json({
+      success: true,
+      registration_id: result.registration_id,
+      status: result.status,
+      accountCreated: result.accountCreated,
+      emailSent: result.emailSent,
+      emailError: result.emailError,
+      message: result.accountCreated
+        ? `Approved ${uid}. Login created and temporary password email ${
+            result.emailSent ? 'sent' : 'queued/failed'
+          }.`
+        : `Approved ${uid}.`
+    });
+  } catch (err) {
+    console.error('Admin approve legacy claim error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to approve legacy UID claim.' });
   }
 };
 

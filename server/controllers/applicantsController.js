@@ -19,7 +19,11 @@ const {
   exportActiveRegistrationsToExcel
 } = require('../utils/excelExporter');
 const { logAudit } = require('../utils/auditLogger');
-const { sendSelectionApprovalEmail, sendRejectionEmail } = require('../utils/emailService');
+const {
+  sendSelectionApprovalEmail,
+  sendRejectionEmail,
+  sendLegacyPasswordResetNoticeEmail
+} = require('../utils/emailService');
 const NotificationModel = require('../models/notificationModel');
 const { notifyUsers } = require('../services/pushService');
 const { cacheBumpVersion, cacheDel, invalidateUserCache } = require('../config/redis');
@@ -91,12 +95,23 @@ async function provisionVolunteerForRegistration(client, reg) {
   };
 }
 
-async function applySelectionStatusTransition({ regId, status, actorUser, confirmOverride, loginUrl }) {
+async function applySelectionStatusTransition({
+  regId,
+  status,
+  actorUser,
+  confirmOverride,
+  loginUrl,
+  resetUrl = null,
+  onApprovalEmail = null,
+  onResetNoticeEmail = null
+}) {
   const client = await db.pool.connect();
   let reg = null;
   let volunteerId = null;
   let tempPassword = null;
   let newlyCreatedAccount = false;
+  let existingUserAccount = false;
+  let isLegacyUid = false;
 
   try {
     await client.query('BEGIN');
@@ -110,6 +125,21 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
       return { ok: false, statusCode: 404, error: 'Applicant not found.' };
     }
     reg = regRows[0];
+
+    const { rows: legacyRows } = await client.query(
+      'SELECT uid FROM legacy_volunteers WHERE uid = $1 LIMIT 1',
+      [reg.registration_id]
+    );
+    isLegacyUid = legacyRows.length > 0;
+
+    if (isLegacyUid && actorUser.role !== 'admin') {
+      await client.query('ROLLBACK');
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'Legacy 2026–2028 UID claims require NSS Admin approval.'
+      };
+    }
 
     if (actorUser.role === 'coordinator' && reg.unit_number !== actorUser.unit_number) {
       await client.query('ROLLBACK');
@@ -167,6 +197,7 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
         volunteerId = prov.volunteerId;
         tempPassword = prov.tempPassword;
         newlyCreatedAccount = prov.newlyCreatedAccount;
+        existingUserAccount = prov.existingUserAccount;
       } else {
         volunteerId = existingVol.id;
         const { rows: conflictUsers } = await client.query(
@@ -199,6 +230,8 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
     await client.query('COMMIT');
     await Promise.allSettled([
       existingVol?.user_id ? invalidateUserCache(existingVol.user_id) : Promise.resolve(),
+      cacheBumpVersion('applications'),
+      cacheBumpVersion('attendance'),
       cacheBumpVersion('dash')
     ]);
   } catch (err) {
@@ -214,11 +247,27 @@ async function applySelectionStatusTransition({ regId, status, actorUser, confir
 
   if (status === 'Selected' && newlyCreatedAccount && tempPassword) {
     try {
-      await sendSelectionApprovalEmail(reg, { tempPassword, loginUrl, throwOnError: true });
+      if (onApprovalEmail) {
+        await onApprovalEmail(reg, { tempPassword, loginUrl });
+      } else {
+        await sendSelectionApprovalEmail(reg, { tempPassword, loginUrl, throwOnError: true });
+      }
       emailSent = true;
       if (volunteerId) {
         await VolunteerModel.markCredentialsEmailSent(volunteerId, true);
       }
+    } catch (mailErr) {
+      emailSent = false;
+      emailError = mailErr.message;
+    }
+  } else if (status === 'Selected' && existingUserAccount && isLegacyUid) {
+    try {
+      if (onResetNoticeEmail) {
+        await onResetNoticeEmail(reg, { loginUrl, resetUrl });
+      } else {
+        await sendLegacyPasswordResetNoticeEmail(reg, { loginUrl, resetUrl });
+      }
+      emailSent = true;
     } catch (mailErr) {
       emailSent = false;
       emailError = mailErr.message;
@@ -949,3 +998,4 @@ exports.updateAcceptingRegistrations = async (req, res) => {
 };
 
 exports.provisionVolunteerForRegistration = provisionVolunteerForRegistration;
+exports.applySelectionStatusTransition = applySelectionStatusTransition;

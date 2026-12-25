@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, Edit3, Plus, RotateCcw, Search } from 'lucide-react';
+import { Award, CheckCircle2, Edit3, Plus, RotateCcw, Search } from 'lucide-react';
 import api from '../../api/client';
 import notify from '../../lib/toast';
 import AlertBanner from '../ui/AlertBanner';
@@ -37,6 +37,32 @@ const INITIAL_ADD_FORM = {
   bonus_pct: '0'
 };
 
+function getClaimStateBadge(row) {
+  const state = row.claim_state || (row.claimed_at ? 'approved' : 'unclaimed');
+  if (state === 'approved') {
+    return {
+      label: 'Approved',
+      classes: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    };
+  }
+  if (state === 'pending') {
+    return {
+      label: 'Pending Approval',
+      classes: 'bg-amber-50 text-amber-800 border-amber-200'
+    };
+  }
+  if (state === 'rejected') {
+    return {
+      label: 'Rejected',
+      classes: 'bg-red-50 text-red-700 border-red-200'
+    };
+  }
+  return {
+    label: 'Unclaimed',
+    classes: 'bg-slate-100 text-slate-700 border-slate-200'
+  };
+}
+
 export default function LegacyUidAdminPanel({
   units = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'],
   departments = [],
@@ -44,7 +70,7 @@ export default function LegacyUidAdminPanel({
   onResetDone
 }) {
   const [rows, setRows] = useState([]);
-  const [summary, setSummary] = useState({ total: 0, claimed: 0, unclaimed: 0 });
+  const [summary, setSummary] = useState({ total: 0, claimed: 0, pending: 0, approved: 0, unclaimed: 0 });
   const [filter, setFilter] = useState('all');
   const [unit, setUnit] = useState('');
   const [search, setSearch] = useState('');
@@ -52,6 +78,7 @@ export default function LegacyUidAdminPanel({
   const [error, setError] = useState('');
   const [resetTarget, setResetTarget] = useState(null);
   const [resetting, setResetting] = useState(false);
+  const [approvingUid, setApprovingUid] = useState('');
 
   const [editTarget, setEditTarget] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -184,6 +211,20 @@ export default function LegacyUidAdminPanel({
     }
   };
 
+  const handleApproveClaim = async (row) => {
+    setApprovingUid(row.uid);
+    try {
+      const res = await api.post(`/admin/legacy-volunteers/${encodeURIComponent(row.uid)}/approve`);
+      notify.success(res.data?.message || `Approved ${row.uid} and emailed temporary password.`);
+      await loadLegacyList();
+      if (onResetDone) await onResetDone();
+    } catch (err) {
+      notify.error(err.response?.data?.error || 'Failed to approve legacy UID claim.');
+    } finally {
+      setApprovingUid('');
+    }
+  };
+
   const handleConfirmReset = async () => {
     if (!resetTarget) return;
     setResetting(true);
@@ -230,10 +271,13 @@ export default function LegacyUidAdminPanel({
             <span className="px-3 py-1 rounded-full bg-slate-100 text-[#172033] border border-slate-200 tabular-nums">
               Total: {summary.total}
             </span>
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
-              Claimed: {summary.claimed}
-            </span>
             <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
+              Pending: {summary.pending ?? 0}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
+              Approved: {summary.approved ?? summary.claimed ?? 0}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
               Unclaimed: {summary.unclaimed}
             </span>
             <Button type="button" variant="primary" size="sm" onClick={openAddModal} className="gap-1.5">
@@ -264,10 +308,11 @@ export default function LegacyUidAdminPanel({
             ]}
           />
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'all', label: 'All' },
-              { id: 'claimed', label: 'Claimed' },
+              { id: 'pending', label: 'Pending' },
+              { id: 'approved', label: 'Approved' },
               { id: 'unclaimed', label: 'Unclaimed' }
             ].map((tab) => (
               <Button
@@ -276,7 +321,7 @@ export default function LegacyUidAdminPanel({
                 variant={filter === tab.id ? 'primary' : 'secondary'}
                 size="sm"
                 onClick={() => setFilter(tab.id)}
-                className="flex-1"
+                className="flex-1 min-w-[70px]"
               >
                 {tab.label}
               </Button>
@@ -302,7 +347,10 @@ export default function LegacyUidAdminPanel({
           <>
             {/* Mobile view */}
             <div className="md:hidden divide-y divide-[#ECEEEB]">
-              {rows.map((r) => (
+              {rows.map((r) => {
+                const badge = getClaimStateBadge(r);
+                const canApprove = r.claim_state === 'pending' || r.claim_state === 'rejected';
+                return (
                 <div key={r.uid} className="p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -321,16 +369,24 @@ export default function LegacyUidAdminPanel({
                       )}
                     </div>
                     <span
-                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[12px] font-medium border ${
-                        r.claimed_at
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-200'
-                      }`}
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[12px] font-medium border ${badge.classes}`}
                     >
-                      {r.claimed_at ? 'Claimed' : 'Unclaimed'}
+                      {badge.label}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {canApprove && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        loading={approvingUid === r.uid}
+                        onClick={() => handleApproveClaim(r)}
+                        className="flex-1 gap-1.5"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="secondary"
@@ -353,7 +409,8 @@ export default function LegacyUidAdminPanel({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Desktop view */}
@@ -371,7 +428,10 @@ export default function LegacyUidAdminPanel({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECEEEB] text-[15px]">
-                  {rows.map((r) => (
+                  {rows.map((r) => {
+                    const badge = getClaimStateBadge(r);
+                    const canApprove = r.claim_state === 'pending' || r.claim_state === 'rejected';
+                    return (
                     <tr key={r.uid} className="hover:bg-[#F8FAFC]/70">
                       <td className="py-3 px-4 font-mono text-[14px] font-semibold text-[#991B1B] whitespace-nowrap">
                         {r.uid}
@@ -392,18 +452,26 @@ export default function LegacyUidAdminPanel({
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${
-                            r.claimed_at
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-slate-100 text-slate-700 border-slate-200'
-                          }`}
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium border ${badge.classes}`}
                         >
-                          {r.claimed_at ? 'Claimed' : 'Unclaimed'}
+                          {badge.label}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-[#475569] text-[14px]">{r.claimed_email || '—'}</td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
+                          {canApprove && (
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              loading={approvingUid === r.uid}
+                              onClick={() => handleApproveClaim(r)}
+                              className="gap-1.5"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="secondary"
@@ -427,7 +495,8 @@ export default function LegacyUidAdminPanel({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

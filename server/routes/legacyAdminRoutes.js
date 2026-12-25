@@ -8,6 +8,7 @@ router.use(requireAuth, mustChangePasswordGuard, requireRole('admin'));
 
 router.get('/', legacyController.listAdminLegacyVolunteers);
 router.post('/', csrfProtection, legacyController.createAdminLegacyVolunteer);
+router.post('/:uid/approve', csrfProtection, legacyController.approveLegacyClaim);
 router.patch('/:uid/attendance', csrfProtection, legacyController.updateLegacyAttendance);
 router.post('/:uid/reset', csrfProtection, legacyController.resetLegacyClaim);
 

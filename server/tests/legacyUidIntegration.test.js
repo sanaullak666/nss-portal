@@ -181,7 +181,7 @@ async function runTests() {
     );
     assert.strictEqual(unverifiedRes.statusCode, 403);
 
-    // Valid claim succeeds even while accepting_registrations = '0'
+    // Valid claim submits as Pending ('Active') even while accepting_registrations = '0' (NO login/temp password yet!)
     const claimRes = createMockRes();
     await legacyController.claimLegacyUid(
       makeMockReq(claimPayload, { session: sharedSession }),
@@ -189,10 +189,46 @@ async function runTests() {
     );
     assert.strictEqual(claimRes.statusCode, 201, `claim failed: ${JSON.stringify(claimRes.body)}`);
     assert.strictEqual(claimRes.body.registrationId, 'PUNSS-U1066');
-    assert.strictEqual(claimRes.body.status, 'Selected');
-    assert.ok(mailLog.approval && mailLog.approval.tempPassword, 'Approval temp password should be sent');
+    assert.strictEqual(claimRes.body.status, 'Active');
+    assert.strictEqual(claimRes.body.pendingApproval, true);
+    assert.strictEqual(mailLog.approval, null, 'Temp password must NOT be emailed before Admin approves');
 
-    // Verify DB state & live AttendanceReportModel shows exact 83.33% for PUNSS-U1066
+    const { rows: preApproveRows } = await db.pool.query(
+      `SELECT r.id, r.status, lv.claimed_at,
+              (SELECT COUNT(*)::int FROM volunteers v WHERE v.registration_id = r.id) AS vol_count
+       FROM registrations r
+       JOIN legacy_volunteers lv ON lv.uid = r.registration_id
+       WHERE r.registration_id = $1`,
+      [uid]
+    );
+    assert.strictEqual(preApproveRows.length, 1);
+    assert.strictEqual(preApproveRows[0].status, 'Active');
+    assert.strictEqual(preApproveRows[0].vol_count, 0, 'Volunteer/login must not be created until Admin approves');
+    assert.ok(preApproveRows[0].claimed_at, 'claimed_at should be set upon claim submission');
+
+    // Coordinator cannot approve legacy UID claims (Admin-only!)
+    const { applySelectionStatusTransition } = require('../controllers/applicantsController');
+    const coordAttempt = await applySelectionStatusTransition({
+      regId: preApproveRows[0].id,
+      status: 'Selected',
+      actorUser: { role: 'coordinator', unit_number: u1066.unit_number, username: 'coord-u1' },
+      confirmOverride: true,
+      loginUrl: 'http://localhost:5000/login'
+    });
+    assert.strictEqual(coordAttempt.ok, false);
+    assert.strictEqual(coordAttempt.statusCode, 403);
+
+    // Admin approves claim -> Selected, provisions user & volunteer, and sends temp password email
+    const approveRes = createMockRes();
+    await legacyController.approveLegacyClaim(
+      makeMockReq({}, { params: { uid }, user: { role: 'admin', username: 'test-admin' } }),
+      approveRes
+    );
+    assert.strictEqual(approveRes.statusCode, 200, `admin approve failed: ${JSON.stringify(approveRes.body)}`);
+    assert.strictEqual(approveRes.body.status, 'Selected');
+    assert.ok(mailLog.approval && mailLog.approval.tempPassword, 'Approval temp password MUST be sent on Admin approval');
+
+    // Verify DB state & live AttendanceReportModel shows exact 83.33% baseline after Admin approval
     const { rows: volRows } = await db.pool.query(
       `SELECT v.id, r.status, lv.claimed_at
        FROM registrations r
@@ -203,7 +239,7 @@ async function runTests() {
     );
     assert.strictEqual(volRows.length, 1);
     assert.strictEqual(volRows[0].status, 'Selected');
-    assert.ok(volRows[0].claimed_at, 'claimed_at should be set');
+    assert.ok(volRows[0].claimed_at, 'claimed_at should remain set');
 
     // Verify DB state & live AttendanceReportModel reflects baseline (83.33% before new post-cutoff events)
     const preNewEventBaseline = computeAttendanceReport({

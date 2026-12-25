@@ -6,9 +6,11 @@ import {
   Award,
   Check,
   CheckCircle2,
+  Clock,
   Download,
   KeyRound,
   MailCheck,
+  Search,
   ShieldCheck,
   UserCheck
 } from 'lucide-react';
@@ -62,7 +64,7 @@ function calculateAgeFromDob(dobStr) {
   return age >= 0 ? String(age) : '';
 }
 
-const STEP_LABELS = ['Lookup UID', 'Confirm Identity', 'Complete Details', 'Verify Email', 'Approved'];
+const STEP_LABELS = ['Lookup UID', 'Confirm Identity', 'Complete Details', 'Verify Email', 'Submitted'];
 
 export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack }) {
   const [step, setStep] = useState(1);
@@ -890,7 +892,7 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
               className="gap-2"
             >
               <ShieldCheck className="w-4 h-4" />
-              Verify &amp; Activate UID
+              Verify &amp; Submit Claim
             </Button>
             <Button
               type="button"
@@ -908,29 +910,64 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
         </form>
       )}
 
-      {/* STEP 5: Success */}
+      {/* STEP 5: Submitted (Pending Admin Approval) or Selected */}
       {step === 5 && claimedResult && (
-        <div className="bg-white rounded-2xl border border-emerald-200 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-8 text-center space-y-5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
-            <CheckCircle2 className="w-7 h-7" />
+        <div
+          className={`bg-white rounded-2xl border shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-6 sm:p-8 text-center space-y-5 ${
+            claimedResult.pendingApproval || claimedResult.status === 'Active'
+              ? 'border-amber-200'
+              : 'border-emerald-200'
+          }`}
+        >
+          <div
+            className={`w-14 h-14 mx-auto rounded-2xl border flex items-center justify-center ${
+              claimedResult.pendingApproval || claimedResult.status === 'Active'
+                ? 'bg-amber-50 border-amber-200 text-amber-700'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            }`}
+          >
+            {claimedResult.pendingApproval || claimedResult.status === 'Active' ? (
+              <Clock className="w-7 h-7" />
+            ) : (
+              <CheckCircle2 className="w-7 h-7" />
+            )}
           </div>
 
           <div className="space-y-2">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-[13px] font-medium bg-emerald-50 border border-emerald-200 text-emerald-800">
-              Automatically Selected &amp; Activated
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-[13px] font-medium border ${
+                claimedResult.pendingApproval || claimedResult.status === 'Active'
+                  ? 'bg-amber-50 border-amber-200 text-amber-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              }`}
+            >
+              {claimedResult.pendingApproval || claimedResult.status === 'Active'
+                ? 'Submitted · Pending Admin Approval'
+                : 'Selected & Activated'}
             </span>
             <h3 className="text-[22px] font-semibold text-[#172033]">
-              Welcome Back, {claimedResult.registration?.applicant_name}!
+              Claim Submitted, {claimedResult.registration?.applicant_name}!
             </h3>
             <p className="text-[15px] text-[#475569] max-w-lg mx-auto">
-              Your UID{' '}
-              <span className="font-mono font-semibold text-[#991B1B]">
-                {claimedResult.registrationId}
-              </span>{' '}
-              has been activated in <strong>{claimedResult.registration?.unit_number}</strong>.{' '}
-              {claimedResult.existingAccount
-                ? 'Password-reset and sign-in instructions have been sent to your email.'
-                : 'Your temporary login password has been sent to your email address.'}
+              {claimedResult.pendingApproval || claimedResult.status === 'Active' ? (
+                <>
+                  Your UID{' '}
+                  <span className="font-mono font-semibold text-[#991B1B]">
+                    {claimedResult.registrationId}
+                  </span>{' '}
+                  ({claimedResult.registration?.unit_number}) has been submitted for{' '}
+                  <strong>NSS Admin approval</strong>. Once approved by the Admin, your temporary
+                  login password will be sent to your verified email address.
+                </>
+              ) : (
+                <>
+                  Your UID{' '}
+                  <span className="font-mono font-semibold text-[#991B1B]">
+                    {claimedResult.registrationId}
+                  </span>{' '}
+                  has been activated in <strong>{claimedResult.registration?.unit_number}</strong>.
+                </>
+              )}
             </p>
             {(claimedResult.attendance || legacyAttendance) && (
               <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-4 py-2 text-[13px] font-medium text-emerald-900 tabular-nums mt-2">
@@ -954,12 +991,21 @@ export default function LegacyUidClaimFlow({ constants, initialUid = '', onBack 
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Button asChild variant="primary" size="md" className="gap-2">
-              <Link to="/login">
-                <KeyRound className="w-4 h-4" />
-                Sign In to Portal
-              </Link>
-            </Button>
+            {claimedResult.pendingApproval || claimedResult.status === 'Active' ? (
+              <Button asChild variant="primary" size="md" className="gap-2">
+                <Link to="/track-registration">
+                  <Search className="w-4 h-4" />
+                  Track Approval Status
+                </Link>
+              </Button>
+            ) : (
+              <Button asChild variant="primary" size="md" className="gap-2">
+                <Link to="/login">
+                  <KeyRound className="w-4 h-4" />
+                  Sign In to Portal
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="secondary" size="md" className="gap-2">
               <a
                 href={`/api/track/${encodeURIComponent(claimedResult.registrationId)}/pdf`}
