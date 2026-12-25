@@ -2,11 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  Edit3,
   Eye,
   FileSpreadsheet,
   KeyRound,
   MailCheck,
+  Plus,
+  Power,
   Search,
+  Trash2,
   Users
 } from 'lucide-react';
 import api from '../../api/client';
@@ -14,6 +18,14 @@ import { useAuth } from '../../context/AuthContext';
 import notify from '../../lib/toast';
 import useAutoRefresh from '../../hooks/useAutoRefresh';
 import AlertBanner from '../../components/ui/AlertBanner';
+import ApplicantFormModal, {
+  EMPTY_APPLICANT_FORM,
+  buildApplicantFormFromReg,
+  calculateAgeFromDob,
+  formatRegistrationDob,
+  parseRegistrationListValue,
+  resolveUnitForDept
+} from '../../components/ui/ApplicantFormModal';
 import ApplicantProfileDrawer from '../../components/ui/ApplicantProfileDrawer';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
@@ -23,34 +35,6 @@ import PageHero from '../../components/ui/PageHero';
 import StatCard from '../../components/ui/StatCard';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import { Button } from '@/components/ui/button';
-
-function parseListValue(val) {
-  if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
-  if (typeof val === 'string') {
-    const trimmed = val.trim();
-    if (!trimmed) return [];
-    if (trimmed.startsWith('[')) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        return Array.isArray(parsed) ? parsed.map((v) => String(v).trim()).filter(Boolean) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-    return trimmed
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-  return [];
-}
-
-function formatDobForInput(val) {
-  if (!val) return '';
-  if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10);
-  const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
-}
 
 export default function VolunteersPage() {
   const { user } = useAuth();
@@ -79,6 +63,13 @@ export default function VolunteersPage() {
   const [reissuing, setReissuing] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const [formModal, setFormModal] = useState(null); // null | { mode: 'create' } | { mode: 'edit', reg }
+  const [applicantForm, setApplicantForm] = useState(EMPTY_APPLICANT_FORM);
+  const [certificateFile, setCertificateFile] = useState(null);
+  const [certFileError, setCertFileError] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [savingForm, setSavingForm] = useState(false);
 
   const loadMeta = useCallback(async ({ silent = false } = {}) => {
     try {
@@ -147,7 +138,7 @@ export default function VolunteersPage() {
   }, [loadVolunteers, filters.search]);
 
   useAutoRefresh(() => loadVolunteers({ silent: true }), {
-    enabled: !viewReg && !confirmState
+    enabled: !viewReg && !confirmState && !formModal
   });
 
   const updateFilter = (key, value) => {
@@ -190,6 +181,202 @@ export default function VolunteersPage() {
     setViewReg(reg);
   };
 
+  const openCreateModal = () => {
+    setModalError('');
+    setCertFileError('');
+    setCertificateFile(null);
+    setApplicantForm({
+      ...EMPTY_APPLICANT_FORM,
+      unit_number: !isAdmin ? user?.unit_number || '' : ''
+    });
+    setFormModal({ mode: 'create' });
+  };
+
+  const openEditModal = async (reg) => {
+    setModalError('');
+    setCertFileError('');
+    setCertificateFile(null);
+    let fullReg = reg;
+    try {
+      const res = await api.get(`/applicants/${reg.id}`);
+      if (res.data?.registration) fullReg = res.data.registration;
+    } catch (e) {}
+    setApplicantForm(buildApplicantFormFromReg(fullReg, constants?.DEPARTMENT_UNIT_MAP));
+    setFormModal({ mode: 'edit', reg: fullReg });
+  };
+
+  const handleApplicantFieldChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setApplicantForm((prev) => {
+      const next = { ...prev };
+      if (type === 'checkbox') {
+        next[name] = checked;
+        if (name === 'is_same_address' && checked) {
+          next.permanent_address = prev.present_address;
+        }
+        return next;
+      }
+
+      const processed = name === 'univ_reg_no' ? value.toUpperCase() : value;
+      next[name] = processed;
+
+      if (name === 'present_address' && prev.is_same_address) {
+        next.permanent_address = processed;
+      }
+
+      if (name === 'dob') {
+        next.age = calculateAgeFromDob(processed);
+      }
+
+      if (name === 'department') {
+        next.unit_number = resolveUnitForDept(processed, constants?.DEPARTMENT_UNIT_MAP);
+      }
+
+      if (name === 'is_previous_volunteer' && processed !== 'Yes') {
+        setCertificateFile(null);
+        setCertFileError('');
+      }
+
+      if (name === 'interested_in_media' && processed !== 'Yes') {
+        next.media_roles = [];
+      }
+
+      return next;
+    });
+  };
+
+  const toggleFormArrayItem = (field, item) => {
+    setApplicantForm((prev) => {
+      const list = prev[field] || [];
+      const exists = list.includes(item);
+      return {
+        ...prev,
+        [field]: exists ? list.filter((x) => x !== item) : [...list, item]
+      };
+    });
+  };
+
+  const handleCertFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setCertFileError('');
+    if (!file) {
+      setCertificateFile(null);
+      return;
+    }
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      setCertFileError('Only PDF, JPG, JPEG, and PNG files are allowed.');
+      e.target.value = '';
+      setCertificateFile(null);
+      return;
+    }
+    if (file.size > 150 * 1024) {
+      setCertFileError(`File exceeds 150 KB limit (${(file.size / 1024).toFixed(1)} KB).`);
+      e.target.value = '';
+      setCertificateFile(null);
+      return;
+    }
+    setCertificateFile(file);
+  };
+
+  const handleVolunteerFormSubmit = async (e) => {
+    e.preventDefault();
+    setModalError('');
+    setError('');
+    setNotice('');
+
+    if (!applicantForm.languages_spoken || applicantForm.languages_spoken.length === 0) {
+      setModalError('Please select at least one language spoken.');
+      return;
+    }
+
+    if (
+      formModal?.mode === 'create' &&
+      applicantForm.is_previous_volunteer === 'Yes' &&
+      !certificateFile
+    ) {
+      setModalError('Certificate file is required for previous NSS volunteers.');
+      return;
+    }
+
+    setSavingForm(true);
+    try {
+      const fd = new FormData();
+      fd.append('applicant_name', applicantForm.applicant_name.trim());
+      fd.append('univ_reg_no', applicantForm.univ_reg_no.trim().toUpperCase());
+      fd.append('email', applicantForm.email.trim());
+      fd.append('contact_number', applicantForm.contact_number.trim());
+      fd.append('alt_contact_number', applicantForm.alt_contact_number.trim());
+      fd.append('gender', applicantForm.gender);
+      fd.append('dob', applicantForm.dob);
+      fd.append('age', applicantForm.age);
+      fd.append('blood_group', applicantForm.blood_group);
+      if (applicantForm.aadhaar_number.trim()) {
+        fd.append('aadhaar_number', applicantForm.aadhaar_number.trim());
+      }
+      fd.append('native_state', applicantForm.native_state);
+      fd.append('department', applicantForm.department);
+      fd.append('unit_number', applicantForm.unit_number);
+      fd.append('course', applicantForm.course);
+      fd.append('year_of_study', applicantForm.year_of_study);
+      fd.append('present_address', applicantForm.present_address.trim());
+      fd.append(
+        'permanent_address',
+        (applicantForm.is_same_address
+          ? applicantForm.present_address
+          : applicantForm.permanent_address
+        ).trim()
+      );
+      fd.append('is_same_address', applicantForm.is_same_address ? '1' : '0');
+      fd.append('languages_spoken', JSON.stringify(applicantForm.languages_spoken));
+      fd.append('is_previous_volunteer', applicantForm.is_previous_volunteer);
+      fd.append('interested_in_media', applicantForm.interested_in_media);
+      fd.append(
+        'media_roles',
+        JSON.stringify(applicantForm.interested_in_media === 'Yes' ? applicantForm.media_roles : [])
+      );
+      fd.append('extra_curricular_skills', applicantForm.extra_curricular_skills.trim());
+      fd.append('interested_in_leadership', applicantForm.interested_in_leadership);
+      fd.append('declaration_accepted', '1');
+
+      if (applicantForm.is_previous_volunteer === 'Yes' && certificateFile) {
+        fd.append('certificate', certificateFile);
+      }
+
+      if (formModal?.mode === 'create') {
+        fd.append('autoSelect', '1');
+        const res = await api.post('/applicants', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        const regId = res.data?.registration?.registration_id || '';
+        const msg =
+          res.data?.emailSent === false
+            ? `Added volunteer ${regId}, but email delivery failed (${res.data?.emailError}). Use Credentials to resend.`
+            : `Added volunteer ${regId} and emailed login credentials.`;
+        setNotice(msg);
+        if (res.data?.emailSent === false) {
+          notify.warning(msg);
+        } else {
+          notify.success(msg);
+        }
+      } else {
+        await api.put(`/applicants/${formModal.reg.id}`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        const msg = `Updated volunteer ${formModal.reg.registration_id} successfully.`;
+        setNotice(msg);
+        notify.success(msg);
+      }
+
+      setFormModal(null);
+      await loadVolunteers();
+    } catch (err) {
+      setModalError(err.response?.data?.error || 'Failed to save volunteer details.');
+    } finally {
+      setSavingForm(false);
+    }
+  };
+
   const handleResendCredentials = (reg) => {
     setConfirmState({
       title: 'Re-issue Temporary Login Credentials?',
@@ -226,6 +413,97 @@ export default function VolunteersPage() {
     });
   };
 
+  const isVolunteerLoginDisabled = (v) =>
+    (v?.volunteer_user_status || v?.volunteer_status) === 'inactive';
+
+  const handleToggleAccountStatus = (reg) => {
+    const disabledNow = isVolunteerLoginDisabled(reg);
+    const nextStatus = disabledNow ? 'active' : 'inactive';
+
+    setConfirmState({
+      variant: disabledNow ? 'primary' : 'warning',
+      title: disabledNow ? 'Enable Volunteer Portal Login?' : 'Disable Volunteer Portal Login?',
+      description: disabledNow
+        ? 'Restoring login access allows this volunteer to sign back into the portal immediately.'
+        : 'Disabling login immediately blocks this volunteer from signing in or using active sessions. Their attendance, hours, OD, and certificate records are preserved.',
+      confirmLabel: disabledNow ? 'Enable Login' : 'Disable Login',
+      details: (
+        <div className="text-[13px] font-medium space-y-1">
+          <div>
+            <strong className="text-[#172033]">{reg.applicant_name}</strong> ({reg.unit_number})
+          </div>
+          <div>
+            UID: <span className="font-mono text-[#991B1B]">{reg.registration_id}</span> &middot;{' '}
+            {reg.email}
+          </div>
+        </div>
+      ),
+      action: async () => {
+        setError('');
+        setNotice('');
+        setConfirmBusy(true);
+        try {
+          const res = await api.patch(`/applicants/${reg.id}/account-status`, {
+            status: nextStatus
+          });
+          const msg =
+            res.data?.message ||
+            `${disabledNow ? 'Enabled' : 'Disabled'} login for ${reg.registration_id}.`;
+          setNotice(msg);
+          notify.success(msg);
+          setConfirmState(null);
+          await loadVolunteers({ silent: true });
+        } catch (err) {
+          const msg = err.response?.data?.error || 'Failed to update volunteer login status.';
+          setError(msg);
+          notify.error(msg);
+        } finally {
+          setConfirmBusy(false);
+        }
+      }
+    });
+  };
+
+  const handleDeleteVolunteer = (reg) => {
+    setConfirmState({
+      variant: 'danger',
+      title: 'Permanently Delete Volunteer Account?',
+      description:
+        'This permanently deletes the volunteer registration, portal login, sign-ups, attendance, OD applications, and certificates for this record. This cannot be undone.',
+      confirmLabel: 'Delete Permanently',
+      details: (
+        <div className="text-[13px] font-medium space-y-1">
+          <div>
+            <strong className="text-[#172033]">{reg.applicant_name}</strong> ({reg.unit_number})
+          </div>
+          <div>
+            UID: <span className="font-mono text-[#991B1B]">{reg.registration_id}</span> &middot;{' '}
+            {reg.email}
+          </div>
+        </div>
+      ),
+      action: async () => {
+        setError('');
+        setNotice('');
+        setConfirmBusy(true);
+        try {
+          await api.delete(`/applicants/${reg.id}`);
+          const msg = `Deleted volunteer ${reg.registration_id} (${reg.applicant_name}).`;
+          setNotice(msg);
+          notify.success(msg);
+          setConfirmState(null);
+          await loadVolunteers();
+        } catch (err) {
+          const msg = err.response?.data?.error || 'Failed to delete volunteer.';
+          setError(msg);
+          notify.error(msg);
+        } finally {
+          setConfirmBusy(false);
+        }
+      }
+    });
+  };
+
   const unitParam = !isAdmin ? user?.unit_number : filters.unit;
   const exportSelectedUrl = `/api/applicants/export/excel?type=selected${
     unitParam ? `&unit=${encodeURIComponent(unitParam)}` : ''
@@ -242,9 +520,12 @@ export default function VolunteersPage() {
           { label: 'Approved & Active Volunteers', tone: 'success', dot: true }
         ]}
         title={isAdmin ? 'Selected NSS Volunteers' : `${user?.unit_number} Volunteers`}
-        subtitle="Manage approved and active NSS volunteers across all enrollment batches, monitor attendance standing, and export rosters."
+        subtitle="Create, edit, disable login, reset credentials, or manage approved NSS volunteers across enrollment batches."
         actions={
           <>
+            <Button type="button" variant="primary" size="sm" onClick={openCreateModal}>
+              <Plus className="w-4 h-4" /> Add Volunteer
+            </Button>
             <Button asChild variant="secondary" size="sm">
               <a href={exportSelectedUrl}>
                 <FileSpreadsheet className="w-4 h-4 text-emerald-700" /> Export Roster Excel
@@ -379,6 +660,7 @@ export default function VolunteersPage() {
             <div className="md:hidden divide-y divide-[#ECEEEB]">
               {volunteers.map((v) => {
                 const att = attendanceByRegCode[v.registration_id];
+                const loginDisabled = isVolunteerLoginDisabled(v);
                 return (
                   <div key={v.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -396,9 +678,16 @@ export default function VolunteersPage() {
                         </div>
                         <div className="text-[13px] text-[#64748B] truncate">{v.email}</div>
                       </div>
-                      <span className="shrink-0 inline-block px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] tabular-nums">
-                        {v.batch || '—'}
-                      </span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] tabular-nums">
+                          {v.batch || '—'}
+                        </span>
+                        {loginDisabled && (
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[12px] font-medium bg-red-50 text-[#DC2626] border border-red-200">
+                            Login Disabled
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#475569] bg-[#F8FAFC] rounded-xl px-3 py-2 border border-[#E2E8F0] tabular-nums">
@@ -416,25 +705,59 @@ export default function VolunteersPage() {
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
                         onClick={() => openDetails(v)}
-                        className="flex-1 gap-1.5"
+                        className="gap-1.5"
                       >
-                        <Eye className="w-3.5 h-3.5" /> View Profile
+                        <Eye className="w-3.5 h-3.5" /> View
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => openEditModal(v)}
+                        className="gap-1.5"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Edit
                       </Button>
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
                         onClick={() => handleResendCredentials(v)}
-                        className="flex-1 gap-1.5"
+                        className="gap-1.5"
                       >
                         <KeyRound className="w-3.5 h-3.5" /> Reset Password
                       </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleToggleAccountStatus(v)}
+                        className={`gap-1.5 ${
+                          loginDisabled
+                            ? 'text-[#15803D] border-emerald-200 hover:bg-emerald-50'
+                            : 'text-[#D97706] border-amber-200 hover:bg-amber-50'
+                        }`}
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        {loginDisabled ? 'Enable Login' : 'Disable Login'}
+                      </Button>
+                      {isAdmin && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleDeleteVolunteer(v)}
+                          className="col-span-2 gap-1.5 text-[#DC2626] border-red-200 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete Volunteer
+                        </Button>
+                      )}
                     </div>
                   </div>
                 );
@@ -449,7 +772,7 @@ export default function VolunteersPage() {
                     <th className="py-3 px-4">UID / Reg ID</th>
                     <th className="py-3 px-4">Volunteer</th>
                     <th className="py-3 px-4">Unit &amp; Dept</th>
-                    <th className="py-3 px-4">Batch</th>
+                    <th className="py-3 px-4">Batch &amp; Access</th>
                     <th className="py-3 px-4">Attendance</th>
                     <th className="py-3 px-4">Hours</th>
                     <th className="py-3 px-4 text-right">Actions</th>
@@ -458,6 +781,7 @@ export default function VolunteersPage() {
                 <tbody className="divide-y divide-[#ECEEEB] text-[15px]">
                   {volunteers.map((v) => {
                     const att = attendanceByRegCode[v.registration_id];
+                    const loginDisabled = isVolunteerLoginDisabled(v);
                     return (
                       <tr key={v.id} className="hover:bg-[#F8FAFC]/70">
                         <td className="py-3 px-4 font-mono text-[14px] font-semibold text-[#991B1B] whitespace-nowrap">
@@ -474,9 +798,20 @@ export default function VolunteersPage() {
                           </div>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] tabular-nums">
-                            {v.batch || '—'}
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[13px] font-medium bg-[#EEF2FF] text-[#0F1F5C] border border-[#C7D2FE] tabular-nums">
+                              {v.batch || '—'}
+                            </span>
+                            {loginDisabled ? (
+                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-red-50 text-[#DC2626] border border-red-200">
+                                Login Disabled
+                              </span>
+                            ) : (
+                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-emerald-50 text-[#15803D] border border-emerald-200">
+                                Login Active
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-4 tabular-nums whitespace-nowrap">
                           {att?.hasAttendanceData ? (
@@ -496,13 +831,14 @@ export default function VolunteersPage() {
                           {parseFloat(v.volunteer_total_hours || 0)}h
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2">
+                          <div className="inline-flex items-center gap-1.5">
                             <Button
                               type="button"
                               variant="secondary"
                               size="sm"
                               onClick={() => openDetails(v)}
-                              className="gap-1.5"
+                              className="gap-1"
+                              title="View profile"
                             >
                               <Eye className="w-3.5 h-3.5" /> View
                             </Button>
@@ -510,11 +846,50 @@ export default function VolunteersPage() {
                               type="button"
                               variant="secondary"
                               size="sm"
+                              onClick={() => openEditModal(v)}
+                              className="gap-1"
+                              title="Edit volunteer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" /> Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => handleResendCredentials(v)}
-                              className="gap-1.5"
+                              className="gap-1"
+                              title="Send temporary login credentials"
                             >
                               <MailCheck className="w-3.5 h-3.5" /> Credentials
                             </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => handleToggleAccountStatus(v)}
+                              className={`gap-1 ${
+                                loginDisabled
+                                  ? 'text-[#15803D] border-emerald-200 hover:bg-emerald-50'
+                                  : 'text-[#D97706] border-amber-200 hover:bg-amber-50'
+                              }`}
+                              title={disabledTooltip(loginDisabled)}
+                            >
+                              <Power className="w-3.5 h-3.5" />
+                              {loginDisabled ? 'Enable' : 'Disable'}
+                            </Button>
+                            {isAdmin && (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => handleDeleteVolunteer(v)}
+                                className="text-[#DC2626] border-red-200 hover:bg-red-50 px-2.5"
+                                title="Delete volunteer permanently"
+                                aria-label="Delete volunteer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -560,8 +935,27 @@ export default function VolunteersPage() {
         onClose={() => setViewReg(null)}
         onReissueCredentials={handleResendCredentials}
         reissuing={reissuing}
-        formatDob={formatDobForInput}
-        parseList={parseListValue}
+        formatDob={formatRegistrationDob}
+        parseList={parseRegistrationListValue}
+      />
+
+      <ApplicantFormModal
+        formModal={formModal}
+        onClose={() => setFormModal(null)}
+        savingForm={savingForm}
+        modalError={modalError}
+        applicantForm={applicantForm}
+        onFieldChange={handleApplicantFieldChange}
+        onToggleArrayItem={toggleFormArrayItem}
+        certificateFile={certificateFile}
+        certFileError={certFileError}
+        onCertFileChange={handleCertFileChange}
+        onSubmit={handleVolunteerFormSubmit}
+        constants={constants}
+        isAdmin={isAdmin}
+        userUnitNumber={user?.unit_number}
+        entityLabel="Volunteer"
+        createSubtitle="Create and activate an NSS volunteer account immediately with login credentials."
       />
 
       <ConfirmationModal
@@ -577,4 +971,10 @@ export default function VolunteersPage() {
       />
     </div>
   );
+}
+
+function disabledTooltip(loginDisabled) {
+  return loginDisabled
+    ? 'Enable portal login for this volunteer'
+    : 'Disable portal login for this volunteer';
 }

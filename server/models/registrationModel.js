@@ -103,9 +103,11 @@ class RegistrationModel {
              r.interested_in_leadership, r.declaration_accepted, r.status, r.created_at, r.updated_at,
              COALESCE(v.batch, r.batch) AS batch,
              v.id AS volunteer_id, v.user_id AS volunteer_user_id, v.status AS volunteer_status,
+             u.status AS volunteer_user_status,
              v.total_hours AS volunteer_total_hours, v.credentials_email_sent
       FROM registrations r
       LEFT JOIN volunteers v ON v.registration_id = r.id
+      LEFT JOIN users u ON u.id = v.user_id
       WHERE r.id = ?
     `;
     const params = [id];
@@ -392,9 +394,11 @@ class RegistrationModel {
                 COALESCE(v.batch, r.batch) AS batch,
                 CASE WHEN lv.uid IS NOT NULL THEN TRUE ELSE FALSE END AS is_legacy_uid,
                 v.id AS volunteer_id, v.user_id AS volunteer_user_id, v.status AS volunteer_status,
+                u.status AS volunteer_user_status,
                 v.total_hours AS volunteer_total_hours, v.credentials_email_sent
          FROM registrations r
          LEFT JOIN volunteers v ON v.registration_id = r.id
+         LEFT JOIN users u ON u.id = v.user_id
          LEFT JOIN legacy_volunteers lv ON lv.uid = r.registration_id
          ${whereSQL}
          ORDER BY r.created_at ASC, r.id ASC

@@ -22,6 +22,7 @@ router.put('/:id', upload.handleCertificateUpload, csrfProtection, applicantsCon
 router.delete('/:id', requireRole('admin'), csrfProtection, applicantsController.deleteApplicant);
 
 router.post('/:id/status', csrfProtection, applicantsController.updateStatus);
+router.patch('/:id/account-status', csrfProtection, applicantsController.updateVolunteerAccountStatus);
 router.post('/:id/resend-credentials', csrfProtection, applicantsController.resendCredentials);
 router.get('/:id/pdf', applicantsController.downloadPdf);
 router.get('/:id/certificate', applicantsController.downloadCertificate);

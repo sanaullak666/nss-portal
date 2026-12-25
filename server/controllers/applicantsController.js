@@ -487,6 +487,42 @@ exports.createApplicant = async (req, res) => {
       auditActor: req.user.username || req.user.email
     });
 
+    const wantsAutoSelect =
+      req.body?.autoSelect === true ||
+      req.body?.autoSelect === 'true' ||
+      req.body?.autoSelect === '1' ||
+      req.body?.autoSelect === 1;
+
+    if (wantsAutoSelect && created?.id) {
+      const loginUrl = `${req.protocol}://${req.get('host')}/login`;
+      const selResult = await applySelectionStatusTransition({
+        regId: created.id,
+        status: 'Selected',
+        actorUser: req.user,
+        confirmOverride: true,
+        loginUrl
+      });
+      if (!selResult.ok) {
+        return res.status(selResult.statusCode || 400).json({
+          success: false,
+          error: selResult.error || 'Created record, but failed to activate volunteer account.'
+        });
+      }
+      const updatedCreated = await RegistrationModel.findById(created.id, req.scopedUnit);
+      await logAudit(
+        'ADMIN_CREATE_VOLUNTEER',
+        req.user.username || req.user.email,
+        `Created & selected volunteer ${registrationId} (${req.body.unit_number})`
+      ).catch(() => {});
+      return res.status(201).json({
+        success: true,
+        selected: true,
+        emailSent: selResult.emailSent,
+        emailError: selResult.emailError,
+        registration: updatedCreated || created
+      });
+    }
+
     await Promise.allSettled([
       cacheBumpVersions('applications', 'dash'),
       logAudit(
@@ -758,11 +794,14 @@ exports.updateApplicant = async (req, res) => {
       await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
     }
 
-    await logAudit(
-      'EDIT_REGISTRATION',
-      req.user.username || req.user.email,
-      `Updated registration ${registration.registration_id}`
-    );
+    await Promise.allSettled([
+      cacheBumpVersions('applications', 'attendance', 'dash'),
+      logAudit(
+        'EDIT_REGISTRATION',
+        req.user.username || req.user.email,
+        `Updated registration ${registration.registration_id}`
+      )
+    ]);
 
     const updated = await RegistrationModel.findById(id, req.scopedUnit);
     return res.json({ success: true, registration: updated });
@@ -773,6 +812,73 @@ exports.updateApplicant = async (req, res) => {
   }
 };
 
+exports.updateVolunteerAccountStatus = async (req, res) => {
+  const { status } = req.body || {};
+  if (!['active', 'inactive'].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Account status must be either "active" or "inactive".'
+    });
+  }
+
+  try {
+    const registration = await RegistrationModel.findById(req.params.id, req.scopedUnit);
+    if (!registration) {
+      return res.status(404).json({ success: false, error: 'Volunteer not found.' });
+    }
+    if (!registration.volunteer_id || !registration.volunteer_user_id) {
+      return res.status(400).json({
+        success: false,
+        error: 'This applicant does not have an activated volunteer login account yet.'
+      });
+    }
+
+    await Promise.all([
+      db.query("UPDATE users SET status = ? WHERE id = ? AND role = 'volunteer'", [
+        status,
+        registration.volunteer_user_id
+      ]),
+      db.query('UPDATE volunteers SET status = ? WHERE id = ?', [status, registration.volunteer_id])
+    ]);
+
+    const postJobs = [
+      invalidateUserCache(registration.volunteer_user_id),
+      cacheBumpVersions('applications', 'attendance', 'dash'),
+      logAudit(
+        'VOLUNTEER_ACCOUNT_STATUS',
+        req.user.username || req.user.email,
+        `${status === 'inactive' ? 'Disabled' : 'Enabled'} volunteer login for ${registration.registration_id} (${registration.unit_number})`
+      ).catch(() => {})
+    ];
+
+    if (status === 'inactive') {
+      postJobs.push(
+        db
+          .query("DELETE FROM session WHERE sess::jsonb->'user'->>'id' = ?", [
+            String(registration.volunteer_user_id)
+          ])
+          .catch(() => {})
+      );
+    }
+
+    await Promise.allSettled(postJobs);
+
+    return res.json({
+      success: true,
+      accountStatus: status,
+      volunteer_status: status,
+      volunteer_user_status: status,
+      message:
+        status === 'inactive'
+          ? `Disabled portal login for ${registration.applicant_name} (${registration.registration_id}).`
+          : `Enabled portal login for ${registration.applicant_name} (${registration.registration_id}).`
+    });
+  } catch (err) {
+    console.error('Update Volunteer Account Status Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update volunteer login status.' });
+  }
+};
+
 exports.deleteApplicant = async (req, res) => {
   try {
     const registration = await RegistrationModel.findById(req.params.id);
@@ -780,18 +886,29 @@ exports.deleteApplicant = async (req, res) => {
       return res.status(404).json({ success: false, error: 'Applicant not found.' });
     }
     await RegistrationModel.hardDelete(req.params.id);
+    const cleanupJobs = [
+      cacheDel('nss:public:legacy_claim_open'),
+      cacheBumpVersions('applications', 'attendance', 'dash'),
+      logAudit(
+        'DELETE_REGISTRATION',
+        req.user.username || req.user.email,
+        `Deleted registration ${registration.registration_id}`
+      ).catch(() => {})
+    ];
     if (registration.volunteer_user_id) {
-      await db.query("DELETE FROM users WHERE id = ? AND role = 'volunteer'", [
-        registration.volunteer_user_id
-      ]);
-      await invalidateUserCache(registration.volunteer_user_id).catch(() => {});
+      cleanupJobs.push(
+        db.query("DELETE FROM users WHERE id = ? AND role = 'volunteer'", [
+          registration.volunteer_user_id
+        ]),
+        db
+          .query("DELETE FROM session WHERE sess::jsonb->'user'->>'id' = ?", [
+            String(registration.volunteer_user_id)
+          ])
+          .catch(() => {}),
+        invalidateUserCache(registration.volunteer_user_id)
+      );
     }
-    await cacheBumpVersion('dash').catch(() => {});
-    await logAudit(
-      'DELETE_REGISTRATION',
-      req.user.username || req.user.email,
-      `Deleted registration ${registration.registration_id}`
-    );
+    await Promise.allSettled(cleanupJobs);
     return res.json({ success: true });
   } catch (err) {
     console.error('Delete Applicant Error:', err);
