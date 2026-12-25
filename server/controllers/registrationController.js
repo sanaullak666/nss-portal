@@ -33,73 +33,10 @@ function resolveUnitForDepartment(department, explicitUnit) {
   return null;
 }
 
-async function createRegistrationFromRequest(req, { attachSessionReceipt = true, auditActor = 'STUDENT' } = {}) {
-  const formData = req.body || {};
-  const certificateFile = req.file;
-
-  const assignedUnit = resolveUnitForDepartment(formData.department, formData.unit_number);
-  if (!assignedUnit) {
-    const err = new Error('Selected department does not belong to a valid NSS Unit.');
-    err.statusCode = 400;
-    err.param = 'department';
-    throw err;
-  }
-
-  let certificatePath = null;
-  let certificateData = null;
-  let certificateMime = null;
-
-  if (certificateFile) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = path.extname(certificateFile.originalname).toLowerCase();
-    certificatePath = `cert-${uniqueSuffix}${ext}`;
-    certificateData = certificateFile.buffer;
-    certificateMime = certificateFile.detectedMimetype || certificateFile.mimetype;
-  }
-
-  let registrationId = null;
-  const maxAttempts = 5;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    registrationId = await generateRegistrationId(assignedUnit, undefined, attempt);
-    const registrationData = buildRegistrationPayload(formData, {
-      assignedUnit,
-      registrationId,
-      certificate: { certificatePath, certificateData, certificateMime }
-    });
-    try {
-      await RegistrationModel.create(registrationData);
-      break;
-    } catch (err) {
-      const msg = String(err?.detail || err?.message || '');
-      const isRegIdCollision =
-        err &&
-        (err.code === '23505' || err.code === 'ER_DUP_ENTRY') &&
-        (msg.includes('registration_id') || err.constraint === 'registrations_registration_id_key');
-      if (isRegIdCollision && attempt < maxAttempts - 1) {
-        continue;
-      }
-      throw err;
-    }
-  }
-
-  if (attachSessionReceipt && req.session) {
-    req.session.verifiedStudentRegId = registrationId;
-    if (certificatePath) {
-      req.session.verifiedCertificates = req.session.verifiedCertificates || [];
-      if (!req.session.verifiedCertificates.includes(certificatePath)) {
-        req.session.verifiedCertificates.push(certificatePath);
-      }
-    }
-  }
-
-  try {
-    await logAudit('REGISTRATION', auditActor, `New volunteer registered with ID: ${registrationId}`);
-  } catch (aErr) {}
-
-  return { registrationId, assignedUnit };
-}
-
-function buildRegistrationPayload(formData, { assignedUnit, registrationId, certificate = {} }) {
+function buildRegistrationPayload(
+  formData,
+  { assignedUnit, registrationId, certificate = {}, defaultBatch = null }
+) {
   const languages = parseListField(formData.languages_spoken);
   const mediaRoles = parseListField(formData.media_roles);
 
@@ -136,7 +73,7 @@ function buildRegistrationPayload(formData, { assignedUnit, registrationId, cert
     media_roles: formData.interested_in_media === 'Yes' ? mediaRoles : [],
     extra_curricular_skills: formData.extra_curricular_skills ? formData.extra_curricular_skills.trim() : null,
     interested_in_leadership: formData.interested_in_leadership || 'No',
-    batch: formData.batch || computeVolunteerBatch(new Date(), false),
+    batch: formData.batch || defaultBatch || computeVolunteerBatch(new Date(), false),
     declaration_accepted:
       formData.declaration_accepted === 'on' ||
       formData.declaration_accepted === '1' ||
@@ -169,6 +106,9 @@ async function createRegistrationFromRequest(req, { attachSessionReceipt = true,
     certificateMime = certificateFile.detectedMimetype || certificateFile.mimetype;
   }
 
+  const activeStartYear = await SettingsModel.getRegistrationStartYear();
+  const configuredBatch = computeVolunteerBatch(activeStartYear, false);
+
   let registrationId = null;
   const maxAttempts = 5;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -176,7 +116,8 @@ async function createRegistrationFromRequest(req, { attachSessionReceipt = true,
     const registrationData = buildRegistrationPayload(formData, {
       assignedUnit,
       registrationId,
-      certificate: { certificatePath, certificateData, certificateMime }
+      certificate: { certificatePath, certificateData, certificateMime },
+      defaultBatch: configuredBatch
     });
     try {
       await RegistrationModel.create(registrationData);

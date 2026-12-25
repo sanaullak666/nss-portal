@@ -58,9 +58,17 @@ function calculateAge(dobString) {
   return age >= 0 ? age : 0;
 }
 
-function computeVolunteerBatch(createdAt = new Date(), isLegacy = false) {
+function computeVolunteerBatch(createdAtOrYear = new Date(), isLegacy = false) {
   if (isLegacy) return '2026-2028';
-  const dt = createdAt instanceof Date ? createdAt : new Date(createdAt || Date.now());
+  if (typeof createdAtOrYear === 'number' && Number.isInteger(createdAtOrYear)) {
+    return `${createdAtOrYear}-${createdAtOrYear + 2}`;
+  }
+  const strVal = typeof createdAtOrYear === 'string' ? createdAtOrYear.trim() : '';
+  if (/^\d{4}$/.test(strVal)) {
+    const y = parseInt(strVal, 10);
+    return `${y}-${y + 2}`;
+  }
+  const dt = createdAtOrYear instanceof Date ? createdAtOrYear : new Date(createdAtOrYear || Date.now());
   const validDate = Number.isNaN(dt.getTime()) ? new Date() : dt;
   const yearStr = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',

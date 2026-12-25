@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const constants = require('../config/constants');
+const { computeVolunteerBatch } = require('../utils/helpers');
 const RegistrationModel = require('../models/registrationModel');
 const SettingsModel = require('../models/settingsModel');
 const { generateRegistrationPDF } = require('../utils/pdfGenerator');
@@ -30,9 +31,12 @@ exports.getCsrfToken = (req, res) => {
 
 exports.getConstants = async (req, res) => {
   try {
-    const [acceptingRegistrations, legacyClaimOpen] = await Promise.all([
+    const [acceptingRegistrations, registrationStartYear, legacyClaimOpen] = await Promise.all([
       cacheGetOrSet('nss:public:accepting_regs', 60, () =>
         SettingsModel.isAcceptingRegistrations()
+      ),
+      cacheGetOrSet('nss:public:registration_year', 20, () =>
+        SettingsModel.getRegistrationStartYear()
       ),
       cacheGetOrSet('nss:public:legacy_claim_open', 20, async () => {
         try {
@@ -47,10 +51,13 @@ exports.getConstants = async (req, res) => {
         }
       })
     ]);
+    const registrationBatch = computeVolunteerBatch(registrationStartYear, false);
     return res.json({
       success: true,
       constants,
       acceptingRegistrations,
+      registrationStartYear,
+      registrationBatch,
       legacyClaimOpen
     });
   } catch (err) {

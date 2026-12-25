@@ -68,6 +68,8 @@ export default function HomePage() {
 
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
+  const [registrationYear, setRegistrationYear] = useState(currentYear);
+  const [registrationBatch, setRegistrationBatch] = useState(`${currentYear}-${currentYear + 2}`);
   const [legacyClaimOpen, setLegacyClaimOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [activeUnit, setActiveUnit] = useState('UNIT 1');
@@ -83,6 +85,12 @@ export default function HomePage() {
         const dataConstants = res.data?.constants || null;
         setConstants(dataConstants);
         setAcceptingRegistrations(Boolean(res.data?.acceptingRegistrations));
+        if (res.data?.registrationStartYear) {
+          setRegistrationYear(Number(res.data.registrationStartYear));
+        }
+        if (res.data?.registrationBatch) {
+          setRegistrationBatch(String(res.data.registrationBatch));
+        }
         setLegacyClaimOpen(res.data?.legacyClaimOpen !== false);
         if (dataConstants?.UNITS?.length) {
           setActiveUnit(dataConstants.UNITS[0]);
@@ -159,7 +167,7 @@ export default function HomePage() {
                       }`}
                     />
                     {acceptingRegistrations
-                      ? `Volunteer Enrollment Open (${currentYear})`
+                      ? `Volunteer Enrollment Open (${registrationYear} · Batch ${registrationBatch})`
                       : 'Enrollment Window Currently Closed'}
                   </span>
                 )}

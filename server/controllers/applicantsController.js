@@ -982,9 +982,10 @@ exports.exportExcel = async (req, res) => {
 
 exports.getPortalSettings = async (req, res) => {
   try {
-    const [acceptingRegistrations, requiredHoursRaw, legacyRows] = await Promise.all([
+    const [acceptingRegistrations, requiredHoursRaw, registrationStartYear, legacyRows] = await Promise.all([
       SettingsModel.isAcceptingRegistrations(),
       SettingsModel.getSetting('required_hours', '120'),
+      SettingsModel.getRegistrationStartYear(),
       db.pool.query(
         `SELECT
            COUNT(*)::int AS total,
@@ -1000,11 +1001,14 @@ exports.getPortalSettings = async (req, res) => {
     const unclaimed = Number(leg.unclaimed || 0);
     const pending = Number(leg.pending || 0);
     const approved = Number(leg.approved || 0);
+    const registrationBatch = computeVolunteerBatch(registrationStartYear, false);
 
     return res.json({
       success: true,
       acceptingRegistrations,
       requiredHours: parseInt(requiredHoursRaw, 10) || 120,
+      registrationStartYear,
+      registrationBatch,
       legacySummary: {
         total,
         unclaimed,
@@ -1016,6 +1020,42 @@ exports.getPortalSettings = async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Failed to load portal settings.' });
+  }
+};
+
+exports.updateRegistrationYear = async (req, res) => {
+  try {
+    const parsedYear = parseInt(String(req.body?.registrationStartYear ?? '').trim(), 10);
+    if (!Number.isInteger(parsedYear) || parsedYear < 2020 || parsedYear > 2099) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid 4-digit start year between 2020 and 2099.'
+      });
+    }
+
+    await SettingsModel.setRegistrationStartYear(parsedYear);
+    const registrationBatch = computeVolunteerBatch(parsedYear, false);
+
+    await Promise.allSettled([
+      cacheDel('nss:public:registration_year'),
+      cacheBumpVersion('applications'),
+      cacheBumpVersion('dash')
+    ]);
+
+    await logAudit(
+      'PORTAL_BATCH_YEAR_CHANGE',
+      req.user?.username || req.user?.email || 'ADMIN',
+      `Registration intake year updated to ${parsedYear} (Batch ${registrationBatch})`
+    ).catch(() => {});
+
+    return res.json({
+      success: true,
+      registrationStartYear: parsedYear,
+      registrationBatch,
+      message: `Registration intake set to ${parsedYear} (Batch ${registrationBatch}).`
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to update registration intake year.' });
   }
 };
 

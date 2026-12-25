@@ -60,6 +60,11 @@ export default function RegisterPage() {
   }, [searchParams]);
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
+  const [registrationYear, setRegistrationYear] = useState(() => new Date().getFullYear());
+  const [registrationBatch, setRegistrationBatch] = useState(() => {
+    const y = new Date().getFullYear();
+    return `${y}-${y + 2}`;
+  });
   const [legacyClaimOpen, setLegacyClaimOpen] = useState(true);
   const [loadingConstants, setLoadingConstants] = useState(true);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -79,6 +84,12 @@ export default function RegisterPage() {
         if (!active) return;
         setConstants(res.data.constants);
         setAcceptingRegistrations(Boolean(res.data.acceptingRegistrations));
+        if (res.data?.registrationStartYear) {
+          setRegistrationYear(Number(res.data.registrationStartYear));
+        }
+        if (res.data?.registrationBatch) {
+          setRegistrationBatch(String(res.data.registrationBatch));
+        }
         const claimOpen = res.data?.legacyClaimOpen !== false;
         setLegacyClaimOpen(claimOpen);
         if (!claimOpen && registrationMode === 'legacy') {
@@ -344,8 +355,11 @@ export default function RegisterPage() {
             </div>
 
             <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-white">
-              NSS Volunteer Registration {new Date().getFullYear()}
+              NSS Volunteer Registration {registrationYear}
             </h1>
+            <div className="text-[13px] font-medium text-white/90">
+              Active Enrollment Batch: <span className="font-semibold">{registrationBatch}</span>
+            </div>
 
             <p className="text-white/85 text-[15px] leading-relaxed">
               Not Me, But You &mdash; Apply to join Pondicherry University&apos;s campus community

@@ -40,6 +40,32 @@ class SettingsModel {
     const boolVal = status === true || status === 'true' || status === '1' || status === 1;
     return await this.setSetting('accepting_registrations', boolVal ? 'true' : 'false');
   }
+
+  static getDefaultIstYear() {
+    const yearStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric'
+    }).format(new Date());
+    return parseInt(yearStr, 10) || new Date().getFullYear();
+  }
+
+  static async getRegistrationStartYear() {
+    const fallback = this.getDefaultIstYear();
+    const raw = await this.getSetting('registration_start_year', String(fallback));
+    const parsed = parseInt(String(raw || '').trim(), 10);
+    if (!Number.isInteger(parsed) || parsed < 2020 || parsed > 2099) {
+      return fallback;
+    }
+    return parsed;
+  }
+
+  static async setRegistrationStartYear(year) {
+    const parsed = parseInt(String(year || '').trim(), 10);
+    if (!Number.isInteger(parsed) || parsed < 2020 || parsed > 2099) {
+      return false;
+    }
+    return await this.setSetting('registration_start_year', String(parsed));
+  }
 }
 
 module.exports = SettingsModel;

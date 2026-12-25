@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  CalendarDays,
   Check,
   CheckCircle2,
   ClipboardList,
@@ -128,6 +129,14 @@ export default function ApplicantsPage() {
 
   const [constants, setConstants] = useState(null);
   const [acceptingRegistrations, setAcceptingRegistrations] = useState(true);
+  const [registrationStartYear, setRegistrationStartYear] = useState(() => new Date().getFullYear());
+  const [registrationBatch, setRegistrationBatch] = useState(() => {
+    const y = new Date().getFullYear();
+    return `${y}-${y + 2}`;
+  });
+  const [yearModalOpen, setYearModalOpen] = useState(false);
+  const [yearInput, setYearInput] = useState(() => String(new Date().getFullYear()));
+  const [savingYear, setSavingYear] = useState(false);
   const [legacyAllCompleted, setLegacyAllCompleted] = useState(false);
   const [registrations, setRegistrations] = useState([]);
   const [stats, setStats] = useState({ totalSelected: 0, totalRejected: 0, totalActive: 0 });
@@ -170,6 +179,13 @@ export default function ApplicantsPage() {
       ]);
       setConstants(cRes.data?.constants || null);
       setAcceptingRegistrations(Boolean(sRes.data?.acceptingRegistrations));
+      if (sRes.data?.registrationStartYear) {
+        setRegistrationStartYear(Number(sRes.data.registrationStartYear));
+        setYearInput(String(sRes.data.registrationStartYear));
+      }
+      if (sRes.data?.registrationBatch) {
+        setRegistrationBatch(String(sRes.data.registrationBatch));
+      }
       const allDone = Boolean(sRes.data?.legacySummary?.allCompleted);
       setLegacyAllCompleted(allDone);
       if (allDone) {
@@ -681,6 +697,30 @@ export default function ApplicantsPage() {
     }
   };
 
+  const handleSaveRegistrationYear = async (e) => {
+    e.preventDefault();
+    const parsedYear = parseInt(String(yearInput || '').trim(), 10);
+    if (!Number.isInteger(parsedYear) || parsedYear < 2020 || parsedYear > 2099) {
+      notify.error('Please enter a valid 4-digit start year (2020–2099).');
+      return;
+    }
+    setSavingYear(true);
+    try {
+      const res = await api.patch('/portal-settings/registration-year', {
+        registrationStartYear: parsedYear
+      });
+      setRegistrationStartYear(res.data?.registrationStartYear || parsedYear);
+      setRegistrationBatch(res.data?.registrationBatch || `${parsedYear}-${parsedYear + 2}`);
+      setYearModalOpen(false);
+      notify.success(res.data?.message || `Intake set to ${parsedYear} (${parsedYear}-${parsedYear + 2})`);
+      await loadMeta({ silent: true });
+    } catch (err) {
+      notify.error(err.response?.data?.error || 'Failed to update registration intake year.');
+    } finally {
+      setSavingYear(false);
+    }
+  };
+
   const toggleAllVisible = () => {
     if (selectedIds.length === registrations.length) {
       setSelectedIds([]);
@@ -707,6 +747,7 @@ export default function ApplicantsPage() {
             tone: acceptingRegistrations ? 'success' : 'danger',
             dot: acceptingRegistrations
           },
+          { label: `Intake Batch: ${registrationBatch}`, tone: 'navy' },
           { label: isAdmin ? 'Scope: All NSS Units' : `Scope: ${user?.unit_number}` }
         ]}
         title="Applicants & Volunteer Selection"
@@ -720,6 +761,20 @@ export default function ApplicantsPage() {
             <Button type="button" variant="primary" size="md" onClick={openCreateModal}>
               <Plus className="w-4 h-4" strokeWidth={1.75} /> Add Applicant
             </Button>
+            {isAdmin && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  setYearInput(String(registrationStartYear));
+                  setYearModalOpen(true);
+                }}
+              >
+                <CalendarDays className="w-4 h-4" strokeWidth={1.5} />
+                Intake Year: {registrationStartYear}
+              </Button>
+            )}
             <Button
               type="button"
               variant={acceptingRegistrations ? 'secondary' : 'danger'}
@@ -1754,6 +1809,72 @@ export default function ApplicantsPage() {
         confirmLabel={confirmState?.confirmLabel || 'Confirm'}
         details={confirmState?.details || null}
       />
+
+      <GlassModal
+        open={yearModalOpen}
+        onClose={() => !savingYear && setYearModalOpen(false)}
+        busy={savingYear}
+        title="Set Registration Intake Year"
+        subtitle="New volunteer applications submitted from now on will automatically be tagged under this 2-year NSS batch."
+        size="md"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={savingYear}
+              onClick={() => setYearModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="intake-year-form"
+              variant="primary"
+              size="md"
+              loading={savingYear}
+            >
+              Save Intake Year
+            </Button>
+          </div>
+        }
+      >
+        <form id="intake-year-form" onSubmit={handleSaveRegistrationYear} className="space-y-4">
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#64748B]">Assigned Batch Preview</span>
+            <span className="text-[16px] font-bold text-[#991B1B] tabular-nums">
+              {/^\d{4}$/.test(String(yearInput).trim())
+                ? `Batch ${parseInt(yearInput, 10)}–${parseInt(yearInput, 10) + 2}`
+                : 'Enter 4-digit year'}
+            </span>
+          </div>
+
+          <ModernSelect
+            id="intake_year_preset"
+            name="yearPreset"
+            label="Quick Year Select"
+            value={yearInput}
+            onChange={(e) => setYearInput(e.target.value)}
+            options={Array.from({ length: 12 }, (_, idx) => {
+              const yr = 2024 + idx;
+              return { value: String(yr), label: `${yr} (Batch ${yr}–${yr + 2})` };
+            })}
+          />
+
+          <FloatingInput
+            id="intake_year_custom"
+            name="registrationStartYear"
+            type="number"
+            min={2020}
+            max={2099}
+            label="Or Type Start Year (2020–2099)"
+            value={yearInput}
+            onChange={(e) => setYearInput(e.target.value)}
+            required
+          />
+        </form>
+      </GlassModal>
     </div>
   );
 }

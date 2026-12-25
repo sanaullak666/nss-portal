@@ -229,10 +229,44 @@ async function runTests() {
     assert.strictEqual(approveRes.body.status, 'Selected');
     assert.ok(mailLog.approval && mailLog.approval.tempPassword, 'Approval temp password MUST be sent on Admin approval');
 
-    // Verify batch helper (2027 -> 2027-2029, 2028 -> 2028-2030, legacy -> 2026-2028)
+    // Verify batch helper (integer year or Date: 2026->2026-2028, 2027->2027-2029, 2028->2028-2030, legacy->2026-2028)
+    assert.strictEqual(computeVolunteerBatch(2026, false), '2026-2028');
+    assert.strictEqual(computeVolunteerBatch(2027, false), '2027-2029');
+    assert.strictEqual(computeVolunteerBatch(2028, false), '2028-2030');
+    assert.strictEqual(computeVolunteerBatch(2031, false), '2031-2033');
     assert.strictEqual(computeVolunteerBatch(new Date('2027-06-15T10:00:00Z'), false), '2027-2029');
     assert.strictEqual(computeVolunteerBatch(new Date('2028-06-15T10:00:00Z'), false), '2028-2030');
     assert.strictEqual(computeVolunteerBatch(new Date('2027-06-15T10:00:00Z'), true), '2026-2028');
+
+    // Verify Admin registrationStartYear setting across multiple years (2026, 2027, 2030) and restore cleanly
+    const applicantsController = require('../controllers/applicantsController');
+    const prevRegYear = await SettingsModel.getSetting('registration_start_year', null);
+    try {
+      const yBad = createMockRes();
+      await applicantsController.updateRegistrationYear(
+        makeMockReq({ registrationStartYear: 1999 }, { user: { role: 'admin', username: 'test-admin' } }),
+        yBad
+      );
+      assert.strictEqual(yBad.statusCode, 400);
+
+      for (const yr of [2026, 2027, 2030]) {
+        const yRes = createMockRes();
+        await applicantsController.updateRegistrationYear(
+          makeMockReq({ registrationStartYear: yr }, { user: { role: 'admin', username: 'test-admin' } }),
+          yRes
+        );
+        assert.strictEqual(yRes.statusCode, 200);
+        assert.strictEqual(yRes.body.registrationBatch, `${yr}-${yr + 2}`);
+        assert.strictEqual(await SettingsModel.getRegistrationStartYear(), yr);
+      }
+    } finally {
+      if (prevRegYear !== null && prevRegYear !== undefined) {
+        await SettingsModel.setSetting('registration_start_year', prevRegYear).catch(() => {});
+      } else {
+        await db.pool.query("DELETE FROM portal_settings WHERE key = 'registration_start_year'").catch(() => {});
+      }
+      await db.pool.query("DELETE FROM audit_logs WHERE action = 'PORTAL_BATCH_YEAR_CHANGE' AND details LIKE '%2030%'").catch(() => {});
+    }
 
     // Verify DB state & batch ('2026-2028') & excludeSelected vs Volunteers list
     const { rows: volRows } = await db.pool.query(
