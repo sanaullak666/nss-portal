@@ -357,6 +357,51 @@ async function runTests() {
         createMockRes()
       );
 
+      // Admin Add missed 2026-2028 volunteer + duplicate check + immediate lookup + cleanup
+      const tempUid = 'PUNSS-U1999';
+      const createRes = createMockRes();
+      await legacyController.createAdminLegacyVolunteer(
+        makeMockReq(
+          {
+            uid: tempUid,
+            name: 'MISSED VOLUNTEER TEST',
+            unit_number: 'UNIT 1',
+            department: 'Department of Computer Science',
+            mandatory_attended: 7,
+            mandatory_conducted: 15,
+            special_attended: 1,
+            bonus_pct: 15
+          },
+          { user: { role: 'admin', username: 'test-admin' } }
+        ),
+        createRes
+      );
+      assert.strictEqual(createRes.statusCode, 201, `create missed failed: ${JSON.stringify(createRes.body)}`);
+      assert.strictEqual(createRes.body.volunteer.uid, tempUid);
+
+      const dupCreateRes = createMockRes();
+      await legacyController.createAdminLegacyVolunteer(
+        makeMockReq(
+          {
+            uid: tempUid,
+            name: 'MISSED VOLUNTEER TEST',
+            unit_number: 'UNIT 1',
+            department: 'Department of Computer Science'
+          },
+          { user: { role: 'admin', username: 'test-admin' } }
+        ),
+        dupCreateRes
+      );
+      assert.strictEqual(dupCreateRes.statusCode, 409);
+
+      const lookupTempRes = createMockRes();
+      await legacyController.lookupLegacyUid(makeMockReq({ uid: tempUid }), lookupTempRes);
+      assert.strictEqual(lookupTempRes.statusCode, 200);
+      assert.strictEqual(lookupTempRes.body.volunteer.name, 'MISSED VOLUNTEER TEST');
+
+      await db.pool.query('DELETE FROM legacy_volunteers WHERE uid = $1', [tempUid]);
+      await db.pool.query("DELETE FROM audit_logs WHERE details LIKE '%PUNSS-U1999%'");
+
       const freshRow = rep.volunteerReports.find((r) => r.id === 5002);
       // Fresh saw 101 (absent), 102 (absent), 103 special unmarked -> attended 0 / conducted 2 = 0%
       assert.strictEqual(freshRow.totalEvents, 2);

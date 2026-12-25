@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, Edit3, RotateCcw, Search } from 'lucide-react';
+import { Award, Edit3, Plus, RotateCcw, Search } from 'lucide-react';
 import api from '../../api/client';
 import notify from '../../lib/toast';
 import AlertBanner from '../ui/AlertBanner';
@@ -24,7 +24,25 @@ function previewTapv(mAtt, mCond, sAtt, bonus) {
   return Math.min(100, Math.round(((tap / mc) * 100 + b) * 100) / 100);
 }
 
-export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'], onResetDone }) {
+const INITIAL_ADD_FORM = {
+  uid: '',
+  name: '',
+  unit_number: 'UNIT 1',
+  department: '',
+  customDepartment: '',
+  useCustomDepartment: false,
+  mandatory_attended: '0',
+  mandatory_conducted: '15',
+  special_attended: '0',
+  bonus_pct: '0'
+};
+
+export default function LegacyUidAdminPanel({
+  units = ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6'],
+  departments = [],
+  departmentUnitMap = null,
+  onResetDone
+}) {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ total: 0, claimed: 0, unclaimed: 0 });
   const [filter, setFilter] = useState('all');
@@ -43,6 +61,11 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
     bonus_pct: '0'
   });
   const [savingEdit, setSavingEdit] = useState(false);
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [addForm, setAddForm] = useState(INITIAL_ADD_FORM);
+  const [savingAdd, setSavingAdd] = useState(false);
+  const [addError, setAddError] = useState('');
 
   const loadLegacyList = useCallback(async () => {
     setLoading(true);
@@ -63,6 +86,68 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
   useEffect(() => {
     loadLegacyList();
   }, [loadLegacyList]);
+
+  const openAddModal = () => {
+    setAddError('');
+    setAddForm({
+      ...INITIAL_ADD_FORM,
+      unit_number: units[0] || 'UNIT 1',
+      useCustomDepartment: departments.length === 0
+    });
+    setAddOpen(true);
+  };
+
+  const handleAddDepartmentChange = (deptValue) => {
+    let mappedUnit = null;
+    if (departmentUnitMap) {
+      for (const [u, depts] of Object.entries(departmentUnitMap)) {
+        if (depts.includes(deptValue)) {
+          mappedUnit = u;
+          break;
+        }
+      }
+    }
+    setAddForm((prev) => ({
+      ...prev,
+      department: deptValue,
+      unit_number: mappedUnit || prev.unit_number
+    }));
+  };
+
+  const handleCreateLegacyVolunteer = async (e) => {
+    e.preventDefault();
+    setAddError('');
+    const chosenDept = addForm.useCustomDepartment
+      ? addForm.customDepartment.trim()
+      : addForm.department.trim();
+
+    if (!addForm.uid.trim() || !addForm.name.trim() || !chosenDept) {
+      setAddError('PU NSS UID, Full Name, and Department are required.');
+      return;
+    }
+
+    setSavingAdd(true);
+    try {
+      const res = await api.post('/admin/legacy-volunteers', {
+        uid: addForm.uid.trim().toUpperCase(),
+        name: addForm.name.trim().toUpperCase(),
+        unit_number: addForm.unit_number,
+        department: chosenDept,
+        mandatory_attended: Number(addForm.mandatory_attended),
+        mandatory_conducted: Number(addForm.mandatory_conducted),
+        special_attended: Number(addForm.special_attended),
+        bonus_pct: Number(addForm.bonus_pct)
+      });
+      notify.success(res.data?.message || `Added ${addForm.uid.trim().toUpperCase()}`);
+      setAddOpen(false);
+      await loadLegacyList();
+      if (onResetDone) await onResetDone();
+    } catch (err) {
+      setAddError(err.response?.data?.error || 'Failed to add 2026–2028 volunteer.');
+    } finally {
+      setSavingAdd(false);
+    }
+  };
 
   const openEditModal = (row) => {
     setEditTarget(row);
@@ -122,6 +207,13 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
     editForm.bonus_pct
   );
 
+  const addTapvPreview = previewTapv(
+    addForm.mandatory_attended,
+    addForm.mandatory_conducted,
+    addForm.special_attended,
+    addForm.bonus_pct
+  );
+
   return (
     <div className="space-y-4">
       <div className="bg-[#FDFDFC] rounded-[22px] border border-[#E3E7E4] p-5 shadow-[0_1px_2px_rgba(19,26,21,0.04),0_8px_24px_-12px_rgba(19,26,21,0.10)] space-y-4">
@@ -131,7 +223,7 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
               2026–2028 Legacy Volunteer UIDs
             </h2>
             <p className="text-[13px] font-medium text-[#64748B]">
-              Track claimed vs unclaimed UIDs, edit historical attendance (24.09.2026–18.12.2026), or reset a wrong claim.
+              Track claimed vs unclaimed UIDs, add missed 2026–2028 volunteers, edit historical attendance, or reset a wrong claim.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
@@ -144,6 +236,9 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
             <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
               Unclaimed: {summary.unclaimed}
             </span>
+            <Button type="button" variant="primary" size="sm" onClick={openAddModal} className="gap-1.5">
+              <Plus className="w-4 h-4" /> Add 2026–2028 Volunteer
+            </Button>
           </div>
         </div>
 
@@ -339,6 +434,170 @@ export default function LegacyUidAdminPanel({ units = ['UNIT 1', 'UNIT 2', 'UNIT
           </>
         )}
       </div>
+
+      {/* Add Missed 2026-2028 Volunteer Modal */}
+      <GlassModal
+        open={addOpen}
+        onClose={() => !savingAdd && setAddOpen(false)}
+        busy={savingAdd}
+        title="Add 2026–2028 Legacy Volunteer"
+        subtitle="Add a missed volunteer from the 2026–2028 batch so they can verify and claim their NSS PU UID."
+        size="lg"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={savingAdd}
+              onClick={() => setAddOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="add-legacy-volunteer-form"
+              variant="primary"
+              size="md"
+              loading={savingAdd}
+            >
+              Add to 2026–2028 Batch
+            </Button>
+          </div>
+        }
+      >
+        <form id="add-legacy-volunteer-form" onSubmit={handleCreateLegacyVolunteer} className="space-y-4">
+          {addError && <AlertBanner type="error">{addError}</AlertBanner>}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FloatingInput
+              id="add_legacy_uid"
+              name="uid"
+              type="text"
+              label="PU NSS UID"
+              placeholder="e.g. PUNSS-U1163"
+              value={addForm.uid}
+              onChange={(e) => setAddForm((p) => ({ ...p, uid: e.target.value.toUpperCase() }))}
+              inputClassName="font-mono uppercase"
+              required
+            />
+            <ModernSelect
+              id="add_legacy_unit"
+              name="unit_number"
+              label="NSS Unit"
+              value={addForm.unit_number}
+              onChange={(e) => setAddForm((p) => ({ ...p, unit_number: e.target.value }))}
+              options={units.map((u) => ({ value: u, label: u }))}
+              required
+            />
+          </div>
+
+          <FloatingInput
+            id="add_legacy_name"
+            name="name"
+            type="text"
+            label="Full Name of Volunteer"
+            placeholder="Enter volunteer full name"
+            value={addForm.name}
+            onChange={(e) => setAddForm((p) => ({ ...p, name: e.target.value }))}
+            required
+          />
+
+          <div className="space-y-2">
+            {departments.length > 0 && !addForm.useCustomDepartment ? (
+              <ModernSelect
+                id="add_legacy_dept"
+                name="department"
+                label="Department / School / Centre"
+                value={addForm.department}
+                onChange={(e) => handleAddDepartmentChange(e.target.value)}
+                placeholder="Select department"
+                options={departments}
+                searchable
+                required
+              />
+            ) : (
+              <FloatingInput
+                id="add_legacy_custom_dept"
+                name="customDepartment"
+                type="text"
+                label="Department / School / Centre"
+                placeholder="e.g. Department of Computer Science"
+                value={addForm.customDepartment}
+                onChange={(e) => setAddForm((p) => ({ ...p, customDepartment: e.target.value }))}
+                required
+              />
+            )}
+            {departments.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setAddForm((p) => ({ ...p, useCustomDepartment: !p.useCustomDepartment }))
+                }
+                className="text-[13px] font-medium text-[#991B1B] hover:underline cursor-pointer"
+              >
+                {addForm.useCustomDepartment
+                  ? 'Select from department list instead'
+                  : 'Department not listed? Enter custom name'}
+              </button>
+            )}
+          </div>
+
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#64748B]">
+              Starting Baseline TAPV (%)
+            </span>
+            <span className="text-[18px] font-bold text-[#991B1B] tabular-nums">
+              {addTapvPreview}%
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FloatingInput
+              id="add_tnmpva"
+              name="mandatory_attended"
+              type="number"
+              min={0}
+              label="Mandatory Attended (TNMPVA)"
+              value={addForm.mandatory_attended}
+              onChange={(e) => setAddForm((p) => ({ ...p, mandatory_attended: e.target.value }))}
+              required
+            />
+            <FloatingInput
+              id="add_tnmpuc"
+              name="mandatory_conducted"
+              type="number"
+              min={0}
+              label="Mandatory Conducted (TNMPUC)"
+              value={addForm.mandatory_conducted}
+              onChange={(e) => setAddForm((p) => ({ ...p, mandatory_conducted: e.target.value }))}
+              required
+            />
+            <FloatingInput
+              id="add_tnspva"
+              name="special_attended"
+              type="number"
+              min={0}
+              label="Special Attended (TNSPVA)"
+              value={addForm.special_attended}
+              onChange={(e) => setAddForm((p) => ({ ...p, special_attended: e.target.value }))}
+              required
+            />
+            <FloatingInput
+              id="add_bonus_pct"
+              name="bonus_pct"
+              type="number"
+              min={0}
+              max={100}
+              step="0.01"
+              label="Late Spot Bonus (%)"
+              value={addForm.bonus_pct}
+              onChange={(e) => setAddForm((p) => ({ ...p, bonus_pct: e.target.value }))}
+              required
+            />
+          </div>
+        </form>
+      </GlassModal>
 
       {/* Edit Historical Attendance Modal */}
       <GlassModal

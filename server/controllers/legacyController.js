@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const db = require('../config/database');
+const constants = require('../config/constants');
 const RegistrationModel = require('../models/registrationModel');
 const VolunteerModel = require('../models/volunteerModel');
 const { collectRegistrationValidation } = require('../middleware/validationMiddleware');
@@ -695,20 +696,11 @@ exports.listAdminLegacyVolunteers = async (req, res) => {
   }
 };
 
-/**
- * PATCH /api/admin/legacy-volunteers/:uid/attendance
- * Admin-only edit of historical 2026-2028 attendance counts & bonus percentage.
- */
-exports.updateLegacyAttendance = async (req, res) => {
-  const uid = normalizeUid(req.params.uid);
-  if (!uid) {
-    return res.status(400).json({ success: false, error: 'UID parameter is required.' });
-  }
-
-  const mandatoryAttended = Number(req.body?.mandatory_attended);
-  const mandatoryConducted = Number(req.body?.mandatory_conducted);
-  const specialAttended = Number(req.body?.special_attended);
-  const bonusPct = Number(req.body?.bonus_pct);
+function validateLegacyAttendanceFields(body) {
+  const mandatoryAttended = Number(body?.mandatory_attended ?? 0);
+  const mandatoryConducted = Number(body?.mandatory_conducted ?? 0);
+  const specialAttended = Number(body?.special_attended ?? 0);
+  const bonusPct = Number(body?.bonus_pct ?? 0);
 
   if (
     !Number.isInteger(mandatoryAttended) ||
@@ -721,11 +713,148 @@ exports.updateLegacyAttendance = async (req, res) => {
     bonusPct < 0 ||
     bonusPct > 100
   ) {
+    return {
+      ok: false,
+      error: 'TNMPVA, TNMPUC, TNSPVA must be integers >= 0 and Bonus % must be between 0 and 100.'
+    };
+  }
+
+  return {
+    ok: true,
+    mandatoryAttended,
+    mandatoryConducted,
+    specialAttended,
+    bonusPct: Math.round(bonusPct * 100) / 100
+  };
+}
+
+/**
+ * POST /api/admin/legacy-volunteers
+ * Admin-only addition of a missed 2026-2028 volunteer directly into legacy_volunteers.
+ */
+exports.createAdminLegacyVolunteer = async (req, res) => {
+  const uid = normalizeUid(req.body?.uid);
+  const name = String(req.body?.name || '').trim().toUpperCase();
+  const unitNumber = String(req.body?.unit_number || '').trim().toUpperCase();
+  const department = String(req.body?.department || '').trim();
+
+  if (!uid || !/^PUNSS-U\d{3,6}$/.test(uid)) {
     return res.status(400).json({
       success: false,
-      error: 'TNMPVA, TNMPUC, TNSPVA must be integers >= 0 and Bonus % must be between 0 and 100.'
+      error: 'Please enter a valid PU NSS UID (e.g., PUNSS-U1163).'
     });
   }
+  if (!name || name.length > 150) {
+    return res.status(400).json({ success: false, error: 'Full Name is required (max 150 chars).' });
+  }
+  if (!constants.UNITS.includes(unitNumber)) {
+    return res.status(400).json({ success: false, error: 'Please select a valid NSS Unit.' });
+  }
+  if (!department || department.length > 150) {
+    return res.status(400).json({ success: false, error: 'Department / School / Centre is required.' });
+  }
+
+  const attCheck = validateLegacyAttendanceFields(req.body);
+  if (!attCheck.ok) {
+    return res.status(400).json({ success: false, error: attCheck.error });
+  }
+
+  try {
+    const { rows: existingLegacy } = await db.pool.query(
+      'SELECT uid FROM legacy_volunteers WHERE uid = $1 LIMIT 1',
+      [uid]
+    );
+    if (existingLegacy.length > 0) {
+      return res.status(409).json({
+        success: false,
+        error: `PU NSS UID ${uid} already exists in the 2026–2028 records.`
+      });
+    }
+
+    const { rows: existingReg } = await db.pool.query(
+      'SELECT registration_id FROM registrations WHERE registration_id = $1 LIMIT 1',
+      [uid]
+    );
+    if (existingReg.length > 0) {
+      return res.status(409).json({
+        success: false,
+        error: `PU NSS UID ${uid} is already in use by an existing registration.`
+      });
+    }
+
+    const { rows } = await db.pool.query(
+      `INSERT INTO legacy_volunteers (
+         uid, name, unit_number, department,
+         mandatory_attended, mandatory_conducted, special_attended, bonus_pct
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING uid, name, unit_number, department,
+                 mandatory_attended, mandatory_conducted, special_attended, bonus_pct, claimed_at`,
+      [
+        uid,
+        name,
+        unitNumber,
+        department,
+        attCheck.mandatoryAttended,
+        attCheck.mandatoryConducted,
+        attCheck.specialAttended,
+        attCheck.bonusPct
+      ]
+    );
+
+    const created = rows[0];
+    const postCutoffClosedCount = await getPostCutoffClosedCount(created.unit_number);
+    const attendance = buildLegacyAttendanceSummary(created, postCutoffClosedCount);
+
+    await Promise.all([
+      cacheBumpVersion('applications'),
+      cacheBumpVersion('dash'),
+      cacheBumpVersion('attendance'),
+      cacheBumpVersion('certificates'),
+      logAudit(
+        'LEGACY_UID_CREATE',
+        req.user?.username || req.user?.email || 'ADMIN',
+        `Added missed 2026-2028 volunteer ${uid} (${name}, ${unitNumber}, TAPV=${attendance.percentage}%)`
+      )
+    ]).catch(() => {});
+
+    return res.status(201).json({
+      success: true,
+      volunteer: {
+        ...created,
+        bonus_pct: Number(created.bonus_pct || 0),
+        tap: attendance.tap,
+        base_percentage: attendance.percentage
+      },
+      attendance,
+      message: `Added ${uid} (${name}) to 2026–2028 Legacy UIDs.`
+    });
+  } catch (err) {
+    console.error('Admin create legacy volunteer error:', err);
+    if (err && err.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        error: `PU NSS UID ${uid} already exists in the 2026–2028 records.`
+      });
+    }
+    return res.status(500).json({ success: false, error: 'Failed to add 2026–2028 volunteer.' });
+  }
+};
+
+/**
+ * PATCH /api/admin/legacy-volunteers/:uid/attendance
+ * Admin-only edit of historical 2026-2028 attendance counts & bonus percentage.
+ */
+exports.updateLegacyAttendance = async (req, res) => {
+  const uid = normalizeUid(req.params.uid);
+  if (!uid) {
+    return res.status(400).json({ success: false, error: 'UID parameter is required.' });
+  }
+
+  const attCheck = validateLegacyAttendanceFields(req.body);
+  if (!attCheck.ok) {
+    return res.status(400).json({ success: false, error: attCheck.error });
+  }
+  const { mandatoryAttended, mandatoryConducted, specialAttended, bonusPct } = attCheck;
 
   try {
     const { rows } = await db.pool.query(
@@ -737,7 +866,7 @@ exports.updateLegacyAttendance = async (req, res) => {
        WHERE uid = $1
        RETURNING uid, name, unit_number, department,
                  mandatory_attended, mandatory_conducted, special_attended, bonus_pct, claimed_at`,
-      [uid, mandatoryAttended, mandatoryConducted, specialAttended, Math.round(bonusPct * 100) / 100]
+      [uid, mandatoryAttended, mandatoryConducted, specialAttended, bonusPct]
     );
 
     if (rows.length === 0) {

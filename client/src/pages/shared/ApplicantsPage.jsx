@@ -783,6 +783,8 @@ export default function ApplicantsPage() {
       {isAdmin && activeView === 'legacy' ? (
         <LegacyUidAdminPanel
           units={constants?.UNITS || ['UNIT 1', 'UNIT 2', 'UNIT 5', 'UNIT 6']}
+          departments={constants?.DEPARTMENTS || []}
+          departmentUnitMap={constants?.DEPARTMENT_UNIT_MAP || null}
           onResetDone={loadApplicants}
         />
       ) : (
